@@ -1,0 +1,19 @@
+# Dependencies (there are none at runtime; Playwright is only needed to re-capture docs)
+node_modules/
+
+# Build output and deploy artefacts
+dist/
+.netlify/
+
+# Local workspaces, backups and question banks that must never be published
+data/curated-bank.json
+*.backup.json
+*backup*.json
+grades-*.csv
+
+# Environment and editor noise
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,243 @@
+/**
+ * Question Draw Theatre — presentation layer only.
+ * The instructor-owned caller commits the A/B pair transaction before spin() begins.
+ * Never receives the hidden second question, any answer key or the grading rubric.
+ */
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SCENES=['DATA','QUALITY','MODELS','RELATIONS','NORMALIZE','SQL','ANALYTICS','GOVERNANCE'];
+const pad=n=>String(n).padStart(2,'0');
+
+export function topicIconSVG(lec){
+ const i=Number(lec)||1;
+ const svgs=[
+  '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/></svg>',
+  '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>',
+  '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="6" height="5" rx="1"/><rect x="15" y="4" width="6" height="5" rx="1"/><rect x="9" y="15" width="6" height="5" rx="1"/><path d="M6 9v3a2 2 0 0 0 2 2h4m0 0h4a2 2 0 0 0 2-2V9M12 14v1"/></svg>',
+  '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="15" r="4"/><path d="m11 12 7-7m-3 0 3 3m-2-1 2 2"/></svg>',
+  '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 9v12"/></svg>',
+  '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 4 14h7l-2 8 11-12h-7l2-8z"/></svg>',
+  '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m10.5 7-3 9.5m7-9.5 3 9.5"/></svg>',
+  '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.5"/></svg>'
+ ];
+ return svgs[(i-1)%8] || svgs[0];
+}
+
+/** Inline preview; no question is drawn by rendering this panel. */
+export function casinoReadyPanel({studentName='',studentId='',approvedCount=0,flow='',course={id:'HSB3102E',title:'Database Design & Development',topics:SCENES}}){
+ return `<section class="c9-room" aria-label="Bàn rút câu hỏi">
+  <div class="c9-room-top"><div class="c9-live"><i aria-hidden="true"></i> PHIÊN RÚT ĐỀ TRỰC TIẾP <span class="c9-mark">· ${esc(course.id)}</span></div><span class="c9-room-series">BỘ CÂU HỎI / 01 — 02</span></div>
+  <div class="c9-room-body"><div class="c9-room-copy"><span class="c9-draw-kicker">KỲ THI VẤN ĐÁP · ${esc(course.id)}</span><h2>Sẵn sàng rút câu hỏi</h2><p>Bắt đầu lượt thi của sinh viên đang chọn. Hệ thống khóa một cặp câu A/B và chỉ công bố câu thứ nhất.</p>
+  <button type="button" data-act="draw" class="c9-spin-cta"><span class="c9-cta-icon" aria-hidden="true">↻</span><span>BẮT ĐẦU RÚT ĐỀ</span><span class="c9-cta-arrow" aria-hidden="true">→</span></button>
+  <span class="c9-room-note">Cặp câu được lưu trước hiệu ứng. Không rút lại để chọn đề.</span></div>
+  <div class="c9-machine" aria-hidden="true"><div class="c9-machine-title"><span>PHẠM VI RÚT ĐỀ</span><span class="c9-machine-light">SẴN SÀNG</span></div>
+   <div class="c9-machine-reels"><div class="c9-machine-column"><small>LECTURE</small><span>?</span></div><div class="c9-machine-column"><small>TOPIC</small><span>?</span></div><div class="c9-machine-column"><small>QUESTION</small><span>?</span></div></div>
+   <div class="c9-machine-base"><span aria-hidden="true">◉ ◉ ◉</span><strong>SẴN SÀNG RÚT ĐỀ</strong><span aria-hidden="true">◉ ◉ ◉</span></div></div></div>
+  <footer class="c9-room-foot"><div><span class="c9-room-foot-label">SINH VIÊN HIỆN TẠI</span><strong>${esc(studentName)}</strong><span>${esc(studentId)}</span></div><div><span class="c9-room-foot-label">NGÂN HÀNG ĐÃ NẠP</span><strong>${Number(approvedCount).toLocaleString('vi-VN')}</strong><span>câu khả dụng</span></div><div><span class="c9-room-foot-label">CẤU TRÚC ĐỀ</span><strong>02 CÂU</strong><span>5 + 5 điểm · tổng 10</span></div></footer>
+ </section><aside class="c9-room-aside">${flow}<div class="c9-instructions"><div class="c9-aside-number">Cặp câu được khóa một lần</div><p>Câu thứ hai chỉ mở sau khi chấm câu thứ nhất. Có thể bỏ qua hiệu ứng mà không thay đổi kết quả.</p><span>Đáp án và rubric không xuất hiện trên màn hình trình chiếu.</span></div></aside>`;
+}
+
+let context=null;
+function tone(freq,at,dur,type,gain,glide){
+ const osc=context.createOscillator(),g=context.createGain();
+ osc.type=type;osc.frequency.setValueAtTime(freq,at);
+ if(glide)osc.frequency.exponentialRampToValueAtTime(glide,at+dur);
+ g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(gain,at+.012);g.gain.exponentialRampToValueAtTime(.0001,at+dur);
+ osc.connect(g);g.connect(context.destination);osc.start(at);osc.stop(at+dur+.03);
+}
+function makeSound(type){
+ if(!context)try{context=new (window.AudioContext||window.webkitAudioContext)();}catch{return;}
+ if(!context)return;
+ if(context.state==='suspended')context.resume().catch(()=>{});
+ try{
+  const now=context.currentTime;
+  if(type==='tick')tone(330+Math.random()*170,now,.05,'triangle',.032);
+  else if(type==='land'){
+   tone(215,now,.09,'triangle',.065,150);
+   tone(660,now,.11,'sine',.035,430);
+  }
+  else if(type==='win'){
+   [523.25,659.25,783.99].forEach((f,i)=>tone(f,now+i*.085,.26,'sine',.065));
+   tone(1567.98,now+.28,.32,'sine',.04);
+  }
+ }catch{/* Sound is an optional enhancement, never a dependency. */}
+}
+const soundKey='hsb-draw-sound-optin';
+function soundEnabled(){try{return localStorage.getItem(soundKey)!=='no';}catch{return true;}}
+function rememberSound(next){try{localStorage.setItem(soundKey,next?'yes':'no');}catch{}}
+
+/* Reel physics: a strip of cells scrolls under one window. Idle drift while the
+   pair is being locked, cruise at constant speed once locked, then brake with a
+   cubic ease; reel 3 passes the target slightly and settles back for the finale. */
+const CELLS=5,CENTER=2,DUR=[1350,2050,2800],BRAKE=620,SPEED=[13,16,20];
+const easeOut=x=>1-Math.pow(1-x,3);
+const smooth=x=>x*x*(3-2*x);
+
+/**
+ * @param {Object} options
+ * @param {() => Promise<{id:string,lecture:number,topic?:string}>} options.lock
+ * @param {() => Promise<void>} options.finish
+ * @returns {Promise<boolean>} True when locked and visually revealed.
+ */
+export async function casinoDraw({studentName='',studentId='',slot=1,lock,finish,course={id:'HSB3102E',title:'Database Design & Development',topics:SCENES},headless=false}){
+ const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;
+ const sceneNames=(course.topics||SCENES).map((t,i)=>String(t).split(/[ &,/-]/)[0].toUpperCase().slice(0,10)||`TOPIC${i+1}`);
+ const cycles=[Array.from({length:sceneNames.length},(_,i)=>pad(i+1)),sceneNames,['Q01','Q17','Q32','Q46','Q68','Q91','Q112','Q208','Q319','Q497']];
+ const overlay=document.createElement('div');overlay.className='c9-overlay';overlay.dataset.phase='locking';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','Rút câu hỏi ngẫu nhiên');
+ overlay.innerHTML=`<div class="c9-ambience" aria-hidden="true"><span></span><span></span><span></span></div><div class="c9-confetti" aria-hidden="true"></div><div class="c9-stage">
+  <div class="c9-stage-top"><div class="c9-stage-identity"><img class="c9-stage-diamond" src="assets/brand-mark-reverse.svg" width="34" height="34" alt=""><span>${esc(course.id)} <small>KỲ THI VẤN ĐÁP / BÀN RÚT ĐỀ</small></span></div>
+    <div class="c9-stage-controls"><button type="button" class="c9-sound" aria-pressed="${soundEnabled()}" aria-label="Bật hoặc tắt âm thanh">${soundEnabled()?'♪ ÂM THANH BẬT':'♪ ÂM THANH TẮT'}</button><button type="button" class="c9-skip" aria-label="Bỏ qua hiệu ứng rút câu">BỎ QUA HIỆU ỨNG ↗</button></div></div>
+  <div class="c9-stage-intro"><span class="c9-stage-kicker"><i></i> ${slot===2?'CÂU 02 / MỞ NIÊM PHONG':'RÚT ĐỀ TRỰC TIẾP'}</span><h1>${slot===2?'<em>MỞ</em> CÂU HAI':'RÚT <em>ĐỀ</em>'}</h1><p class="c9-student-label">${esc(studentName)} <span>· ${esc(studentId)}</span></p></div>
+  <div class="c9-slot" role="img" aria-label="Ba ô quay bài học, chủ đề và mã câu hỏi">
+    <div class="c9-finale-ring" aria-hidden="true"></div>
+    <div class="c9-slot-cap"><span aria-hidden="true">✶</span><span>${esc(course.title.toUpperCase())}</span><span aria-hidden="true">✶</span></div>
+    <div class="c9-slot-reels"><div class="c9-reel"><span class="c9-reel-label">LECTURE</span><div class="c9-reel-window" data-reel="0"><div class="c9-reel-strip">${'<span class="c9-reel-symbol">?</span>'.repeat(CELLS)}</div></div><small>01—${pad(course.topics?.length||8)}</small></div>
+      <div class="c9-reel"><span class="c9-reel-label">TOPIC</span><div class="c9-reel-window" data-reel="1"><div class="c9-reel-strip">${'<span class="c9-reel-symbol">?</span>'.repeat(CELLS)}</div></div><small>CHỜ XÁC NHẬN</small></div>
+      <div class="c9-reel"><span class="c9-reel-label">QUESTION</span><div class="c9-reel-window" data-reel="2"><div class="c9-reel-strip">${'<span class="c9-reel-symbol">?</span>'.repeat(CELLS)}</div></div><small>MÃ ĐỀ</small></div></div>
+    <div class="c9-slot-under"><div class="c9-bulbs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="c9-slot-indicator" data-roll-status aria-live="polite">ĐANG KHÓA CẶP CÂU HỎI…</div><div class="c9-bulbs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+  </div>
+  <div class="c9-result"><div class="c9-ticket-stub" aria-hidden="true"><span>CÂU</span><b>${pad(slot)}</b><span>NHÓM ${slot===2?'B':'A'}</span></div><div class="c9-ticket-content" aria-live="polite"><span class="c9-result-kicker" data-roll-kicker hidden></span><span class="c9-ticket-heading">Câu hỏi dành cho bạn</span><div class="c9-ticket-topic-badge" data-roll-badge></div><strong data-roll-title>Đang chuẩn bị rút đề</strong><p data-roll-description>${slot===2?'Câu thứ hai đã được gán cùng câu thứ nhất. Đây là thao tác mở niêm phong, không phải rút mới.':'Hai câu được khóa trước khi các trục bắt đầu quay.'}</p></div><div class="c9-ticket-footer"><span class="c9-ticket-owner"><small>ĐẾN LƯỢT BẠN</small>${esc(studentName||studentId||'Tự tin trình bày')}</span><button type="button" class="c9-continue" hidden>Vào câu hỏi <span aria-hidden="true">→</span></button></div></div>
+  <div class="c9-stage-footer"><span><i></i> CẶP CÂU CHỈ ĐƯỢC RÚT MỘT LẦN</span><span>KHÔNG RÚT LẠI · KHÔNG HIỂN THỊ ĐÁP ÁN</span></div>
+ </div>`;
+ if(headless){
+  const assigned=await lock();
+  if(!assigned?.id||!Number.isInteger(assigned.lecture))throw new Error('Hệ thống chưa xác nhận cặp câu hỏi.');
+  await finish();
+  return true;
+ }
+ const previousFocus=document.activeElement;
+ document.body.append(overlay);document.body.classList.add('c9-lock-body');
+ const background=[...document.body.children].filter(el=>el!==overlay&&!el.inert);background.forEach(el=>el.inert=true);
+ const strips=[...overlay.querySelectorAll('.c9-reel-strip')];
+ const cells=strips.map(s=>[...s.children]);
+ const windows=[...overlay.querySelectorAll('.c9-reel-window')];
+ const reels=[...overlay.querySelectorAll('.c9-reel')];
+ const status=overlay.querySelector('[data-roll-status]');
+ const title=overlay.querySelector('[data-roll-title]');
+ const desc=overlay.querySelector('[data-roll-description]');
+ const kicker=overlay.querySelector('[data-roll-kicker]');
+ let skip=false,raf=0,locked=false,done=false,success=false,resolveEnd,spinRes=null,releaseHold=null,releaseReveal=null,burstLaunched=false,lastTs=0,lastTick=0,t0=0,watchdog=0;
+ // One locally owned timer; skip resolves it immediately, including an error hold.
+ const hold=ms=>new Promise(resolve=>{
+  if(skip){resolve();return;}
+  const release=()=>{clearTimeout(timer);if(releaseHold===release)releaseHold=null;resolve();};
+  const timer=setTimeout(release,ms);releaseHold=release;
+ });
+ const heights=[0,0,0];
+ const state=cycles.map(cycle=>({cycle,p:Math.floor(Math.random()*cycle.length)*3+Math.random(),p0:0,P:0,landed:false}));
+ const finished=new Promise(r=>resolveEnd=r);
+ const skipButton=overlay.querySelector('.c9-skip');
+ const soundButton=overlay.querySelector('.c9-sound');
+ const continueButton=overlay.querySelector('.c9-continue');
+ function openQuestion(){if(!releaseReveal)return;continueButton.disabled=true;const release=releaseReveal;releaseReveal=null;release();}
+ function toggleSound(){const next=!soundEnabled();rememberSound(next);soundButton.setAttribute('aria-pressed',String(next));soundButton.textContent=next?'♪ ÂM THANH BẬT':'♪ ÂM THANH TẮT';if(next)makeSound('tick');}
+ function skipEffects(){
+  skip=true;overlay.dataset.effects='skipped';skipButton.textContent='ĐANG TUA NHANH…';
+  releaseHold?.();openQuestion();if(raf)cancelAnimationFrame(raf);raf=0;
+  // A pending transaction is never bypassed. Only a committed result can land.
+  if(locked){state.forEach((st,i)=>land(i));spinRes?.();}
+ }
+ const onKey=e=>{
+  if(e.key==='Escape'){e.preventDefault();skipEffects();}
+  if(e.key==='Tab'){const controls=[soundButton,skipButton,continueButton].filter(b=>!b.hidden&&!b.disabled&&b.getClientRects().length);const index=controls.indexOf(document.activeElement);e.preventDefault();controls[(index+(e.shiftKey?-1:1)+controls.length)%controls.length].focus();}
+ };
+ function stop(){clearTimeout(watchdog);if(raf)cancelAnimationFrame(raf);raf=0;releaseHold?.();window.removeEventListener('keydown',onKey);soundButton.removeEventListener('click',toggleSound);skipButton.removeEventListener('click',skipEffects);continueButton.removeEventListener('click',openQuestion);releaseReveal=null;document.body.classList.remove('c9-lock-body');overlay.remove();background.forEach(el=>el.inert=false);if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true});else document.querySelector('#content')?.focus({preventScroll:true});resolveEnd();}
+ soundButton.addEventListener('click',toggleSound);
+ skipButton.addEventListener('click',skipEffects);
+ continueButton.addEventListener('click',openQuestion);
+ window.addEventListener('keydown',onKey);
+ skipButton.focus({preventScroll:true});
+ function render(i){
+  const st=state[i],L=st.cycle.length,fl=Math.floor(st.p),f=st.p-fl;
+  strips[i].style.transform=`translateY(${(f-CENTER)*heights[i]}px)`;
+  for(let k=0;k<CELLS;k++)cells[i][k].textContent=st.cycle[((fl+CENTER-k)%L+L)%L];
+ }
+ function land(i){
+  const st=state[i];if(st.landed)return;st.landed=true;
+  st.p=st.P;render(i);cells[i][CENTER].textContent=values[i];
+  strips[i].style.transform=`translateY(${-CENTER*heights[i]}px)`;
+  windows[i].classList.remove('is-spinning');windows[i].classList.add('has-landed');
+  reels[i].classList.add('is-confirmed');reels[i].querySelector('small').textContent='ĐÃ XÁC NHẬN';
+  status.textContent=`${['LECTURE','TOPIC','QUESTION'][i]} · ĐÃ XÁC NHẬN`;
+  if(i===1){overlay.dataset.finale='waiting';title.textContent='Còn một nhịp nữa…';}
+  if(i===2)overlay.dataset.finale='landed';
+  if(soundEnabled())makeSound(i===2?'win':'land');
+ }
+ const confettiHost=overlay.querySelector('.c9-confetti');
+ function celebrate(){
+  if(burstLaunched||skip||reduced||overlay.dataset.phase!=='revealed')return;
+  burstLaunched=true;
+  // Two deterministic fans keep the center readable and never affect the draw.
+  for(let i=0;i<36;i++){
+   const particle=document.createElement('i');particle.className='c9-confetti-particle';particle.setAttribute('aria-hidden','true');
+   const side=i%2?-1:1;
+   for(const [key,value] of Object.entries({'--origin-x':`${side===1?4:96}%`,'--origin-y':`${48+i%4*5}%`,'--dx':`${side*(8+i%6*3)}vw`,'--dy':`${-100-i%9*24}px`,'--fall':`${70+i%5*24}px`,'--turn':`${side*(180+i*37)}deg`,'--delay':`${i%6*35}ms`,'--particle-color':`var(--c9-lane${i%3+1}-bright)`}))particle.style.setProperty(key,value);
+   confettiHost.append(particle);
+  }
+ }
+ function frame(ts){
+  const dt=lastTs?Math.min(64,ts-lastTs):16;lastTs=ts;
+  let alive=false;
+  for(let i=0;i<3;i++){
+   const st=state[i];if(st.landed)continue;alive=true;
+   if(skip&&locked){land(i);continue;}
+   if(!locked){st.p=(st.p+SPEED[i]*.16*dt/1000)%96;render(i);continue;}
+   const cruise=SPEED[i]*(DUR[i]-BRAKE)/1000,pc=st.p0+cruise,P=Math.ceil(pc+.001),t=ts-t0;
+   st.P=P;
+   if(t>=DUR[i]-BRAKE){
+    const x=Math.min(1,(t-(DUR[i]-BRAKE))/BRAKE);let p;
+    if(i===2){const Po=P+.34;p=x<.7?pc+(Po-pc)*easeOut(x/.7):Po-(Po-P)*smooth((x-.7)/.3);}
+    else p=pc+(P-pc)*easeOut(x);
+    st.p=p;
+    if(x>=1){land(i);continue;}
+   }else st.p=st.p0+SPEED[i]*t/1000;
+   render(i);
+   if(soundEnabled()&&ts-lastTick>75){makeSound('tick');lastTick=ts;}
+  }
+  if(alive)raf=requestAnimationFrame(frame);
+  else{raf=0;if(spinRes)spinRes();}
+ }
+ windows.forEach((w,i)=>heights[i]=w.getBoundingClientRect().height||120);
+ let values=['?','?','?'];
+ if(!reduced)raf=requestAnimationFrame(frame);
+ /* Background-tab safety: if rAF is throttled, land the reels on wall-clock time. */
+ const armWatchdog=()=>{clearTimeout(watchdog);watchdog=0;if(typeof document!=="undefined"&&document.visibilityState!=="hidden")return;watchdog=setTimeout(()=>{watchdog=0;if(!locked||skip)return;if(state.every(st=>st.landed))return;const elapsed=performance.now()-t0;const last=Math.max(...DUR);if(elapsed>=last+400){for(let i=0;i<3;i++)if(!state[i].landed)land(i);if(spinRes){const r=spinRes;spinRes=null;r();}}else armWatchdog();},400);};
+ try{
+  const assigned=await lock(); // CRITICAL: persist both questions BEFORE the animation begins.
+  if(!assigned?.id||!Number.isInteger(assigned.lecture))throw new Error('Hệ thống chưa xác nhận cặp câu hỏi.');
+  success=true;locked=true;
+  values=[pad(assigned.lecture),sceneNames[(assigned.lecture-1)%sceneNames.length],String(assigned.id)];
+  overlay.dataset.phase='spinning';status.textContent='CÁC TRỤC ĐANG QUAY';title.textContent='Đang công bố câu hỏi';
+  desc.textContent=slot===2?'Câu hỏi này đã được khóa từ lần rút đầu tiên.':'Kết quả đã được hệ thống thi khóa từ trước khi hiệu ứng bắt đầu.';
+  if(reduced||skip){
+   state.forEach(st=>{st.landed=false;});
+   state.forEach((st,i)=>land(i));
+  }else{
+   state.forEach(st=>{st.p0=st.p;});
+   windows.forEach(w=>w.classList.add('is-spinning'));
+   lastTs=0;t0=performance.now();
+   armWatchdog();
+   await new Promise(res=>{spinRes=res;});
+  }
+  overlay.dataset.phase='revealed';status.textContent=`CÂU ${pad(slot)} · ĐÃ XÁC NHẬN`;
+  kicker.textContent=slot===2?'CÂU 02 · ĐÃ MỞ NIÊM PHONG':'CÂU 01 · SẴN SÀNG TRÌNH BÀY';kicker.hidden=false;
+  const badge=overlay.querySelector('[data-roll-badge]');
+  if(badge&&assigned?.lecture)badge.innerHTML=topicIconSVG(assigned.lecture);
+  title.textContent=values[2];
+  if(assigned.prompt){
+    desc.innerHTML=`<div class="c9-revealed-prompt">${assigned.case_intro?`<p class="c9-revealed-case"><strong>Tình huống:</strong> ${esc(assigned.case_intro)}</p>`:''}<strong>Câu hỏi:</strong> ${esc(assigned.prompt)}</div>`;
+   }else{
+    desc.textContent=slot===2?`Bài ${values[0]} · Câu thứ hai đã mở niêm phong, không phải rút mới. Chúc bạn tự tin trình bày.`:`Bài ${values[0]} · Câu thứ hai vẫn giữ kín đến khi giảng viên mở. Chúc bạn tự tin trình bày.`;
+   }
+  if(!skip){
+   celebrate();continueButton.hidden=false;
+   await new Promise(resolve=>{releaseReveal=resolve;continueButton.focus({preventScroll:true});});
+  }
+  await finish();done=true;
+ }catch(error){
+  if(raf)cancelAnimationFrame(raf);raf=0;kicker.hidden=true;continueButton.hidden=true;releaseReveal=null;
+  skipButton.focus({preventScroll:true});
+  overlay.dataset.phase='failed';status.textContent='KHÔNG THỂ HOÀN TẤT LƯỢT RÚT';title.textContent='Lượt rút đề bị gián đoạn';desc.textContent=`${String(error?.message||error)} Kiểm tra trạng thái lượt thi trong phòng thi trước khi tiếp tục.`;
+  await hold(1100);throw error;
+ }finally{stop();}
+ await finished;return success&&done;
+}

@@ -1,0 +1,31 @@
+{
+  "name": "oral-exam-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Local-first oral examination studio: random question draw, answer-free projector and a browser gradebook. No runtime dependencies.",
+  "license": "MIT",
+  "homepage": "https://github.com/kotobuki09/oral-exam-studio",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kotobuki09/oral-exam-studio.git"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "build": "node tools/build.mjs",
+    "verify": "npm test && npm run build && node tools/check-public.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "oral-exam",
+    "education",
+    "offline-first",
+    "pwa",
+    "vanilla-js",
+    "indexeddb",
+    "assessment"
+  ]
+}

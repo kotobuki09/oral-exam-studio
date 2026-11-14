@@ -1,0 +1,4167 @@
+{
+ "kind": "ORAL_EXAM_STARTER_V1",
+ "questions": [
+  {
+   "id": "DEMO-L01-A01",
+   "version": 1,
+   "family_id": "PRACTICE-1-A-1",
+   "lecture_ids": [
+    1
+   ],
+   "topic": "Data and decisions",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Distinguish a raw number from a contextualized measure using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Distinguish a raw number from a contextualized measure",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: distinguish a raw number from a contextualized measure; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L01-A02",
+   "version": 1,
+   "family_id": "PRACTICE-1-A-2",
+   "lecture_ids": [
+    1
+   ],
+   "topic": "Data and decisions",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Explain why a record needs a known grain using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Explain why a record needs a known grain",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: explain why a record needs a known grain; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L01-A03",
+   "version": 1,
+   "family_id": "PRACTICE-1-A-3",
+   "lecture_ids": [
+    1
+   ],
+   "topic": "Data and decisions",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Describe one benefit of a DBMS using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Describe one benefit of a DBMS",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: describe one benefit of a dbms; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L01-A04",
+   "version": 1,
+   "family_id": "PRACTICE-1-A-4",
+   "lecture_ids": [
+    1
+   ],
+   "topic": "Data and decisions",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Explain why metadata matters using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Explain why metadata matters",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: explain why metadata matters; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L01-A05",
+   "version": 1,
+   "family_id": "PRACTICE-1-A-5",
+   "lecture_ids": [
+    1
+   ],
+   "topic": "Data and decisions",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Explain one limitation of AI-assisted analysis using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Explain one limitation of AI-assisted analysis",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: explain one limitation of ai-assisted analysis; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L01-B01",
+   "version": 1,
+   "family_id": "PRACTICE-1-B-1",
+   "lecture_ids": [
+    1
+   ],
+   "topic": "Data and decisions",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Explain how to clarify a vague reporting request using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Explain how to clarify a vague reporting request",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: explain how to clarify a vague reporting request; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L01-B02",
+   "version": 1,
+   "family_id": "PRACTICE-1-B-2",
+   "lecture_ids": [
+    1
+   ],
+   "topic": "Data and decisions",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Identify whether two sales rows represent one or two events using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Identify whether two sales rows represent one or two events",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: identify whether two sales rows represent one or two events; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L01-B03",
+   "version": 1,
+   "family_id": "PRACTICE-1-B-3",
+   "lecture_ids": [
+    1
+   ],
+   "topic": "Data and decisions",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Propose a validation check for an AI-generated summary using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Propose a validation check for an AI-generated summary",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: propose a validation check for an ai-generated summary; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L01-B04",
+   "version": 1,
+   "family_id": "PRACTICE-1-B-4",
+   "lecture_ids": [
+    1
+   ],
+   "topic": "Data and decisions",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Choose a record grain for an attendance register using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Choose a record grain for an attendance register",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: choose a record grain for an attendance register; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L01-B05",
+   "version": 1,
+   "family_id": "PRACTICE-1-B-5",
+   "lecture_ids": [
+    1
+   ],
+   "topic": "Data and decisions",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Explain a situation in which a spreadsheet causes inconsistent records using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Explain a situation in which a spreadsheet causes inconsistent records",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: explain a situation in which a spreadsheet causes inconsistent records; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L02-A01",
+   "version": 1,
+   "family_id": "PRACTICE-2-A-1",
+   "lecture_ids": [
+    2
+   ],
+   "topic": "Data quality",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Explain completeness using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Explain completeness",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: explain completeness; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L02-A02",
+   "version": 1,
+   "family_id": "PRACTICE-2-A-2",
+   "lecture_ids": [
+    2
+   ],
+   "topic": "Data quality",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Distinguish accuracy from validity using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Distinguish accuracy from validity",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: distinguish accuracy from validity; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L02-A03",
+   "version": 1,
+   "family_id": "PRACTICE-2-A-3",
+   "lecture_ids": [
+    2
+   ],
+   "topic": "Data quality",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Explain uniqueness at an agreed row grain using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Explain uniqueness at an agreed row grain",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: explain uniqueness at an agreed row grain; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L02-A04",
+   "version": 1,
+   "family_id": "PRACTICE-2-A-4",
+   "lecture_ids": [
+    2
+   ],
+   "topic": "Data quality",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Explain why data lineage matters using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Explain why data lineage matters",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: explain why data lineage matters; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L02-A05",
+   "version": 1,
+   "family_id": "PRACTICE-2-A-5",
+   "lecture_ids": [
+    2
+   ],
+   "topic": "Data quality",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Describe the risk of automatic AI data repair using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Describe the risk of automatic AI data repair",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: describe the risk of automatic ai data repair; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L02-B01",
+   "version": 1,
+   "family_id": "PRACTICE-2-B-1",
+   "lecture_ids": [
+    2
+   ],
+   "topic": "Data quality",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Propose a missing-value audit for an event register using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Propose a missing-value audit for an event register",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: propose a missing-value audit for an event register; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L02-B02",
+   "version": 1,
+   "family_id": "PRACTICE-2-B-2",
+   "lecture_ids": [
+    2
+   ],
+   "topic": "Data quality",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Identify a duplicate candidate in an attendance log using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Identify a duplicate candidate in an attendance log",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: identify a duplicate candidate in an attendance log; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L02-B03",
+   "version": 1,
+   "family_id": "PRACTICE-2-B-3",
+   "lecture_ids": [
+    2
+   ],
+   "topic": "Data quality",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Explain how to verify a suspicious timestamp using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Explain how to verify a suspicious timestamp",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: explain how to verify a suspicious timestamp; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L02-B04",
+   "version": 1,
+   "family_id": "PRACTICE-2-B-4",
+   "lecture_ids": [
+    2
+   ],
+   "topic": "Data quality",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Design a safe correction workflow for missing student IDs using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Design a safe correction workflow for missing student IDs",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: design a safe correction workflow for missing student ids; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L02-B05",
+   "version": 1,
+   "family_id": "PRACTICE-2-B-5",
+   "lecture_ids": [
+    2
+   ],
+   "topic": "Data quality",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Prioritize a quality issue affecting a total using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Prioritize a quality issue affecting a total",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: prioritize a quality issue affecting a total; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L03-A01",
+   "version": 1,
+   "family_id": "PRACTICE-3-A-1",
+   "lecture_ids": [
+    3
+   ],
+   "topic": "Requirements and models",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Explain a business event using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Explain a business event",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: explain a business event; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L03-A02",
+   "version": 1,
+   "family_id": "PRACTICE-3-A-2",
+   "lecture_ids": [
+    3
+   ],
+   "topic": "Requirements and models",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Distinguish an entity from an attribute using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Distinguish an entity from an attribute",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: distinguish an entity from an attribute; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L03-A03",
+   "version": 1,
+   "family_id": "PRACTICE-3-A-3",
+   "lecture_ids": [
+    3
+   ],
+   "topic": "Requirements and models",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Describe a business rule using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Describe a business rule",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: describe a business rule; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L03-A04",
+   "version": 1,
+   "family_id": "PRACTICE-3-A-4",
+   "lecture_ids": [
+    3
+   ],
+   "topic": "Requirements and models",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Explain minimum cardinality using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Explain minimum cardinality",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: explain minimum cardinality; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L03-A05",
+   "version": 1,
+   "family_id": "PRACTICE-3-A-5",
+   "lecture_ids": [
+    3
+   ],
+   "topic": "Requirements and models",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Contrast conceptual and physical models using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Contrast conceptual and physical models",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: contrast conceptual and physical models; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L03-B01",
+   "version": 1,
+   "family_id": "PRACTICE-3-B-1",
+   "lecture_ids": [
+    3
+   ],
+   "topic": "Requirements and models",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Identify entities for a training workshop using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Identify entities for a training workshop",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: identify entities for a training workshop; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L03-B02",
+   "version": 1,
+   "family_id": "PRACTICE-3-B-2",
+   "lecture_ids": [
+    3
+   ],
+   "topic": "Requirements and models",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Ask one clarification about optional enrollment using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Ask one clarification about optional enrollment",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: ask one clarification about optional enrollment; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L03-B03",
+   "version": 1,
+   "family_id": "PRACTICE-3-B-3",
+   "lecture_ids": [
+    3
+   ],
+   "topic": "Requirements and models",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Propose relationships for class registrations using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Propose relationships for class registrations",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: propose relationships for class registrations; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L03-B04",
+   "version": 1,
+   "family_id": "PRACTICE-3-B-4",
+   "lecture_ids": [
+    3
+   ],
+   "topic": "Requirements and models",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Explain how to preserve historical tuition fees using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Explain how to preserve historical tuition fees",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: explain how to preserve historical tuition fees; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L03-B05",
+   "version": 1,
+   "family_id": "PRACTICE-3-B-5",
+   "lecture_ids": [
+    3
+   ],
+   "topic": "Requirements and models",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Challenge an AI-proposed required field using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Challenge an AI-proposed required field",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: challenge an ai-proposed required field; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L04-A01",
+   "version": 1,
+   "family_id": "PRACTICE-4-A-1",
+   "lecture_ids": [
+    4
+   ],
+   "topic": "Relations and keys",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Explain primary keys using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Explain primary keys",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: explain primary keys; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L04-A02",
+   "version": 1,
+   "family_id": "PRACTICE-4-A-2",
+   "lecture_ids": [
+    4
+   ],
+   "topic": "Relations and keys",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Explain foreign keys using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Explain foreign keys",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: explain foreign keys; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L04-A03",
+   "version": 1,
+   "family_id": "PRACTICE-4-A-3",
+   "lecture_ids": [
+    4
+   ],
+   "topic": "Relations and keys",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Describe a composite key using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Describe a composite key",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: describe a composite key; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L04-A04",
+   "version": 1,
+   "family_id": "PRACTICE-4-A-4",
+   "lecture_ids": [
+    4
+   ],
+   "topic": "Relations and keys",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Describe referential integrity using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Describe referential integrity",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: describe referential integrity; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L04-A05",
+   "version": 1,
+   "family_id": "PRACTICE-4-A-5",
+   "lecture_ids": [
+    4
+   ],
+   "topic": "Relations and keys",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Explain why table row order is not identity using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Explain why table row order is not identity",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: explain why table row order is not identity; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L04-B01",
+   "version": 1,
+   "family_id": "PRACTICE-4-B-1",
+   "lecture_ids": [
+    4
+   ],
+   "topic": "Relations and keys",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Choose a key for a course roster using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Choose a key for a course roster",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: choose a key for a course roster; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L04-B02",
+   "version": 1,
+   "family_id": "PRACTICE-4-B-2",
+   "lecture_ids": [
+    4
+   ],
+   "topic": "Relations and keys",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Explain how to model multiple registrations using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Explain how to model multiple registrations",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: explain how to model multiple registrations; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L04-B03",
+   "version": 1,
+   "family_id": "PRACTICE-4-B-3",
+   "lecture_ids": [
+    4
+   ],
+   "topic": "Relations and keys",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Detect a missing foreign-key reference using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Detect a missing foreign-key reference",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: detect a missing foreign-key reference; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L04-B04",
+   "version": 1,
+   "family_id": "PRACTICE-4-B-4",
+   "lecture_ids": [
+    4
+   ],
+   "topic": "Relations and keys",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Identify where a foreign key belongs in 1-to-many using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Identify where a foreign key belongs in 1-to-many",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: identify where a foreign key belongs in 1-to-many; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L04-B05",
+   "version": 1,
+   "family_id": "PRACTICE-4-B-5",
+   "lecture_ids": [
+    4
+   ],
+   "topic": "Relations and keys",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Explain why joins can duplicate order headers using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Explain why joins can duplicate order headers",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: explain why joins can duplicate order headers; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L05-A01",
+   "version": 1,
+   "family_id": "PRACTICE-5-A-1",
+   "lecture_ids": [
+    5
+   ],
+   "topic": "Normalization",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Explain a functional dependency using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Explain a functional dependency",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: explain a functional dependency; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L05-A02",
+   "version": 1,
+   "family_id": "PRACTICE-5-A-2",
+   "lecture_ids": [
+    5
+   ],
+   "topic": "Normalization",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Describe an update anomaly using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Describe an update anomaly",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: describe an update anomaly; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L05-A03",
+   "version": 1,
+   "family_id": "PRACTICE-5-A-3",
+   "lecture_ids": [
+    5
+   ],
+   "topic": "Normalization",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Describe 1NF in everyday terms using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Describe 1NF in everyday terms",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: describe 1nf in everyday terms; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L05-A04",
+   "version": 1,
+   "family_id": "PRACTICE-5-A-4",
+   "lecture_ids": [
+    5
+   ],
+   "topic": "Normalization",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Describe a partial dependency using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Describe a partial dependency",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: describe a partial dependency; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L05-A05",
+   "version": 1,
+   "family_id": "PRACTICE-5-A-5",
+   "lecture_ids": [
+    5
+   ],
+   "topic": "Normalization",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Distinguish current facts from historical facts using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Distinguish current facts from historical facts",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: distinguish current facts from historical facts; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L05-B01",
+   "version": 1,
+   "family_id": "PRACTICE-5-B-1",
+   "lecture_ids": [
+    5
+   ],
+   "topic": "Normalization",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Split a workshop sign-up sheet into two entities using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Split a workshop sign-up sheet into two entities",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: split a workshop sign-up sheet into two entities; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L05-B02",
+   "version": 1,
+   "family_id": "PRACTICE-5-B-2",
+   "lecture_ids": [
+    5
+   ],
+   "topic": "Normalization",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Identify the cause of repeated address edits using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Identify the cause of repeated address edits",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: identify the cause of repeated address edits; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L05-B03",
+   "version": 1,
+   "family_id": "PRACTICE-5-B-3",
+   "lecture_ids": [
+    5
+   ],
+   "topic": "Normalization",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Explain why a multi-valued cell should be restructured using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Explain why a multi-valued cell should be restructured",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: explain why a multi-valued cell should be restructured; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L05-B04",
+   "version": 1,
+   "family_id": "PRACTICE-5-B-4",
+   "lecture_ids": [
+    5
+   ],
+   "topic": "Normalization",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Propose how to keep historical registration fees using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Propose how to keep historical registration fees",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: propose how to keep historical registration fees; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L05-B05",
+   "version": 1,
+   "family_id": "PRACTICE-5-B-5",
+   "lecture_ids": [
+    5
+   ],
+   "topic": "Normalization",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Challenge an unsupported dependency suggested by AI using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Challenge an unsupported dependency suggested by AI",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: challenge an unsupported dependency suggested by ai; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L06-A01",
+   "version": 1,
+   "family_id": "PRACTICE-6-A-1",
+   "lecture_ids": [
+    6
+   ],
+   "topic": "SQL",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Explain what SELECT does using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Explain what SELECT does",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: explain what select does; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L06-A02",
+   "version": 1,
+   "family_id": "PRACTICE-6-A-2",
+   "lecture_ids": [
+    6
+   ],
+   "topic": "SQL",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Explain what WHERE does using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Explain what WHERE does",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: explain what where does; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L06-A03",
+   "version": 1,
+   "family_id": "PRACTICE-6-A-3",
+   "lecture_ids": [
+    6
+   ],
+   "topic": "SQL",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Explain a JOIN using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Explain a JOIN",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: explain a join; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L06-A04",
+   "version": 1,
+   "family_id": "PRACTICE-6-A-4",
+   "lecture_ids": [
+    6
+   ],
+   "topic": "SQL",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Explain GROUP BY using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Explain GROUP BY",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: explain group by; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L06-A05",
+   "version": 1,
+   "family_id": "PRACTICE-6-A-5",
+   "lecture_ids": [
+    6
+   ],
+   "topic": "SQL",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Explain COUNT DISTINCT using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Explain COUNT DISTINCT",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: explain count distinct; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L06-B01",
+   "version": 1,
+   "family_id": "PRACTICE-6-B-1",
+   "lecture_ids": [
+    6
+   ],
+   "topic": "SQL",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Choose a filter for attended sessions using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Choose a filter for attended sessions",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: choose a filter for attended sessions; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L06-B02",
+   "version": 1,
+   "family_id": "PRACTICE-6-B-2",
+   "lecture_ids": [
+    6
+   ],
+   "topic": "SQL",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Explain why joined row counts differ using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Explain why joined row counts differ",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: explain why joined row counts differ; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L06-B03",
+   "version": 1,
+   "family_id": "PRACTICE-6-B-3",
+   "lecture_ids": [
+    6
+   ],
+   "topic": "SQL",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Propose SQL logic for approved registrations using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Propose SQL logic for approved registrations",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: propose sql logic for approved registrations; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L06-B04",
+   "version": 1,
+   "family_id": "PRACTICE-6-B-4",
+   "lecture_ids": [
+    6
+   ],
+   "topic": "SQL",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Explain how to check a monthly filter in SQL using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Explain how to check a monthly filter in SQL",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: explain how to check a monthly filter in sql; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L06-B05",
+   "version": 1,
+   "family_id": "PRACTICE-6-B-5",
+   "lecture_ids": [
+    6
+   ],
+   "topic": "SQL",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Review a SELECT query with an unnecessary join using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Review a SELECT query with an unnecessary join",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: review a select query with an unnecessary join; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L07-A01",
+   "version": 1,
+   "family_id": "PRACTICE-7-A-1",
+   "lecture_ids": [
+    7
+   ],
+   "topic": "Reporting and KPIs",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Distinguish a measure from a KPI using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Distinguish a measure from a KPI",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: distinguish a measure from a kpi; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L07-A02",
+   "version": 1,
+   "family_id": "PRACTICE-7-A-2",
+   "lecture_ids": [
+    7
+   ],
+   "topic": "Reporting and KPIs",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Describe an analytical dimension using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Describe an analytical dimension",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: describe an analytical dimension; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L07-A03",
+   "version": 1,
+   "family_id": "PRACTICE-7-A-3",
+   "lecture_ids": [
+    7
+   ],
+   "topic": "Reporting and KPIs",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Explain a denominator using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Explain a denominator",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: explain a denominator; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L07-A04",
+   "version": 1,
+   "family_id": "PRACTICE-7-A-4",
+   "lecture_ids": [
+    7
+   ],
+   "topic": "Reporting and KPIs",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Distinguish descriptive from diagnostic analysis using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Distinguish descriptive from diagnostic analysis",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: distinguish descriptive from diagnostic analysis; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L07-A05",
+   "version": 1,
+   "family_id": "PRACTICE-7-A-5",
+   "lecture_ids": [
+    7
+   ],
+   "topic": "Reporting and KPIs",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Explain the need for comparable periods using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Explain the need for comparable periods",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: explain the need for comparable periods; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L07-B01",
+   "version": 1,
+   "family_id": "PRACTICE-7-B-1",
+   "lecture_ids": [
+    7
+   ],
+   "topic": "Reporting and KPIs",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Define a workshop attendance KPI using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Define a workshop attendance KPI",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: define a workshop attendance kpi; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L07-B02",
+   "version": 1,
+   "family_id": "PRACTICE-7-B-2",
+   "lecture_ids": [
+    7
+   ],
+   "topic": "Reporting and KPIs",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Compute an average from a stated numerator and denominator using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Compute an average from a stated numerator and denominator",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: compute an average from a stated numerator and denominator; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L07-B03",
+   "version": 1,
+   "family_id": "PRACTICE-7-B-3",
+   "lecture_ids": [
+    7
+   ],
+   "topic": "Reporting and KPIs",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Choose a chart for weekly enrollments using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Choose a chart for weekly enrollments",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: choose a chart for weekly enrollments; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L07-B04",
+   "version": 1,
+   "family_id": "PRACTICE-7-B-4",
+   "lecture_ids": [
+    7
+   ],
+   "topic": "Reporting and KPIs",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Critique a misleading growth claim using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Critique a misleading growth claim",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: critique a misleading growth claim; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L07-B05",
+   "version": 1,
+   "family_id": "PRACTICE-7-B-5",
+   "lecture_ids": [
+    7
+   ],
+   "topic": "Reporting and KPIs",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Identify a missing unit in an AI-produced report using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Identify a missing unit in an AI-produced report",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: identify a missing unit in an ai-produced report; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L08-A01",
+   "version": 1,
+   "family_id": "PRACTICE-8-A-1",
+   "lecture_ids": [
+    8
+   ],
+   "topic": "Governance and agents",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Explain least privilege using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Explain least privilege",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: explain least privilege; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L08-A02",
+   "version": 1,
+   "family_id": "PRACTICE-8-A-2",
+   "lecture_ids": [
+    8
+   ],
+   "topic": "Governance and agents",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Describe read-only access using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Describe read-only access",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: describe read-only access; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L08-A03",
+   "version": 1,
+   "family_id": "PRACTICE-8-A-3",
+   "lecture_ids": [
+    8
+   ],
+   "topic": "Governance and agents",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Explain the purpose of an audit trail using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Explain the purpose of an audit trail",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: explain the purpose of an audit trail; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L08-A04",
+   "version": 1,
+   "family_id": "PRACTICE-8-A-4",
+   "lecture_ids": [
+    8
+   ],
+   "topic": "Governance and agents",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Distinguish prompt injection from SQL injection using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Distinguish prompt injection from SQL injection",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: distinguish prompt injection from sql injection; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L08-A05",
+   "version": 1,
+   "family_id": "PRACTICE-8-A-5",
+   "lecture_ids": [
+    8
+   ],
+   "topic": "Governance and agents",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "A",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Explain why data access needs authorization using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Explain why data access needs authorization",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: explain why data access needs authorization; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L08-B01",
+   "version": 1,
+   "family_id": "PRACTICE-8-B-1",
+   "lecture_ids": [
+    8
+   ],
+   "topic": "Governance and agents",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Design an allowed-reporting rule for a club assistant using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Design an allowed-reporting rule for a club assistant",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: design an allowed-reporting rule for a club assistant; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L08-B02",
+   "version": 1,
+   "family_id": "PRACTICE-8-B-2",
+   "lecture_ids": [
+    8
+   ],
+   "topic": "Governance and agents",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Explain how to check an AI-generated query using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Explain how to check an AI-generated query",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: explain how to check an ai-generated query; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L08-B03",
+   "version": 1,
+   "family_id": "PRACTICE-8-B-3",
+   "lecture_ids": [
+    8
+   ],
+   "topic": "Governance and agents",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Identify a disallowed request for personal contacts using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Identify a disallowed request for personal contacts",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: identify a disallowed request for personal contacts; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L08-B04",
+   "version": 1,
+   "family_id": "PRACTICE-8-B-4",
+   "lecture_ids": [
+    8
+   ],
+   "topic": "Governance and agents",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Propose a human review step for export using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Propose a human review step for export",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: propose a human review step for export; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  },
+  {
+   "id": "DEMO-L08-B05",
+   "version": 1,
+   "family_id": "PRACTICE-8-B-5",
+   "lecture_ids": [
+    8
+   ],
+   "topic": "Governance and agents",
+   "learning_objective": "Practice the exam interface with synthetic scenarios",
+   "question_group": "B",
+   "difficulty_band": "standard",
+   "prompt_en": "PRACTICE ONLY — Explain why permissions must be enforced outside prompts using a fictitious university club or workshop as your example.",
+   "prompt_vi": "",
+   "context": "This is a public, synthetic demonstration question. Not part of the confidential midterm examination bank.",
+   "expected_key_points": [
+    "Explain why permissions must be enforced outside prompts",
+    "Explain relevant assumptions and provide a checkable example."
+   ],
+   "acceptable_alternatives": [
+    "Equivalent correct explanations with valid examples are accepted."
+   ],
+   "common_misconceptions": [
+    "Treating an example as a universal business rule."
+   ],
+   "optional_follow_up": "What would you verify before using this answer in practice?",
+   "rubric": [
+    {
+     "label": "Accuracy",
+     "max": 2,
+     "expected": "Explains the core concept behind: explain why permissions must be enforced outside prompts; uses accurate terminology."
+    },
+    {
+     "label": "Reasoning",
+     "max": 2,
+     "expected": "Makes the relevant assumptions explicit and distinguishes the concept from a plausible misconception."
+    },
+    {
+     "label": "Example / verification",
+     "max": 1,
+     "expected": "Gives a concrete small example or a checkable validation step."
+    }
+   ],
+   "max_score": 5,
+   "time_limit_seconds": 120,
+   "source_refs": [
+    "Synthetic practice set for UI demonstration; not the private instructor question bank."
+   ],
+   "review_status": "DRAFT",
+   "integrated": false,
+   "created_at": "2026-11-05T00:00:00.000Z",
+   "updated_at": "2026-11-05T00:00:00.000Z"
+  }
+ ],
+ "version": 1,
+ "scope_note": "Synthetic practice questions shipped with Oral Exam Studio. Import your own bank to run a real exam."
+}

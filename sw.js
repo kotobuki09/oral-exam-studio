@@ -1,0 +1,57 @@
+/* HSB3102E offline support. Network-first pages: prevent stale published UI. */
+/* tools/build.mjs appends the package.json version to CACHE_PREFIX; no version literal lives here. */
+const CACHE_PREFIX = 'hsb-oral-studio-v';
+const CACHE = CACHE_PREFIX+'dev';
+const FILES=[
+ './',
+ './index.html',
+ './projector.html',
+ './studio.html',
+ './manifest.webmanifest',
+ './icon.svg',
+ './app/styles.css',
+ './app/shell.css',
+ './app/app.js',
+ './app/assessment-quality.js',
+ './app/casino-roll.js',
+ './app/core.js',
+ './app/course-bank.js',
+ './app/courses.js',
+ './app/db.js',
+ './app/projector.js',
+ './app/roulette-core.js',
+ './app/roulette.js',
+ './app/speech.js',
+ './app/structured-quality.js',
+ './app/xlsx.js',
+ './data/demo-bank.json',
+ './assets/apple-touch-icon.png',
+ './assets/brand-mark-reverse.svg',
+ './templates/questions_sample.csv',
+ './templates/questions_sample.json',
+ './templates/students_sample.csv'
+];
+self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>Promise.allSettled(FILES.map(file=>cache.add(file)))).then(()=>self.skipWaiting())));
+self.addEventListener('activate',event=>event.waitUntil(Promise.all([
+ caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('hsb-oral-studio-')&&k!==CACHE).map(k=>caches.delete(k)))),
+ self.clients.claim()
+])));
+self.addEventListener('fetch',event=>{
+ const request=event.request;
+ if(request.method!=='GET'||new URL(request.url).origin!==self.location.origin)return;
+ if(request.mode==='navigate'||request.destination==='document'){
+  event.respondWith(fetch(request).then(response=>{
+   if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(request,copy));}
+   return response;
+  }).catch(()=>caches.match(request,{ignoreSearch:true}).then(hit=>{
+   if(hit)return hit;
+   const fallback=new URL(request.url).pathname.includes('projector.html')?'./projector.html':'./index.html';
+   return caches.match(fallback);
+  })));
+  return;
+ }
+ event.respondWith(fetch(request).then(response=>{
+  if(response.ok&&response.type==='basic'){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(request,copy));}
+  return response;
+ }).catch(()=>caches.match(request,{ignoreSearch:true})));
+});

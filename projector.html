@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<meta name="description" content="Màn hình trình chiếu câu hỏi thi vấn đáp, dữ kiện hỗ trợ và hướng dẫn trả lời dành cho sinh viên.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<title>Oral Exam Studio | Màn hình câu hỏi</title>
+<meta name="tts-token" content="">
+<link rel="stylesheet" href="app/shell.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+</head>
+<body class="proj-body">
+<main class="proj">
+  <header class="proj-bar">
+    <div class="proj-brand">
+      <img src="icon.svg" width="40" height="40" alt="">
+      <div>
+        <p class="proj-eyebrow">ORAL EXAM STUDIO</p>
+        <span id="meta" class="proj-meta">MÀN HÌNH CÂU HỎI</span>
+      </div>
+    </div>
+    <div class="proj-bar-right">
+      <span id="timer" class="proj-timer" aria-live="off"></span>
+      <button id="autoread" class="proj-toggle" type="button" aria-pressed="true"
+              title="Tự động đọc câu hỏi khi xuất hiện">🔊 Tự động đọc: BẬT</button>
+      <button id="fullscreen" class="proj-fs" type="button">Toàn màn hình</button>
+    </div>
+  </header>
+  <div class="arena-stage-wrapper">
+    <div class="arena-marquee arena-bulb-frame" aria-hidden="true" data-lighting-state="standby">
+      <div class="arena-track arena-track-top">
+        <i class="arena-bulb" data-bulb="0"></i><i class="arena-bulb" data-bulb="1"></i>
+        <i class="arena-bulb" data-bulb="2"></i><i class="arena-bulb" data-bulb="3"></i>
+        <i class="arena-bulb" data-bulb="4"></i><i class="arena-bulb" data-bulb="5"></i>
+        <i class="arena-bulb" data-bulb="6"></i><i class="arena-bulb" data-bulb="7"></i>
+        <i class="arena-bulb" data-bulb="8"></i><i class="arena-bulb" data-bulb="9"></i>
+        <i class="arena-bulb" data-bulb="10"></i><i class="arena-bulb" data-bulb="11"></i>
+        <i class="arena-bulb" data-bulb="12"></i><i class="arena-bulb" data-bulb="13"></i>
+      </div>
+      <div class="arena-track arena-track-right">
+        <i class="arena-bulb" data-bulb="14"></i><i class="arena-bulb" data-bulb="15"></i>
+        <i class="arena-bulb" data-bulb="16"></i><i class="arena-bulb" data-bulb="17"></i>
+        <i class="arena-bulb" data-bulb="18"></i><i class="arena-bulb" data-bulb="19"></i>
+      </div>
+      <div class="arena-track arena-track-bottom">
+        <i class="arena-bulb" data-bulb="20"></i><i class="arena-bulb" data-bulb="21"></i>
+        <i class="arena-bulb" data-bulb="22"></i><i class="arena-bulb" data-bulb="23"></i>
+        <i class="arena-bulb" data-bulb="24"></i><i class="arena-bulb" data-bulb="25"></i>
+        <i class="arena-bulb" data-bulb="26"></i><i class="arena-bulb" data-bulb="27"></i>
+        <i class="arena-bulb" data-bulb="28"></i><i class="arena-bulb" data-bulb="29"></i>
+        <i class="arena-bulb" data-bulb="30"></i><i class="arena-bulb" data-bulb="31"></i>
+        <i class="arena-bulb" data-bulb="32"></i><i class="arena-bulb" data-bulb="33"></i>
+      </div>
+      <div class="arena-track arena-track-left">
+        <i class="arena-bulb" data-bulb="34"></i><i class="arena-bulb" data-bulb="35"></i>
+        <i class="arena-bulb" data-bulb="36"></i><i class="arena-bulb" data-bulb="37"></i>
+        <i class="arena-bulb" data-bulb="38"></i><i class="arena-bulb" data-bulb="39"></i>
+      </div>
+    </div>
+    <section id="screen" class="proj-screen">
+      <div class="proj-idle">
+        <div class="proj-idle-mark" aria-hidden="true">◆</div>
+        <h2>Sẵn sàng</h2>
+        <p class="proj-caption">Giảng viên sẽ bắt đầu khi bạn sẵn sàng.</p>
+      </div>
+    </section>
+  </div>
+</main>
+<script type="module" src="app/projector.js"></script>
+</body>
+</html>

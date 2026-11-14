@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Discussions
+    url: https://github.com/kotobuki09/oral-exam-studio/discussions
+    about: Ask questions and discuss usage in GitHub Discussions.

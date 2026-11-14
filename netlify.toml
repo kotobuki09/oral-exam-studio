@@ -1,0 +1,12 @@
+[build]
+  command = "node tools/build.mjs"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[context.production]
+  command = "node tools/build.mjs"
+
+[context.deploy-preview]
+  command = "node tools/build.mjs"

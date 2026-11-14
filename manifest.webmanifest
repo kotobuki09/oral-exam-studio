@@ -1,0 +1,15 @@
+{
+  "name": "Oral Exam · Quay câu hỏi vấn đáp",
+  "short_name": "Oral Exam",
+  "description": "Quay ngẫu nhiên câu hỏi vấn đáp từ ngân hàng của giảng viên, xem chi tiết rồi quay câu tiếp theo.",
+  "lang": "vi",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f9f8",
+  "theme_color": "#f6f8fb",
+  "icons": [
+    {"src": "assets/app-icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "assets/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
