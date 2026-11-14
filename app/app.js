@@ -140,7 +140,7 @@ function v4LectureScores(){
 function v4ExamFlow(a,student){
  const xs=a?C.activeAssignments(a):[],second=xs.some(x=>x.slot===2&&x.exposed_at),first=xs.some(x=>x.slot===1&&x.exposed_at),done=a?.status==='COMPLETED';
  const active=done?5:second?4:first?3:student?2:1;
- const labels=[['Chọn sinh viên','Chọn một sinh viên trong danh sách'],['Rút câu A','Câu hỏi thứ nhất · 5 điểm'],['Chấm câu A','Đánh giá theo tiêu chí 2/2/1'],['Mở câu B','Câu hỏi thứ hai · 5 điểm'],['Hoàn tất','Ghi tổng điểm /10']];
+ const labels=[['Chọn sinh viên','Chọn một sinh viên trong danh sách'],['Rút câu A','Câu hỏi thứ nhất · 5 điểm'],['Chấm điểm nhanh','Chấm 1 đầu điểm (/5 hoặc /10)'],['Mở câu B','Câu hỏi thứ hai · 5 điểm'],['Hoàn tất','Ghi tổng điểm /10']];
  return `<div class="v4-flow"><div class="v4-flow-head"><h3>Quy trình vấn đáp</h3><span>${done?'Hoàn tất':`Bước ${active} / 5`}</span></div><div class="v4-flow-list">${labels.map(([t,d],i)=>`<div class="v4-flow-step ${i+1===active?'is-current':''} ${i+1<active?'is-done':''}"><span class="v4-flow-num">${i+1<active?ico('check'):i+1}</span><div><strong>${t}</strong><small>${d}</small></div></div>`).join('')}</div></div>`;
 }
 
@@ -157,6 +157,23 @@ function v4ExamFlow(a,student){
 
 
 
+const MOTION_MODE_KEY='oral-studio-motion-mode';
+function getMotionMode(){try{const v=localStorage.getItem(MOTION_MODE_KEY);return ['focused','balanced','showtime'].includes(v)?v:'focused';}catch{return 'focused';}}
+function setMotionMode(m){try{localStorage.setItem(MOTION_MODE_KEY,m);}catch{}}
+function examWorkflowState(a,stuId,isRolling){
+ if(isRolling)return {code:'DRAW_ANIMATING',step:'03 / 10',label:'Đang khóa & quay cặp câu A/B',tone:'blue'};
+ if(!stuId)return {code:'IDLE',step:'01 / 10',label:'Chờ chọn sinh viên',tone:'neutral'};
+ if(!a||!a.assignments?.length)return {code:'STUDENT_SELECTED',step:'02 / 10',label:'Đã chọn sinh viên · Sẵn sàng rút đề',tone:'blue'};
+ if(a.status==='PAUSED'||a.status==='ABSENT')return {code:'RECOVERABLE_ERROR',step:'TẠM DỪNG',label:a.status==='ABSENT'?'Đã đánh dấu vắng':'Lượt thi đang tạm hoãn',tone:'amber'};
+ if(a.status==='COMPLETED')return {code:'COMPLETED',step:'10 / 10',label:'Đã chốt điểm chính thức',tone:'green'};
+ const xs=C.activeAssignments(a),s1=xs[0]?C.scoreTotal(xs[0].scores,xs[0].snapshot.rubric):null,s2=xs[1]?C.scoreTotal(xs[1].scores,xs[1].snapshot.rubric):null;
+ if(s1!==null&&s2!==null)return {code:'FINALIZATION_READY',step:'09 / 10',label:`Đủ điểm 2 câu (${s1+s2}/10) · Sẵn sàng chốt`,tone:'green'};
+ if(xs[1]?.exposed_at){
+  return s2!==null?{code:'QUESTION_2_GRADING',step:'08 / 10',label:`Đã chấm Câu 2 (${s2}/5) · Chờ Câu 1`,tone:'blue'}:{code:'QUESTION_2_REVEALED',step:'07 / 10',label:'Đã mở Câu 2 · Đang trình bày & chấm điểm',tone:'blue'};
+ }
+ if(s1!==null)return {code:'QUESTION_2_LOCKED',step:'06 / 10',label:`Đã chấm Câu 1 (${s1}/5) · Câu 2 đang niêm phong`,tone:'amber'};
+ return {code:'QUESTION_1_REVEALED',step:'04 / 10',label:'Đã mở Câu 1 · Đang trình bày & chấm điểm',tone:'blue'};
+}
 function v8HomeView(){
  const exam=currentExam(),students=exam?S.students.filter(s=>s.class_name===exam.class_name):S.students;
  const relevant=S.attempts.filter(a=>!exam||a.exam_id===exam.id);
@@ -177,13 +194,21 @@ function v8HomeView(){
  const coverage=TOPICS.map((name,i)=>({no:i+1,name,count:C.qualityBank(S).filter(q=>q.lecture_ids.includes(i+1)).length}));
  const maxCoverage=Math.max(1,...coverage.map(c=>c.count));
  const nextLabel=!current?'Chọn sinh viên':!q1?'Rút câu đầu tiên':'Tiếp tục phòng thi';
+ const readiness=[
+  {label:'Học phần',val:COURSE_ID,ok:true,act:'nav',extra:'data-view="bank"'},
+  {label:'Ngân hàng đề',val:`${count} câu sẵn sàng`,ok:count>=2,act:'nav',extra:'data-view="bank"'},
+  {label:'Danh sách lớp',val:`${students.length} sinh viên`,ok:students.length>0,act:'nav',extra:'data-view="students"'},
+  {label:'Đợt thi',val:exam?exam.name:'Chưa tạo đợt thi',ok:Boolean(exam),act:'nav',extra:'data-view="exam"'},
+  {label:'Màn hình SV (Màn 2)',val:'Trình chiếu độc lập',ok:true,act:'projector',extra:''}
+ ];
  return `<div class="v8-dashboard">
-  <header class="v8-heading"><div><div class="v8-kicker">${h(COURSE_ID)} <span>·</span> ${h(exam?.name||'Chưa chọn đợt thi')}</div><h1>Tổng quan kỳ thi</h1><p>Theo dõi lớp, điều hành lượt thi và kiểm tra ngân hàng câu hỏi.</p></div><div class="v8-header-actions">${btn('Ngân hàng câu hỏi','nav','data-view="bank"','v8-button-light')}${btn('Mở phòng thi '+ico('arrow'),'nav','data-view="exam"','v8-button-light')}</div></header>
+  <header class="v8-heading"><div><div class="v8-kicker">${h(COURSE_ID)} <span>·</span> ${h(exam?.name||'Chưa chọn đợt thi')}</div><h1>Tổng quan kỳ thi</h1><p>Theo dõi lớp, điều hành lượt thi và kiểm tra ngân hàng câu hỏi.</p></div><div class="v8-header-actions">${btn('Mở màn chiếu (Màn 2)','projector','','v8-button-light')}${btn('Ngân hàng câu hỏi','nav','data-view="bank"','v8-button-light')}${btn('Mở phòng thi '+ico('arrow'),'nav','data-view="exam"','v8-button-light')}</div></header>
+  <section class="v12-readiness-strip" aria-label="Kiểm tra sẵn sàng phòng thi">${readiness.map(item=>`<button type="button" class="v12-ready-pill ${item.ok?'is-ok':'is-warn'}" data-act="${item.act}" ${item.extra}><span class="v12-ready-dot" aria-hidden="true">${item.ok?'✓':'!'}</span><div><small>${h(item.label)}</small><strong>${h(item.val)}</strong></div></button>`).join('')}</section>
   <div class="v8-facts" role="group" aria-label="Tình trạng kỳ thi"><div class="v8-fact v8-fact-major"><span>TIẾN ĐỘ LỚP</span><strong>${done}<small> / ${students.length}</small></strong><div class="v8-mini-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}" aria-label="Tiến độ lớp: ${progress}%"><i data-meter="${progress}"></i></div><p>${progress}% đã hoàn tất</p></div><div class="v8-fact"><span>NGÂN HÀNG CÂU HỎI</span><strong>${count}</strong><p>Câu được duyệt để rút</p></div><div class="v8-fact"><span>ĐIỂM TRUNG BÌNH</span><strong>${avg===null?'—':avg.toFixed(2)}<small> / 10</small></strong><p>${scores.length} lượt thi đã chốt</p></div><div class="v8-fact"><span>NHỊP ĐỘ MỖI CÂU</span><strong>${exam?.time_limit_seconds||120}<small> giây</small></strong><p>Hai câu · ${(exam?.time_limit_seconds||120)*2} giây mỗi lượt</p></div></div>
   <div class="v8-desk-grid">
    <section class="v8-exam-desk" aria-label="Bàn điều hành thi"><div class="v8-area-title"><div><h2>Lượt thi hiện tại</h2></div><span class="v8-chip">${h(statusText)}</span></div>
     <div class="v8-candidate-line"><div><span>SINH VIÊN ĐƯỢC CHỌN</span><strong>${h(current?.full_name||'Chưa chọn sinh viên')}</strong><small>${h(current?.student_id||'Chọn một sinh viên từ danh sách bên cạnh')} ${current?'· '+h(current.class_name):''}</small></div>${current?btn('Đổi sinh viên','nav','data-view="students"','v8-link'):''}</div>
-    <div class="v8-question-sheet-grid">${steps.map(item=>`<article class="v8-question-sheet ${item.value?'is-revealed':'is-sealed'}" aria-label="Câu ${item.n}: ${item.value?'Đã hiển thị':'Chưa hiển thị'}"><div class="v8-sheet-top"><span>${item.n} / ${item.label}</span><b>5 điểm</b></div><div class="v8-sheet-content">${item.value?`<h3>${display(item.value)}</h3><p>Bài ${h(item.value.snapshot.lecture_ids.join(', '))} · ${h(item.value.snapshot.id)}</p>`:`<h3>${item.n==='01'?'Câu hỏi đang chờ rút':'Câu thứ hai được giữ kín'}</h3><p>${item.n==='01'?'Đề được chọn từ ngân hàng đã duyệt.':'Mở sau khi chấm xong câu thứ nhất.'}</p>`}</div><div class="v8-sheet-bottom"><span>${item.value?'ĐÃ HIỂN THỊ':'CHƯA HIỂN THỊ'}</span><strong>${item.value?(points(item.value)===null?'Chưa chấm':points(item.value)+'/5'):'—'}</strong></div></article>`).join('')}</div>
+    <div class="v8-question-sheet-grid">${steps.map(item=>`<article class="v8-question-sheet ${item.value?'is-revealed':'is-sealed'}" aria-label="Câu ${item.n}: ${item.value?'Đã hiển thị':'Chưa hiển thị'}"><div class="v8-sheet-top"><span>${item.n} / ${item.label}</span><b>5 điểm</b></div><div class="v8-sheet-content">${item.value?`<h3>${display(item.value)}</h3><p>Bài ${h(item.value.snapshot.lecture_ids.join(', '))} · ${h(item.value.snapshot.id)}</p>`:`<h3>${item.n==='01'?'Câu hỏi đang chờ rút':'Câu thứ hai được giữ kín'}</h3><p>${item.n==='01'?'Đề được chọn từ ngân hàng đã duyệt.':'Mở ngay khi cần hoặc chấm gộp 1 đầu điểm /10.'}</p>`}</div><div class="v8-sheet-bottom"><span>${item.value?'ĐÃ HIỂN THỊ':'CHƯA HIỂN THỊ'}</span><strong>${item.value?(points(item.value)===null?'Chưa chấm':points(item.value)+'/5'):'—'}</strong></div></article>`).join('')}</div>
     <div class="v8-desk-actions"><div><strong>${!current?'Chọn sinh viên để bắt đầu.':!q1?'Sẵn sàng khóa cặp câu hỏi.':active?.status==='COMPLETED'?'Điểm đã được lưu vào bảng điểm.':'Tiếp tục chấm điểm trong phòng thi.'}</strong><p>Câu A · Câu B · ${exam?.time_limit_seconds||120} giây/câu</p></div>${btn(nextLabel,!current?'dashboard-pick-student':'dashboard-draw','','v8-button-dark',!exam)}</div>
    </section>
    <aside class="v8-queue" aria-label="Danh sách thứ tự thi"><div class="v8-area-title"><div><h2>Danh sách chờ</h2></div>${btn('Danh sách đầy đủ '+ico('arrow'),'nav','data-view="students"','v8-link')}</div><div class="v8-queue-head"><span>${done} / ${students.length} hoàn tất</span><strong>${progress}%</strong></div><div class="v8-queue-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}" aria-label="Tiến độ danh sách chờ"><i data-meter="${progress}"></i></div><div class="v8-queue-list">${queue.slice(0,5).map(st=>{const finished=relevant.some(a=>a.student_id===st.student_id&&a.status==='COMPLETED');const active=st.student_id===studentId;return `<div class="v8-queue-row ${active?'is-current':''}"><div class="v8-queue-identity"><strong>${h(st.full_name)}</strong><small>${h(st.student_id)}</small></div><span class="v8-queue-status">${finished?'Đã thi':active?'Đang chọn':'Chờ thi'}</span>${!finished?btn('Mở','go-student',`data-id="${h(st.student_id)}"`,'v8-queue-open'):''}</div>`}).join('')||'<p class="v8-empty">Chưa có sinh viên. Hãy nhập danh sách lớp trước.</p>'}</div><div class="v8-queue-footer">${btn('Nhập / quản lý sinh viên','nav','data-view="students"','v8-button-light')}</div></aside>
@@ -327,9 +352,11 @@ function tableHTML(t,caption=''){return `<div class="tablewrap"><table>${caption
 function diagramHTML(d){return `<div class="diagram">${(d.nodes||[]).map((n,i)=>`${i?'<span aria-hidden="true">\u2192</span>':''}<span class="node">${h(n)}</span>`).join('')}</div>`;}
 function examView(){
  const e=currentExam(),a=currentAttempt();if(a){attemptId=a.id;remember();}
+ const wf=examWorkflowState(a,studentId,rollBusy),mMode=getMotionMode();
  let top=pagehead(V.exam,'M\u1ed9t sinh vi\u00ean, hai c\u00e2u h\u1ecfi. Gi\u1ea3ng vi\u00ean quy\u1ebft \u0111\u1ecbnh \u0111i\u1ec3m.',btn('T\u1ea1o \u0111\u1ee3t thi','new-exam')+btn('M\u1edf m\u00e0n h\u00ecnh sinh vi\u00ean (M\u00e0n 2)','projector','','primary'));
  if(!S.exams.length)return top+`<section class="panel empty"><div class="big">Ch\u01b0a c\u00f3 \u0111\u1ee3t thi</div><p>Nh\u1eadp l\u1edbp v\u00e0 duy\u1ec7t c\u00e2u h\u1ecfi, sau \u0111\u00f3 ch\u1ecdn ph\u1ea1m vi \u0111\u00e3 d\u1ea1y.</p>${btn('T\u1ea1o \u0111\u1ee3t thi','new-exam','','primary')}</section>`;
  const students=S.students.filter(s=>s.class_name===e?.class_name);const shownStudents=students.filter(s=>!examStudentTerm||s.student_id===studentId||C.normalize(s.student_id+' '+s.full_name).includes(C.normalize(examStudentTerm)));
+ top+=`<div class="v12-state-bar" role="status" aria-live="polite"><div class="v12-state-pill is-${wf.tone}"><span>TRẠNG THÁI · ${h(wf.step)}</span><strong>${h(wf.label)}</strong><code>${h(wf.code)}</code></div><div class="v12-mode-group" role="group" aria-label="Chế độ hiệu ứng rút đề"><span>Hiệu ứng:</span>${[['focused','Tập trung (Tức thì)'],['balanced','Cân bằng'],['showtime','Sân khấu']].map(([k,lbl])=>`<button type="button" class="v12-mode-btn ${mMode===k?'is-active':''}" data-act="set-motion-mode" data-mode="${k}" aria-pressed="${mMode===k}">${lbl}</button>`).join('')}</div></div>`;
  top+=`<section class="v8-exam-selectors" aria-label="Chọn đợt thi và sinh viên"><div class="v8-picker-grid"><div class="v8-picker-field"><label for="exam-select">Đợt thi</label>${select('exam-select',S.exams.map(ex=>[ex.id,ex.name]),examId)}</div><div class="v8-picker-field"><label for="exam-student-find">Tìm sinh viên</label>${input('exam-student-find',examStudentTerm,'Mã hoặc họ tên')}</div><div class="v8-picker-field"><label for="student-select">Sinh viên</label>${select('student-select',[['','Chọn sinh viên...'],...shownStudents.map(st=>[st.student_id,st.student_id+' · '+st.full_name])],studentId)}</div></div><details class="v8-exam-options"><summary>Quy định &amp; thiết lập đề thi <span> Bài ${h(e.lectures.join(', '))} · ${e.time_limit_seconds}s/câu</span></summary><div class="v8-option-body"><p>${e.allow_reuse?'Cho phép sử dụng lại có kiểm soát':'Không lặp họ câu'} · ${e.allow_same_lecture?'Hai câu có thể cùng bài':'Hai câu thuộc các bài khác nhau'}</p>${btn('Kiểm tra sức chứa','capacity','','small')}${btn('Chính sách lặp','reuse-policy','','small')}${btn('VI / EN','language','','small')}</div></details></section>`;
   if(!studentId)return top+`<section class="v12-ready"><div><span class="v12-eyebrow">SẴN SÀNG BẮT ĐẦU</span><h2>Chọn sinh viên để mở lượt thi.</h2><p>Mỗi lượt gồm hai câu theo đúng nhóm và mức độ trong ngân hàng.</p><div class="v12-protocol"><div><b>01</b><span>Chọn sinh viên từ danh sách phía trên.</span></div><div><b>02</b><span>Rút câu A, chấm tối đa 5 điểm.</span></div><div><b>03</b><span>Mở câu B, chấm tối đa 5 điểm.</span></div><div><b>04</b><span>Hoàn tất và lưu tổng điểm /10.</span></div></div><div class="v12-ready-note">${ico('shield')} Cặp câu được khóa khi bắt đầu rút đề.</div>${mode==='demo'?'<p class="tiny muted v12-ready-hint">Lớp demo dùng dữ liệu sinh viên giả lập.</p>':''}</div><aside class="v12-ready-ticket"><span>Cấu trúc bài thi</span><div class="v12-ready-pair"><div><b>A</b><strong>Nhóm A</strong><small>5 điểm</small></div><div><b>B</b><strong>Nhóm B</strong><small>5 điểm</small></div></div><small>Cặp câu được khóa và lưu cùng lượt thi. Tổng điểm chỉ chốt khi hoàn tất.</small>${btn('Chọn sinh viên','dashboard-pick-student','','primary')}</aside></section>`;
  const student=S.students.find(s=>s.student_id===studentId);if(!student)return top;
@@ -338,12 +365,28 @@ function examView(){
  if(!a?.assignments.length)return top+`<div class="c9-layout">`+casinoReadyPanel({studentName:student.full_name,studentId:student.student_id,approvedCount:C.qualityBank(S).length,flow:v4ExamFlow(a,student),course:COURSE})+`</div>`;
  if(a.status==='PAUSED')return top+note('L\u01b0\u1ee3t thi \u0111ang t\u1ea1m ho\u00e3n. C\u1eb7p c\u00e2u v\u00e0 \u0111i\u1ec3m nh\u00e1p \u0111\u01b0\u1ee3c gi\u1eef nguy\u00ean.','warn')+btn('Ti\u1ebfp t\u1ee5c l\u01b0\u1ee3t thi','resume-attempt','','primary');
  const xs=C.activeAssignments(a),x=xs.find(x=>x.slot===a.visible_slot)||xs[0],q=x.snapshot,total=C.scoreTotal(x.scores,q.rubric),done=a.status==='COMPLETED';
+ const s1=xs[0]?C.scoreTotal(xs[0].scores,xs[0].snapshot.rubric):null,s2=xs[1]?C.scoreTotal(xs[1].scores,xs[1].snapshot.rubric):null;
+ const total10=(s1!==null&&s2!==null)?s1+s2:null;
+ const quick5=[0,1,2,2.5,3,3.5,4,4.5,5];
+ const quick10=[4,5,6,7,7.5,8,8.5,9,9.5,10];
  const replaced=a.assignments.filter(y=>y.slot===x.slot&&y.active===false);
  const replacedNote=replaced.length?`<div class="v8-replaced-info">${ico('info')} Đã đổi từ câu <strong>${h(replaced.map(r=>r.snapshot.id).join(', '))}</strong> (${h(replaced.map(r=>r.replacement_reason||'Không có lý do').join('; '))})</div>`:'';
- top+=`<div class="c9-assigned-band"><span>ĐÃ KHÓA ĐỀ &nbsp; / &nbsp; CÂU ${x.slot} · <strong>${h(q.id)}</strong></span><small>BÀI ${h((q.lecture_ids||[]).join(', '))} · CÂU 2 GIỮ KÍN ĐẾN KHI MỞ</small></div>`;
- top+=`<div class="exam-progress"><div class="exam-phase ${xs[0].exposed_at?'is-done':'is-current'}"><span class="phase-index">01</span><span class="phase-label">Câu A</span></div><div class="exam-phase ${xs[1].exposed_at?'is-current':''}"><span class="phase-index">02</span><span class="phase-label">Câu B</span></div></div><div class="examgrid"><div class="exam-question-shell"><section class="questionhero"><div class="panelheader"><div class="slotnav">${xs.map(y=>btn(`C\u00e2u ${y.slot} / ${y.snapshot.question_group}`,'slot',`data-slot="${y.slot}"`,y.slot===x.slot?'selected':'',!y.exposed_at)).join('')}</div><div><div class="timer-caption">THỜI GIAN TRẢ LỜI</div><span class="timer" id="timer-value">02:00</span></div></div><div class="progressline">${h(q.id)} \u00b7 B\u00c0I ${q.lecture_ids.join(' / ')} \u00b7 ${q.question_group==='A'?'NHÓM A':'NHÓM B'}</div>${replacedNote}${contentQuestion(q,S.settings.language)}</section><div class="panel v12-answer-controls"><div class="btnrow">${done ? `<span class="tag green">Đã chốt điểm</span>` : x.timer.end_at===null  ? btn(`${ico('play')} Bắt đầu trả lời`,'timer','data-action="start"','primary')  : btn(`Tạm dừng`,'timer','data-action="pause"')}${btn('Đọc lại câu hỏi','speak-question','','ghost',done)}${btn('Đổi câu có lý do','replace','','',done)}${x.slot===2?btn('← Quay lại Câu 1','slot','data-slot="1"','ghost'):(xs.some(y=>y.slot===2&&y.exposed_at)?btn('Sang Câu 2 →','slot','data-slot="2"','ghost'):'')}<span class="tiny muted">Hết giờ không tự trừ điểm. Đồng hồ chỉ để giữ nhịp.</span></div></div>
+ top+=`<div class="c9-assigned-band"><span>ĐÃ KHÓA ĐỀ &nbsp; / &nbsp; CÂU ${x.slot} · <strong>${h(q.id)}</strong></span><small>BÀI ${h((q.lecture_ids||[]).join(', '))} · ${xs[1]?.exposed_at?'ĐÃ MỞ CẢ 2 CÂU':'BẤM CÂU 2 ĐỂ MỞ NGAY KHI CẦN'}</small></div>`;
+ top+=`<div class="exam-progress"><div class="exam-phase ${xs[0].exposed_at?'is-done':'is-current'}"><span class="phase-index">01</span><span class="phase-label">Câu A ${s1!==null?`(${s1}/5)`:''}</span></div><div class="exam-phase ${xs[1].exposed_at?'is-current':''}"><span class="phase-index">02</span><span class="phase-label">Câu B ${s2!==null?`(${s2}/5)`:''}</span></div></div><div class="examgrid"><div class="exam-question-shell"><section class="questionhero"><div class="panelheader"><div class="slotnav">${xs.map(y=>{const yScore=C.scoreTotal(y.scores,y.snapshot.rubric);return btn(`C\u00e2u ${y.slot} / ${y.snapshot.question_group}${yScore!==null?` (${yScore}/5)`:''}`,'slot',`data-slot="${y.slot}"`,y.slot===x.slot?'selected':'',false);}).join('')}</div><div><div class="timer-caption">THỜI GIAN TRẢ LỜI</div><span class="timer" id="timer-value">02:00</span></div></div><div class="progressline">${h(q.id)} \u00b7 B\u00c0I ${q.lecture_ids.join(' / ')} \u00b7 ${q.question_group==='A'?'NHÓM A':'NHÓM B'}</div>${replacedNote}${contentQuestion(q,S.settings.language)}</section><div class="panel v12-answer-controls"><div class="btnrow">${done ? `<span class="tag green">Đã chốt điểm</span>` : x.timer.end_at===null  ? btn(`${ico('play')} Bắt đầu trả lời`,'timer','data-action="start"','primary')  : btn(`Tạm dừng`,'timer','data-action="pause"')}${btn('Đọc lại câu hỏi','speak-question','','ghost',done)}${btn('Đổi câu có lý do','replace','','',done)}${x.slot===2?btn('← Quay lại Câu 1','slot','data-slot="1"','ghost'):btn('Sang Câu 2 →','slot','data-slot="2"','ghost')}<span class="tiny muted">Hết giờ không tự trừ điểm. Đồng hồ chỉ để giữ nhịp.</span></div></div>
  <details class="panel answerpanel"><summary>${ico('shield')} \u0110\u00e1p \u00e1n & g\u1ee3i m\u1edf \u00b7 ch\u1ec9 gi\u1ea3ng vi\u00ean</summary><div class="answer-content">${isVietnameseSourceQuestion(q)?note('Nguồn không kèm đáp án mẫu hoặc rubric chi tiết. Hãy đối chiếu kiến thức môn học khi chấm.','warn'):''}<ul class="plainlist">${(q.expected_key_points||[]).map((k,i)=>{const vi=q.expected_key_points_vi?.[i];return `<li>${vi?`<span class="bi-vi-text" lang="vi">${h(vi)}</span><br><span lang="en">${h(k)}</span>`:`<span lang="en">${h(k)}</span>`}</li>`;}).join('')}</ul>${q.common_misconceptions?.length?note('<b>Ng\u1ed9 nh\u1eadn:</b> '+q.common_misconceptions.map(h).join('; '),'warn'):''}<p class="tiny"><b>Gợi mở:</b> ${q.optional_follow_up_vi?`<span class="bi-vi-text" lang="vi">${h(q.optional_follow_up_vi)}</span><br><span lang="en">${h(q.optional_follow_up)}</span>`:`<span lang="en">${h(q.optional_follow_up)}</span>`}</p><p class="tiny muted">${h(q.acceptable_alternatives?.join(' '))}</p><details><summary>Ngu\u1ed3n & phi\u00ean b\u1ea3n</summary><p class="tiny">${h(q.source_refs.map(r=>typeof r==='string'?r:`${r.file} - ${r.location}`).join('; '))} \u00b7 v${q.version}</p></details></div></details></div>
- <section class="panel examgrade"><div class="panelheader"><h2>Ch\u1ea5m c\u00e2u ${x.slot}</h2>${tag(done?'\u0110\u00e3 ch\u1ed1t':'T\u1ef1 l\u01b0u nh\u00e1p',done?'green':'')}</div>${q.rubric.map((r,i)=>`<div class="rubric"><div class="rubrichead"><h3>${i+1}. ${['\u0110\u1ed9 ch\u00ednh x\u00e1c','L\u1eadp lu\u1eadn','V\u00ed d\u1ee5 / ki\u1ec3m ch\u1ee9ng'][i]}</h3><span class="tiny">/${r.max}</span></div><p>${r.expected_vi?`<span class="bi-vi-text" lang="vi">${h(r.expected_vi)}</span><br><span lang="en">${h(r.expected)}</span>`:h(r.expected)}</p><div class="v8-rubric-action"><label for="score-choice-${i}">Điểm đã cho</label><select id="score-choice-${i}" class="v8-score-choice" data-score-pick="${i}" aria-label="Điểm tiêu chí ${i+1}: ${h(r.label)}" ${done?'disabled':''}><option value="null" ${x.scores[i]===null?'selected':''}>Chưa chấm</option>${Array.from({length:Math.round(r.max*4)+1},(_,k)=>k/4).map(n=>`<option value="${n}" ${x.scores[i]===n?'selected':''}>${n.toFixed(2)} / ${r.max.toFixed(0)}</option>`).join('')}</select>${btn('Điểm tối đa','score',`data-index="${i}" data-score="${r.max}"`,'v8-max-score',done||x.scores[i]===r.max)}</div></div>`).join('')}<div class="v8-scoring-progress"><span>${x.scores.filter(v=>v!==null).length} / ${q.rubric.length} tiêu chí đã chấm</span><div class="v8-rubric-track" aria-hidden="true"><i data-meter="${Math.round(100*x.scores.filter(v=>v!==null).length/q.rubric.length)}"></i></div></div><div class="scorerow"><span>\u0110i\u1ec3m c\u00e2u ${x.slot}</span><span class="scorevalue">${total??'\u2014'} <small>/ 5</small></span></div><p class="tiny muted">\u2014 = ch\u01b0a ch\u1ea5m; 0 = \u0111\u00e3 ch\u1ea5m v\u00e0 kh\u00f4ng \u0111\u1ea1t. B\u01b0\u1edbc \u0111i\u1ec3m 0,25.</p><div class="field"><label for="feedback">${V.feedback}</label><textarea id="feedback" data-assignment="${h(x.id)}" ${done?'readonly':''}>${h(x.feedback)}</textarea><small id="save-indicator">${V.saved}</small></div><div class="btnrow">${!xs[1].exposed_at?btn('Lưu điểm & mở câu 2 →','reveal','','primary',total===null):!done?btn('Ho\u00e0n t\u1ea5t v\u00e0 l\u01b0u \u0111i\u1ec3m','complete','','positive',xs.some(y=>C.scoreTotal(y.scores,y.snapshot.rubric)===null)):btn('S\u1eeda \u0111i\u1ec3m c\u00f3 l\u00fd do','amend','','small')}${done?btn('T\u1ea1o l\u01b0\u1ee3t thi l\u1ea1i','retake','','small'):''}</div><div class="scorerow"><span>${V.total}</span><span class="scorevalue">${xs.every(y=>C.scoreTotal(y.scores,y.snapshot.rubric)!==null)?xs.reduce((n,y)=>n+C.scoreTotal(y.scores,y.snapshot.rubric),0):'\u2014'} <small>/ 10</small></span></div><p class="tiny muted">${done?'\u0110\u00e3 ho\u00e0n t\u1ea5t. S\u1eeda \u0111i\u1ec3m s\u1ebd ghi nh\u1eadt k\u00fd.':'T\u1ed5ng \u0111i\u1ec3m ch\u1ec9 ch\u00ednh th\u1ee9c khi b\u1ea5m ho\u00e0n t\u1ea5t.'}</p></section></div>`;return top;
+ <section class="panel examgrade"><div class="panelheader"><h2>Ch\u1ea5m \u0111i\u1ec3m nhanh (1 \u0111\u1ea7u \u0111i\u1ec3m)</h2>${tag(done?'\u0110\u00e3 ch\u1ed1t':'T\u1ef1 l\u01b0u nh\u00e1p',done?'green':'')}</div>
+ <div class="v12-single-grade-box">
+  <div class="v12-grade-box-head"><label for="single-score-pick">Điểm Câu ${x.slot} (thang 5)</label><strong class="v12-grade-pill">${total??'—'} <small>/ 5</small></strong></div>
+  <div class="v12-quick-scores" role="group" aria-label="Chọn nhanh điểm Câu ${x.slot}">${quick5.map(v=>`<button type="button" class="v12-score-btn ${total===v?'is-active':''}" data-act="score-question" data-total="${v}" aria-pressed="${total===v}" ${done?'disabled':''}>${v}</button>`).join('')}</div>
+  <div class="v8-rubric-action"><select id="single-score-pick" class="v8-score-choice" data-single-score-pick aria-label="Điểm Câu ${x.slot} trên 5" ${done?'disabled':''}><option value="null" ${total===null?'selected':''}>Chưa chấm</option>${Array.from({length:21},(_,k)=>k/4).map(n=>`<option value="${n}" ${total===n?'selected':''}>${n.toFixed(2)} / 5 điểm</option>`).join('')}</select>${btn('Tối đa 5/5','score-question','data-total="5"','v8-max-score',done||total===5)}</div>
+ </div>
+ <div class="v12-single-grade-box v12-total10-box">
+  <div class="v12-grade-box-head"><label for="total10-score-pick">Hoặc chấm gộp cả lượt (1 đầu điểm / 10)</label><strong class="v12-grade-pill">${total10??'—'} <small>/ 10</small></strong></div>
+  <div class="v12-quick-scores" role="group" aria-label="Chọn nhanh tổng điểm thang 10">${quick10.map(v=>`<button type="button" class="v12-score-btn ${total10===v?'is-active':''}" data-act="score-total10" data-total10="${v}" aria-pressed="${total10===v}" ${done?'disabled':''}>${v}</button>`).join('')}</div>
+  <div class="v8-rubric-action"><select id="total10-score-pick" class="v8-score-choice" data-total10-pick aria-label="Tổng điểm cả lượt trên 10" ${done?'disabled':''}><option value="null" ${total10===null?'selected':''}>Chọn tổng điểm /10 (tự chia Câu 1 &amp; Câu 2)...</option>${Array.from({length:41},(_,k)=>k/4).map(n=>`<option value="${n}" ${total10===n?'selected':''}>${n.toFixed(2)} / 10 điểm (Câu 1: ${(Math.round((n/2)*4)/4).toFixed(2)} · Câu 2: ${(n-Math.round((n/2)*4)/4).toFixed(2)})</option>`).join('')}</select></div>
+ </div>
+ <details class="v12-rubric-details"><summary>Gợi ý tiêu chí &amp; chấm chi tiết 2/2/1 (tùy chọn)</summary><div class="v12-rubric-details-body">${q.rubric.map((r,i)=>`<div class="rubric"><div class="rubrichead"><h3>${i+1}. ${['\u0110\u1ed9 ch\u00ednh x\u00e1c','L\u1eadp lu\u1eadn','V\u00ed d\u1ee5 / ki\u1ec3m ch\u1ee9ng'][i]}</h3><span class="tiny">/${r.max}</span></div><p>${r.expected_vi?`<span class="bi-vi-text" lang="vi">${h(r.expected_vi)}</span><br><span lang="en">${h(r.expected)}</span>`:h(r.expected)}</p><div class="v8-rubric-action"><label for="score-choice-${i}">Điểm thành phần</label><select id="score-choice-${i}" class="v8-score-choice" data-score-pick="${i}" aria-label="Điểm tiêu chí ${i+1}: ${h(r.label)}" ${done?'disabled':''}><option value="null" ${x.scores[i]===null?'selected':''}>Chưa chấm</option>${Array.from({length:Math.round(r.max*4)+1},(_,k)=>k/4).map(n=>`<option value="${n}" ${x.scores[i]===n?'selected':''}>${n.toFixed(2)} / ${r.max.toFixed(0)}</option>`).join('')}</select>${btn('Tối đa','score',`data-index="${i}" data-score="${r.max}"`,'v8-max-score',done||x.scores[i]===r.max)}</div></div>`).join('')}</div></details>
+ <div class="field"><label for="feedback">${V.feedback}</label><textarea id="feedback" data-assignment="${h(x.id)}" placeholder="Ghi chú nhanh (không bắt buộc)..." ${done?'readonly':''}>${h(x.feedback)}</textarea><small id="save-indicator">${V.saved}</small></div><div class="btnrow">${!done&&!xs[1].exposed_at?btn('Mở Câu 2 →','reveal','',total10!==null?'':'primary'):''}${!done?btn('Chốt điểm & sang SV tiếp →','complete','','positive',total10===null):btn('S\u1eeda \u0111i\u1ec3m c\u00f3 l\u00fd do','amend','','small')}${done?btn('T\u1ea1o l\u01b0\u1ee3t thi l\u1ea1i','retake','','small'):''}</div><div class="scorerow"><span>${V.total} (Câu 1: ${s1??'—'} · Câu 2: ${s2??'—'})</span><span class="scorevalue">${total10??'\u2014'} <small>/ 10</small></span></div><p class="tiny muted">${done?'\u0110\u00e3 ho\u00e0n t\u1ea5t. S\u1eeda \u0111i\u1ec3m s\u1ebd ghi nh\u1eadt k\u00fd.':'Chấm 1 đầu điểm /5 cho từng câu hoặc chấm gộp 1 đầu điểm /10 rồi bấm Chốt điểm.'}</p></section></div>`;return top;
 }
 function gradesView(){const scoped=S.attempts.filter(a=>!gradeExam||a.exam_id===gradeExam);const entries=scoped.map(a=>{const xs=C.activeAssignments(a),one=xs[0],two=xs[1],s1=one?C.scoreTotal(one.scores,one.snapshot.rubric):null,s2=two?C.scoreTotal(two.scores,two.snapshot.rubric):null;return {a,r:[a.exam_snapshot.name,a.student_snapshot.class_name,a.student_id,a.student_snapshot.full_name,a.attempt_no,one?.snapshot.id??'',one?.snapshot.lecture_ids.join(';')??'',s1??'',two?.snapshot.id??'',two?.snapshot.lecture_ids.join(';')??'',s2??'',s1!==null&&s2!==null?s1+s2:'',a.status,xs.map(x=>x.feedback).filter(Boolean).join(' | '),a.completed_at??'']};});const filtered=entries.filter(({r})=>C.normalize(r[2]+' '+r[3]).includes(C.normalize(gradeSearch)));
   const finalScores=entries.map(({r})=>r).filter(r=>r[12]==='COMPLETED'&&r[11]!=='').map(r=>Number(r[11]));
@@ -395,6 +438,13 @@ function bindForms(){
  document.querySelectorAll('[data-score-pick]').forEach(control=>control.addEventListener('change',async()=>{
   const score=control.value,index=control.dataset.scorePick;
   try{await action('score',{dataset:{score,index}});}catch(error){toast(error.message,true);render();}
+ }));
+ document.querySelectorAll('[data-single-score-pick]').forEach(control=>control.addEventListener('change',async()=>{
+  try{await action('score-question',{dataset:{total:control.value}});}catch(error){toast(error.message,true);render();}
+ }));
+ document.querySelectorAll('[data-total10-pick]').forEach(control=>control.addEventListener('change',async()=>{
+  if(control.value==='null')return;
+  try{await action('score-total10',{dataset:{total10:control.value}});}catch(error){toast(error.message,true);render();}
  }));
  for(const [id,key] of [['bank-search','search'],['bank-lecture','lecture'],['bank-group','group'],['bank-status','status']]){
   const e=document.getElementById(id);if(e)e.addEventListener(id==='bank-search'?'input':'change',()=>{filter[key]=e.value;filter.page=0;render();});
@@ -500,11 +550,29 @@ function restore(){pickFile('.json',async file=>{const b=JSON.parse(await file.t
 async function flushFeedback(){clearTimeout(feedbackTimer);const a=currentAttempt(),el=$('#feedback');if(!a||!el||a.status==='COMPLETED')return;
  const x=C.activeAssignments(a).find(x=>x.slot===a.visible_slot);if(x&&x.feedback!==el.value){const v=el.value;const ok=await write(s=>C.saveGrade(s,a.id,x.id,x.scores,v,a.revision),'');if(!ok)throw new Error('Feedback not saved; operation stopped');}}
 let _rollDTO=null; // override DTO to broadcast rolling phases with student/slot context
+let _lastServerSyncKey='';
+const sharedProjectorChannel=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('oral-exam-projector-sync'):null;
+const SHARED_PROJECTOR_STATE_KEY='oral-exam-projector-state';
+function skipProjectorRoll(){rollBusy=false;_rollDTO=null;_lastServerSyncKey='';publish();render();}
 function publish(overrideDTO){
- if(!projectorChannel)return;
  if(overrideDTO!==undefined)_rollDTO=overrideDTO;
- if(_rollDTO){projectorChannel.postMessage(_rollDTO);return;}
- projectorChannel.postMessage(rollBusy?{type:'rolling'}:C.publicProjection(currentAttempt(),S?.settings.language));
+ const dto=_rollDTO||(rollBusy?{type:'rolling'}:C.publicProjection(currentAttempt(),S?.settings.language));
+ if(dto&&(dto.type==='question'||dto.type==='rolling')){
+  if(projectorChannel)projectorChannel.postMessage(dto);
+  if(sharedProjectorChannel)sharedProjectorChannel.postMessage(dto);
+  if(dto.type==='question'){
+   try{localStorage.setItem(SHARED_PROJECTOR_STATE_KEY,JSON.stringify(dto));}catch{}
+  }
+  const syncKey=`${dto.type}:${dto.question_id||''}:${dto.slot||''}:${dto.paused||false}:${dto.student_id||''}:${projectorToken||''}`;
+  if(syncKey!==_lastServerSyncKey){
+   _lastServerSyncKey=syncKey;
+   fetch('/api/projector-sync',{
+    method:'POST',
+    headers:{'content-type':'application/json'},
+    body:JSON.stringify({token:projectorToken,dto})
+   }).catch(()=>{});
+  }
+ }
 }
 /* A token is minted on first load, not only when the projector button is pressed. The
  * channel therefore exists from boot, so the 1s heartbeat below keeps the projection
@@ -513,7 +581,7 @@ function ensureProjectorToken(){
  if(!projectorToken){projectorToken=C.uid('screen');try{sessionStorage.setItem(`hsb-projector-${COURSE_ID}-${mode}`,projectorToken);}catch{}}
  return projectorToken;
 }
-function connectProjector(){if(!ensureProjectorToken())return;projectorChannel?.close();projectorChannel=new BroadcastChannel(projectorToken);projectorChannel.onmessage=e=>{if(e.data?.type==='ready')publish();};}
+function connectProjector(){if(!ensureProjectorToken())return;projectorChannel?.close();projectorChannel=new BroadcastChannel(projectorToken);projectorChannel.onmessage=e=>{if(e.data?.type==='ready')publish();};if(sharedProjectorChannel)sharedProjectorChannel.onmessage=e=>{if(e.data?.type==='ready')publish();};}
 connectProjector();
 /** The direct link to the projection screen for the current token. Opening this in a
  *  normal tab always works, even where the browser refuses window.open. */
@@ -528,6 +596,11 @@ function projector(){
  if(!projectorWindow||projectorWindow.closed){
   try{projectorWindow=window.open(projectorHref(),'_blank','popup,width=1280,height=800');}catch{projectorWindow=null;}
  }
+ if(!currentAttempt()?.assignments?.length&&currentExam()&&studentId){
+  rollQuestions().catch(()=>{});
+ }else{
+  _lastServerSyncKey='';publish();
+ }
  if(!projectorWindow||projectorWindow.closed){
   // Popup blocked, or the window closed itself. Do not leave the instructor stuck:
   // explain it and provide a link they can open (or copy to the projector machine).
@@ -541,7 +614,6 @@ function projector(){
  projectorWindow.focus();publish();toast('Đã mở màn hình trình chiếu.');
 }
 setInterval(()=>{if(S)publish();},1000);
-window.addEventListener('pagehide',()=>{projectorChannel?.postMessage({type:'waiting'});});
 function tick(){const a=S&&currentAttempt();if(!a)return;const x=C.activeAssignments(a).find(x=>x.slot===a.visible_slot),el=$('#timer-value');if(x&&el){const n=C.timerSeconds(x.timer);el.textContent=`${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;el.classList.toggle('expired',n===0);}}
 setInterval(tick,500);
 async function action(act,el){
@@ -679,18 +751,43 @@ async function action(act,el){
  }
  if(act==='reuse-policy'){const e=currentExam();C.assert(e,'Select an exam');modal('Thay \u0111\u1ed5i ch\u00ednh s\u00e1ch l\u1eb7p',note('Thay \u0111\u1ed5i ch\u1ec9 \u00e1p d\u1ee5ng cho c\u1eb7p ch\u01b0a r\u00fat, kh\u00f4ng thay \u0111\u1ec1 \u0111\u00e3 kh\u00f3a.','warn')+`<label class="checklabel"><input type="checkbox" id="reuse-check" ${e.allow_reuse?'checked':''}>Cho ph\u00e9p l\u1eb7p c\u00f3 ki\u1ec3m so\u00e1t; \u01b0u ti\u00ean h\u1ecd c\u00e2u \u00edt d\u00f9ng.</label>`+field(V.reason,input('reuse-reason')),[btn('X\u00e1c nh\u1eadn','save-reuse','','primary')]);return;}
  if(act==='save-reuse'){const value=$('#reuse-check').checked,reason=$('#reuse-reason').value.trim();C.assert(reason,'A reason is required');if(await write(s=>{const e=s.exams.find(x=>x.id===examId);const before=e.allow_reuse;e.allow_reuse=value;C.event(s,'REUSE_POLICY_CHANGED',{exam_id:e.id,before,after:value,reason});}))dialog.close();return;}
- if(act==='draw'){projector();await rollQuestions();return;}
+ if(act==='draw'){await rollQuestions();return;}
  if(act==='score'){
   clearTimeout(feedbackTimer);const a=currentAttempt(),x=C.activeAssignments(a).find(x=>x.slot===a.visible_slot),scores=[...x.scores];scores[Number(el.dataset.index)]=el.dataset.score==='null'?null:Number(el.dataset.score);const feedback=$('#feedback')?.value??x.feedback;
   await write(s=>C.saveGrade(s,a.id,x.id,scores,feedback,a.revision),V.saved);return;
  }
+ if(act==='score-question'){
+  clearTimeout(feedbackTimer);const a=currentAttempt(),x=C.activeAssignments(a).find(x=>x.slot===a.visible_slot);
+  const raw=el.dataset.total,scores=C.splitQuestionScore(raw==='null'?null:Number(raw),x.snapshot.rubric);
+  const feedback=$('#feedback')?.value??x.feedback;
+  await write(s=>C.saveGrade(s,a.id,x.id,scores,feedback,a.revision),V.saved);return;
+ }
+ if(act==='score-total10'){
+  clearTimeout(feedbackTimer);const a=currentAttempt();
+  const n=Number(el.dataset.total10);
+  C.assert(Number.isFinite(n)&&n>=0&&n<=10,'Tổng điểm phải từ 0 đến 10');
+  const q1Score=Math.min(5,Math.max(0,Math.round((n/2)*4)/4));
+  const q2Score=Math.min(5,Math.max(0,Math.round((n-q1Score)*4)/4));
+  const feedback=$('#feedback')?.value;
+  await write(s=>{
+   const att=s.attempts.find(item=>item.id===a.id);
+   const [one,two]=C.activeAssignments(att);
+   if(!two.exposed_at)C.revealSecond(s,att.id);
+   const fb1=att.visible_slot===1&&feedback!==undefined?feedback:one.feedback;
+   const fb2=att.visible_slot===2&&feedback!==undefined?feedback:two.feedback;
+   C.saveGrade(s,att.id,one.id,C.splitQuestionScore(q1Score,one.snapshot.rubric),fb1,att.revision);
+   C.saveGrade(s,att.id,two.id,C.splitQuestionScore(q2Score,two.snapshot.rubric),fb2,att.revision);
+  },`Đã chấm tổng ${n}/10 (Câu 1: ${q1Score}/5 · Câu 2: ${q2Score}/5)`);
+  return;
+ }
  if(act==='reveal'){await revealSecondWithShow();return;}
- if(act==='slot'){await flushFeedback();const a=currentAttempt(),slot=Number(el.dataset.slot);await write(s=>{const x=s.attempts.find(x=>x.id===a.id);C.assert(C.activeAssignments(x).some(y=>y.slot===slot&&y.exposed_at),'Question is not revealed');x.visible_slot=slot;},'');return;}
+ if(act==='slot'){await flushFeedback();const a=currentAttempt(),slot=Number(el.dataset.slot);await write(s=>{const x=s.attempts.find(x=>x.id===a.id);const target=C.activeAssignments(x).find(y=>y.slot===slot);C.assert(target,'Question not found');if(!target.exposed_at&&slot===2)C.revealSecond(s,x.id);x.visible_slot=slot;},'');return;}
  if(act==='timer'){await flushFeedback();const a=currentAttempt(),x=C.activeAssignments(a).find(x=>x.slot===a.visible_slot);await write(s=>C.timerAction(s,a.id,x.id,el.dataset.action),'');return;}
  if(act==='complete'){await flushFeedback();const a=currentAttempt();if(await write(s=>C.completeAttempt(s,a.id),'\u0110\u00e3 ho\u00e0n t\u1ea5t v\u00e0 l\u01b0u \u0111i\u1ec3m /10.')){if(S.attempts.filter(x=>x.status==='COMPLETED').length%5===0)toast('\u0110\u00e3 l\u01b0u. H\u00e3y xu\u1ea5t backup sau nh\u00f3m sinh vi\u00ean n\u00e0y.');await advanceToNextStudent();}return;}
  if(act==='projector'){projector();return;}
+ if(act==='set-motion-mode'){setMotionMode(el.dataset.mode||'focused');render();return;}
  // Skip the projector roulette animation from the instructor side.
- if(act==='skip-roll'){skipProjectorRoll();if(projectorChannel)projectorChannel.postMessage({type:'skip'});return;}
+ if(act==='skip-roll'){skipProjectorRoll();if(projectorChannel)projectorChannel.postMessage({type:'skip'});if(sharedProjectorChannel)sharedProjectorChannel.postMessage({type:'skip'});return;}
  // Fallback when the browser blocks popups: open the projection screen as a normal tab.
  if(act==='projector-open'){dialog.close();window.open(projectorHref(),'_blank','noopener');publish();return;}
  if(act==='language'){await write(s=>{s.settings.language=s.settings.language==='en'?'vi':'en';},'');return;}
@@ -708,10 +805,10 @@ async function action(act,el){
  if(act==='retake'){modal('L\u01b0\u1ee3t thi l\u1ea1i / b\u1ed5 sung',field(V.reason,input('retake-reason'))+note('T\u1ea1o l\u01b0\u1ee3t ri\u00eang, kh\u00f4ng ghi \u0111\u00e8 l\u01b0\u1ee3t thi c\u0169. Gi\u1ea3ng vi\u00ean quy\u1ebft \u0111\u1ecbnh l\u01b0\u1ee3t n\u00e0o d\u00f9ng cho \u0111i\u1ec3m ch\u00ednh th\u1ee9c.'),[btn('T\u1ea1o l\u01b0\u1ee3t thi','confirm-retake','','primary')]);return;}
  if(act==='confirm-retake'){const reason=$('#retake-reason').value.trim();C.assert(reason,'A reason is required');if(await write(s=>{const a=C.createAttempt(s,examId,studentId,reason);attemptId=a.id;})){remember();dialog.close();render();}return;}
  if(act==='amend'){
-  const a=currentAttempt(),x=C.activeAssignments(a).find(x=>x.slot===a.visible_slot);
-  modal('S\u1eeda \u0111i\u1ec3m \u0111\u00e3 ho\u00e0n t\u1ea5t',`<p>${h(x.snapshot.id)} \u00b7 C\u00e2u ${x.slot}</p>${(x.snapshot.rubric||[]).map((r,i)=>field(h(r.expected||'Tiêu chí '+(i+1))+` (/${r.max})`,`<input id="amend-${i}" type="number" min="0" max="${r.max}" step="0.25" value="${x.scores[i]}">`)).join('')}${field(V.feedback,`<textarea id="amend-feedback">${h(x.feedback)}</textarea>`)}${field('L\u00fd do b\u1eaft bu\u1ed9c',input('amend-reason'))}`,[btn('L\u01b0u & ghi nh\u1eadt k\u00fd','confirm-amend','','primary')]);dialog.amend={attempt:a.id,assignment:x.id,revision:a.revision};return;
+  const a=currentAttempt(),x=C.activeAssignments(a).find(x=>x.slot===a.visible_slot),curTotal=C.scoreTotal(x.scores,x.snapshot.rubric)??0;
+  modal('S\u1eeda \u0111i\u1ec3m \u0111\u00e3 ho\u00e0n t\u1ea5t',`<p>${h(x.snapshot.id)} \u00b7 C\u00e2u ${x.slot}</p>${field('Điểm câu hỏi (/5 · bước điểm 0.25)',`<input id="amend-total" type="number" min="0" max="5" step="0.25" value="${curTotal}">`)}${field(V.feedback,`<textarea id="amend-feedback">${h(x.feedback)}</textarea>`)}${field('L\u00fd do b\u1eaft bu\u1ed9c',input('amend-reason'))}`,[btn('L\u01b0u & ghi nh\u1eadt k\u00fd','confirm-amend','','primary')]);dialog.amend={attempt:a.id,assignment:x.id,rubric:x.snapshot.rubric,revision:a.revision};return;
  }
- if(act==='confirm-amend'){const p=dialog.amend,scores=[0,1,2].map(i=>{C.assert($(`#amend-${i}`).value!=='','All score criteria required');return Number($(`#amend-${i}`).value);}),feedback=$('#amend-feedback').value,reason=$('#amend-reason').value.trim();if(await write(s=>C.saveGrade(s,p.attempt,p.assignment,scores,feedback,p.revision,reason)))dialog.close();return;}
+ if(act==='confirm-amend'){const p=dialog.amend,val=$('#amend-total').value;C.assert(val!=='','Vui lòng nhập điểm');const scores=C.splitQuestionScore(Number(val),p.rubric),feedback=$('#amend-feedback').value,reason=$('#amend-reason').value.trim();if(await write(s=>C.saveGrade(s,p.attempt,p.assignment,scores,feedback,p.revision,reason)))dialog.close();return;}
  if(act==='open-attempt'){const a=S.attempts.find(a=>a.id===el.dataset.id);C.assert(a,'Attempt not found');examId=a.exam_id;studentId=a.student_id;attemptId=a.id;remember();navigate('exam');publish();return;}
  if(act==='export-grades'){download(`${COURSE_ID}_Grades.csv`,C.toCSV(C.gradeRows(S,gradeExam)));return;}
  if(act==='export-xlsx'){download(`${COURSE_ID}_Grades.xlsx`,xlsxBytes(C.gradeRows(S,gradeExam)),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');return;}
@@ -769,9 +866,10 @@ async function rollQuestions(){stopSpeech();
  C.assert(currentExam()&&studentId,'Vui lòng chọn đợt thi và sinh viên trước');
  const student=S.students.find(s=>s.student_id===studentId);
  C.assert(student,'Vui lòng chọn sinh viên trước khi quay');
- rollBusy=true;publish({type:'rolling',studentName:student.full_name,studentId:student.student_id,slot:1,phase:'locking'});
+ rollBusy=true;
+ const useHeadless=getMotionMode()==='focused';
  try {
-  await casinoDraw({studentName:student.full_name,studentId:student.student_id,course:COURSE,headless:true,
+  await casinoDraw({studentName:student.full_name,studentId:student.student_id,course:COURSE,headless:useHeadless,
    // The pair is locked by the authoritative transaction BEFORE the first reel moves.
    lock:async()=>{
     let result;
@@ -782,48 +880,43 @@ async function rollQuestions(){stopSpeech();
      result={id:first.snapshot.id,lecture:first.snapshot.lecture_ids[0],prompt:first.snapshot.prompt_vi||first.snapshot.task_vi||first.snapshot.prompt_en,case_intro:first.snapshot.case_intro_vi||first.snapshot.context_vi||''};
     });
     remember();
-    const pad=n=>String(n).padStart(2,'0');
-    const topic=(COURSE.topics||[])[result.lecture-1]||`Topic ${result.lecture}`;
-    const values=[pad(result.lecture),String(topic).split(/[ &,/-]/)[0].toUpperCase().slice(0,10)||`T${result.lecture}`,String(result.id)];
-    publish({type:'rolling',studentName:student.full_name,studentId:student.student_id,slot:1,phase:'spinning',values});
+    S=await read();_lastServerSyncKey='';publish(C.publicProjection(currentAttempt(),S?.settings.language));
     return result;
    },
    finish:async()=>{
-    publish({type:'rolling',studentName:student.full_name,studentId:student.student_id,slot:1,phase:'revealed'});
+    rollBusy=false;_rollDTO=null;
     await refresh();
    }
   });
  }catch(error){toast(error.message,true);await refresh();}
- finally{rollBusy=false;_rollDTO=null;publish();}
+ finally{rollBusy=false;_rollDTO=null;_lastServerSyncKey='';publish();}
  // The question is on screen now: read it aloud automatically.
  if(!rollBusy&&currentAttempt()?.assignments?.length)await speakVisibleQuestion({automatic:true});
 }
 async function revealSecondWithShow(){stopSpeech();
  if(rollBusy||busy)return;
  await flushFeedback();
- const a=currentAttempt();C.assert(a&&studentId,'Select a student and complete Question 1 first');
+ const a=currentAttempt();C.assert(a&&studentId,'Vui lòng chọn sinh viên và rút đề trước');
  const student=S.students.find(s=>s.student_id===studentId);
- rollBusy=true;publish({type:'rolling',studentName:student?.full_name||'',studentId,slot:2,phase:'locking'});
+ rollBusy=true;
+ const useHeadless=getMotionMode()==='focused';
  try {
-  await casinoDraw({studentName:student?.full_name||'',studentId,slot:2,course:COURSE,headless:true,
+  await casinoDraw({studentName:student?.full_name||'',studentId,slot:2,course:COURSE,headless:useHeadless,
    lock:async()=>{
     // Q2 was sealed by the first draw; only its exposure is transacted here.
     await transact(s=>C.revealSecond(s,a.id));
-    const saved=await read();const attempt=saved.attempts.find(x=>x.id===a.id);
+    const saved=await read();S=saved;const attempt=saved.attempts.find(x=>x.id===a.id);
     const second=C.activeAssignments(attempt).find(x=>x.slot===2);
     C.assert(second?.exposed_at,'Second question could not be revealed');
-    const pad=n=>String(n).padStart(2,'0');
-    const topic=(COURSE.topics||[])[second.snapshot.lecture_ids[0]-1]||`Topic ${second.snapshot.lecture_ids[0]}`;
-    const values=[pad(second.snapshot.lecture_ids[0]),String(topic).split(/[ &,/-]/)[0].toUpperCase().slice(0,10)||`T${second.snapshot.lecture_ids[0]}`,String(second.snapshot.id)];
-    publish({type:'rolling',studentName:student?.full_name||'',studentId,slot:2,phase:'spinning',values});
+    _lastServerSyncKey='';publish(C.publicProjection(attempt,S?.settings.language));
     return {id:second.snapshot.id,lecture:second.snapshot.lecture_ids[0],prompt:second.snapshot.prompt_vi||second.snapshot.task_vi||second.snapshot.prompt_en,case_intro:second.snapshot.case_intro_vi||second.snapshot.context_vi||''};
    },finish:async()=>{
-    publish({type:'rolling',studentName:student?.full_name||'',studentId,slot:2,phase:'revealed'});
+    rollBusy=false;_rollDTO=null;
     await refresh();
    }
   });
  }catch(error){toast(error.message,true);await refresh();}
- finally{rollBusy=false;_rollDTO=null;publish();}
+ finally{rollBusy=false;_rollDTO=null;_lastServerSyncKey='';publish();}
  // Q2 is now on screen: read it aloud automatically.
  if(!rollBusy)await speakVisibleQuestion({automatic:true});
 }
@@ -874,13 +967,29 @@ async function seedVietnameseBank(){
 const STARTER_COURSE=COURSE_ID===DEFAULT_COURSE.id&&COURSE.school==='DEMO';
 async function seedStarterBank(){
  if(!STARTER_COURSE)return;
- if((await read())?.settings?.[STARTER_BANK_FLAG])return;
- const r=await fetch('./data/demo-bank.json',{cache:'no-cache'});
- if(!r.ok)return;
- const payload=await r.json();
- if(payload?.kind!==STARTER_BANK_KIND)return;
- validateStarterPayload(payload);
- await transact(s=>installStarterBank(s,payload));
+ const cur=await read();
+ if(!cur?.settings?.[STARTER_BANK_FLAG]){
+  const r=await fetch('./data/demo-bank.json',{cache:'no-cache'});
+  if(r.ok){
+   const payload=await r.json();
+   if(payload?.kind===STARTER_BANK_KIND){
+    validateStarterPayload(payload);
+    await transact(s=>installStarterBank(s,payload));
+   }
+  }
+ }
+ const after=await read();
+ if(after&&(!after.students?.length||!after.exams?.length)){
+  await transact(s=>{
+   if(!s.students.length){
+    for(let i=1;i<=20;i++)s.students.push({student_id:`DEMO${String(i).padStart(3,'0')}`,full_name:`Sinh viên mẫu ${String(i).padStart(2,'0')}`,class_name:'HSB-DEMO'});
+   }
+   if(!s.exams.length){
+    s.exams.push({id:'exam-demo',name:'Giữa kỳ - Lớp thử nghiệm',class_name:'HSB-DEMO',lectures:[1,2,3,4,5,6,7,8],difficulty:['standard','stretch'],allow_same_lecture:false,allow_reuse:false,integrated:true,time_limit_seconds:120,created_at:C.now()});
+   }
+   return {value:true};
+  });
+ }
 }
 document.addEventListener('click',async e=>{const el=e.target.closest('[data-act]');if(!el||el.disabled)return;try{await action(el.dataset.act,el);}catch(error){toast(error.message,true);}});
 window.addEventListener('hashchange',()=>{view=location.hash.slice(1)||'home';if(S)render();});

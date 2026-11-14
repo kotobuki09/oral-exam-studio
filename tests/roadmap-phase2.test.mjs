@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import * as C from '../app/core.js';
 
 const root = new URL('../', import.meta.url);
 const read = p => readFileSync(new URL(p, root), 'utf8');
@@ -414,3 +415,33 @@ test('T4-3 · real-world: multi-monitor presentation lifecycle', () => {
   assert.ok(url.startsWith('projector.html#'));
   assert.ok(url.includes(token));
 });
+
+test('1-score grading · splitQuestionScore losslessly distributes a single /5 score across rubric maxima', () => {
+  const rubric = [{max: 2, expected: 'a'}, {max: 2, expected: 'b'}, {max: 1, expected: 'c'}];
+  for (const val of [0, 0.25, 1, 2, 2.5, 3, 3.5, 4, 4.5, 5]) {
+    const parts = C.splitQuestionScore(val, rubric);
+    assert.equal(parts.length, 3);
+    assert.equal(C.scoreTotal(parts, rubric), val, `Expected sum ${val}`);
+  }
+  assert.deepEqual(C.splitQuestionScore(null, rubric), [null, null, null]);
+});
+
+test('Unconstrained Question 2 · revealSecond works before grading Question 1', () => {
+  const qA = {id: 'QA1', family_id: 'FA', lecture_ids: [1], question_group: 'A', difficulty_band: 'standard', review_status: 'APPROVED', version: 1, prompt_en: 'Test question A prompt', time_limit_seconds: 120, max_score: 5, expected_key_points: []};
+  const qB = {id: 'QB1', family_id: 'FB', lecture_ids: [2], question_group: 'B', difficulty_band: 'standard', review_status: 'APPROVED', version: 1, prompt_en: 'Test question B prompt', time_limit_seconds: 120, max_score: 5, expected_key_points: []};
+  const s = {
+    questions: [qA, qB],
+    students: [{student_id: 'SV01', full_name: 'Student 01', class_name: 'C1'}],
+    exams: [{id: 'EX1', name: 'Midterm', class_name: 'C1', lectures: [1, 2], difficulty: ['standard'], time_limit_seconds: 120, allow_same_lecture: true, allow_reuse: true}],
+    attempts: [],
+    audit: [],
+    settings: {examiner: 'GV'}
+  };
+  const a = C.createAttempt(s, 'EX1', 'SV01');
+  C.drawPair(s, a.id);
+  C.revealSecond(s, a.id);
+  const [, two] = C.activeAssignments(a);
+  assert.ok(two.exposed_at, 'Question 2 exposed immediately without requiring Question 1 grade');
+  assert.equal(a.visible_slot, 2);
+});
+

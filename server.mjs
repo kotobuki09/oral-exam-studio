@@ -11,9 +11,85 @@ const APP_VERSION=JSON.parse(await readFile(path.join(root,'package.json'),'utf-
 const APP_TTS_TOKEN=(process.env.APP_TTS_TOKEN||'').trim();
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.csv':'text/csv; charset=utf-8','.png':'image/png'};
 const PORT=Number(process.env.PORT)||3000;
+let starterQuestions=[];
+try{
+ const demoBank=JSON.parse(await readFile(path.join(root,'data','demo-bank.json'),'utf-8'));
+ if(Array.isArray(demoBank?.questions))starterQuestions=demoBank.questions;
+}catch{}
+function questionToProjectorDTO(q,slot=1){
+ if(!q)return null;
+ return {
+  type:'question',
+  slot,
+  total_slots:2,
+  question_id:q.id||'DEMO-L01-A01',
+  lecture_ids:Array.isArray(q.lecture_ids)&&q.lecture_ids.length?q.lecture_ids:[1],
+  source_bank:q.source_bank||'',
+  question_group:q.question_group||'A',
+  difficulty_label:q.difficulty_label||(q.difficulty_band==='stretch'?'Nâng cao':'Chuẩn'),
+  question_form:q.question_form||'',
+  topic_vi:q.topic_vi||q.topic||'',
+  integrated:!!q.integrated,
+  title_en:q.title_en||'',
+  title_vi:q.title_vi||'',
+  case_intro_en:q.case_intro_en||'',
+  case_intro_vi:q.case_intro_vi||'',
+  task_en:q.task_en||'',
+  task_vi:q.task_vi||'',
+  tables:q.tables||[],
+  glossary:q.glossary||[],
+  prompt:q.prompt_vi||q.prompt_en||'',
+  prompt_en:q.prompt_en||'',
+  prompt_vi:q.prompt_vi||q.prompt_en||'',
+  context:q.context||'',
+  context_vi:q.context_vi||q.context||'',
+  instructions:q.response_instructions||'',
+  instructions_vi:q.response_instructions_vi||q.response_instructions||'',
+  table:q.table||null,
+  sql:q.optional_sql||'',
+  diagram:q.diagram||null,
+  time:{remaining:q.time_limit_seconds||120,end_at:null},
+  paused:false,
+  student_name:'Sinh viên mẫu 01',
+  student_id:'DEMO001'
+ };
+}
+const projectorRelay={
+ byToken:new Map(),
+ latestQuestion:starterQuestions.length?questionToProjectorDTO(starterQuestions[0],1):null,
+ drawCursor:1
+};
 const server=createServer(async(req,res)=>{let requestPath=req.url||'/';try{
   const url=new URL(req.url,`http://localhost:${PORT}`);
   requestPath=url.pathname;
+ if(url.pathname==='/api/projector-sync'){
+  const token=(url.searchParams.get('token')||'').trim();
+  if(req.method==='POST'){
+   const chunks=[];for await(const chunk of req)chunks.push(chunk);
+   const body=JSON.parse(Buffer.concat(chunks).toString('utf8')||'{}');
+   const tok=(body.token||token||'').trim();
+   if(body.action==='draw'&&starterQuestions.length){
+    const q=starterQuestions[projectorRelay.drawCursor++%starterQuestions.length];
+    const dto=questionToProjectorDTO(q,1);
+    projectorRelay.latestQuestion=dto;
+    if(tok)projectorRelay.byToken.set(tok,dto);
+    res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
+    res.end(JSON.stringify({ok:true,dto}));return;
+   }
+   if(body.dto&&(body.dto.type==='question'||body.dto.type==='rolling')){
+    projectorRelay.latestQuestion=body.dto;
+    if(tok)projectorRelay.byToken.set(tok,body.dto);
+   }
+   res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
+   res.end(JSON.stringify({ok:true,dto:projectorRelay.latestQuestion}));return;
+  }
+  if(req.method==='GET'){
+   const byTok=token?projectorRelay.byToken.get(token):null;
+   const dto=(byTok&&(byTok.type==='question'||byTok.type==='rolling'))?byTok:projectorRelay.latestQuestion;
+   res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
+   res.end(JSON.stringify({ok:true,dto}));return;
+  }
+ }
  if(req.method==='POST'&&url.pathname==='/.netlify/functions/tts'){
   const chunks=[];for await(const chunk of req)chunks.push(chunk);
   // Forward every incoming header (not just content-type/origin) so the TTS handler

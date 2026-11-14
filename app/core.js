@@ -71,6 +71,19 @@ export function toCSV(rows, protect=true) {
 export const DEFAULT_RUBRIC_MAX=[2,2,1];
 export const rubricMaxima=rubric=>Array.isArray(rubric)&&rubric.length===3&&rubric.every(r=>Number.isFinite(r?.max))
  ?rubric.map(r=>r.max):DEFAULT_RUBRIC_MAX;
+export function splitQuestionScore(total, rubric) {
+ if (total === null || total === undefined || total === '') return [null, null, null];
+ const n = Number(total);
+ const maxima = rubricMaxima(rubric);
+ const maxTotal = maxima.reduce((a, b) => a + b, 0);
+ assert(Number.isFinite(n) && n >= 0 && n <= maxTotal && Math.abs(n * 4 - Math.round(n * 4)) < 1e-8, `Điểm phải từ 0 đến ${maxTotal}, bước điểm 0.25`);
+ let rem = n;
+ return maxima.map(m => {
+  const part = Math.min(m, Math.max(0, Math.round(rem * 4) / 4));
+  rem = Math.max(0, Math.round((rem - part) * 4) / 4);
+  return part;
+ });
+}
 export function scoreTotal(scores, rubric) {
  const maxima=rubricMaxima(rubric);
  assert(Array.isArray(scores) && scores.length===3,'Missing score criteria');
@@ -239,10 +252,9 @@ export function drawPair(state, attemptId) {
 }
 export function activeAssignments(a){return a.assignments.filter(x=>x.active).sort((a,b)=>a.slot-b.slot);}
 export function revealSecond(state,id){
- const a=state.attempts.find(x=>x.id===id);assert(a&&a.status==='IN_PROGRESS','Attempt is not in progress');
+ const a=state.attempts.find(x=>x.id===id);assert(a&&['IN_PROGRESS','READY'].includes(a.status),'Attempt is not in progress');
  const [one,two]=activeAssignments(a);assert(one&&two,'Pair not drawn');
- assert(scoreTotal(one.scores,one.snapshot.rubric)!==null,'Grade question 1 first');
- if(!two.exposed_at){one.timer={remaining:timerSeconds(one.timer),end_at:null};two.exposed_at=now();a.visible_slot=2;a.revision++;event(state,'QUESTION_REVEALED',{attempt_id:id,assignment_id:two.id,slot:2});}return a;
+ if(!two.exposed_at){one.timer={remaining:timerSeconds(one.timer),end_at:null};two.exposed_at=now();a.visible_slot=2;a.revision++;event(state,'QUESTION_REVEALED',{attempt_id:id,assignment_id:two.id,slot:2});}else{a.visible_slot=2;a.revision++;}return a;
 }
 export function saveGrade(state,id,assignmentId,scores,feedback,expectedRevision,reason='') {
  const a=state.attempts.find(x=>x.id===id);assert(a,'Attempt not found');

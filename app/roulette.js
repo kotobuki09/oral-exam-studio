@@ -181,6 +181,32 @@ async function refresh(){
  if(!usable.has(currentId))currentId=S.settings?.roulette_last&&usable.has(S.settings.roulette_last)?S.settings.roulette_last:'';
 }
 function currentQuestion(){return S?.questions.find(q=>q.id===currentId)||null;}
+const projSync=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('oral-exam-projector-sync'):null;
+const PROJ_STATE_KEY='oral-exam-projector-state';
+function syncToProjector(){
+ const q=currentQuestion();
+ if(!q)return;
+ const dto={
+  type:'question',slot:1,total_slots:1,question_id:q.id,lecture_ids:q.lecture_ids||[1],
+  source_bank:q.source_bank||'',question_group:q.question_group||'',difficulty_label:q.difficulty_label||q.difficulty_band||'',
+  question_form:q.question_form||'',topic_vi:q.topic_vi||q.topic||'',integrated:!!q.integrated,
+  title_en:q.title_en||'',title_vi:q.title_vi||'',case_intro_en:q.case_intro_en||'',case_intro_vi:q.case_intro_vi||'',
+  task_en:q.task_en||'',task_vi:q.task_vi||'',tables:q.tables||[],glossary:q.glossary||[],
+  prompt:q.prompt_vi||q.prompt_en||'',prompt_en:q.prompt_en||'',prompt_vi:q.prompt_vi||'',
+  context:q.context||'',context_vi:q.context_vi||'',instructions:q.response_instructions||'',
+  instructions_vi:q.response_instructions_vi||'',table:q.table||null,sql:q.optional_sql||'',
+  diagram:q.diagram||null,time:{remaining:timerEnd?timerLeft():120,end_at:timerEnd||null},paused:false,
+  student_name:'Quay câu hỏi nhanh',student_id:'',attempt_no:1
+ };
+ projSync?.postMessage(dto);
+ try{localStorage.setItem(PROJ_STATE_KEY,JSON.stringify(dto));}catch{}
+ fetch('/api/projector-sync',{
+  method:'POST',
+  headers:{'content-type':'application/json'},
+  body:JSON.stringify({token:'shared',dto})
+ }).catch(()=>{});
+}
+if(projSync)projSync.onmessage=e=>{if(e.data?.type==='ready')syncToProjector();};
 
 /* ---------- spin ---------- */
 async function spin(){
@@ -268,6 +294,7 @@ function render(){
     <button type="button" class="rq-btn rq-btn-ghost" data-act="sound" aria-pressed="${soundEnabled()}">${soundEnabled()?'Âm thanh: Bật':'Âm thanh: Tắt'}</button>
     <button type="button" class="rq-btn rq-btn-ghost" data-act="import-bank">Nạp câu hỏi</button>
     <button type="button" class="rq-btn rq-btn-ghost" data-act="download-bank">Tải ngân hàng</button>
+    <button type="button" class="rq-btn rq-btn-ghost" data-act="open-projector" title="Mở màn hình trình chiếu sinh viên">Màn chiếu ↗</button>
     <button type="button" class="rq-btn rq-btn-primary" data-act="goto-studio" title="Ngân hàng, lớp, đợt thi, chấm điểm, projector">Mở Studio →</button>
    </div>
   </header>
@@ -338,6 +365,7 @@ function render(){
   if(search)searchInput.focus();
  }
  justDrawn=false;
+ syncToProjector();
 }
 
 /* ---------- actions ---------- */
@@ -352,6 +380,7 @@ const IMPORT_ERROR_VI={
 const importErrorVi=e=>IMPORT_ERROR_VI[String(e?.message||e)]||String(e?.message||e);
 async function action(act,el){
  if(act==='sound'){rememberSound(!soundEnabled());if(!busy)render();return;}
+ if(act==='open-projector'){syncToProjector();window.open('./projector.html','_blank','noopener');return;}
  if(act==='goto-studio'){stopSpeech();location.assign('./studio.html'+(mode==='demo'?'?demo=1':''));return;}
  // A render mid-spin would detach the animating reels; defer page-changing actions
  // until the spin settles (the spin's own render picks up the current state).

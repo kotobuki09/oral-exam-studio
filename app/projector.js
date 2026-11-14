@@ -14,6 +14,8 @@ const PROJ_SCENES=['DATA','QUALITY','MODELS','RELATIONS','NORMALIZE','SQL','ANAL
  */
 const token=location.hash.slice(1);
 const channel=token?new BroadcastChannel(token):null;
+const sharedChannel=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('oral-exam-projector-sync'):null;
+const SHARED_STATE_KEY='oral-exam-projector-state';
 const PREVIEW_QUESTION={
  type:'question',preview:true,source_bank:'HSB3102E_500_VI',slot:1,total_slots:2,
  question_id:'MẪU-01',lecture_ids:[4],question_group:'A',difficulty_label:'Khởi động',
@@ -26,7 +28,16 @@ const PREVIEW_QUESTION={
  ],glossary:[],sql:'SELECT p.ProductID, p.ProductName\nFROM Products AS p\nWHERE NOT EXISTS (\n  SELECT 1\n  FROM OrderItems AS oi\n  WHERE oi.ProductID = p.ProductID\n);',time:{remaining:120,end_at:null},paused:false,student_name:'Cả lớp',student_id:''
 };
 
-let payload={type:'waiting'};
+let payload=(()=>{
+ try{
+  const raw=localStorage.getItem(SHARED_STATE_KEY);
+  if(raw){
+   const parsed=JSON.parse(raw);
+   if(parsed&&parsed.type==='question')return parsed;
+  }
+ }catch{}
+ return {...PREVIEW_QUESTION};
+})();
 let lastKey='';
 let phase='waiting';          // waiting | rolling | question
 let spokenFor='';             // question id already spoken, so we never repeat
@@ -444,16 +455,19 @@ function renderVietnameseSourceQuestion(p){
  const prompt=p.prompt_vi||p.task_vi||p.prompt_en||p.task_en||p.prompt||'';
  const promptHTML=h(prompt).replace(/`([^`]+)`/g,'<code>$1</code>');
  const lesson=p.integrated?`TÍCH HỢP · BÀI ${(p.lecture_ids||[]).join(', ')}`:`BÀI ${String((p.lecture_ids||[])[0]||1).padStart(2,'0')}`;
- const tables=(p.tables||[]).map(t=>t.kind==='schema'
+ const rawTables=Array.isArray(p.tables)&&p.tables.length?p.tables:(p.table?[p.table]:[]);
+ const tables=rawTables.map(t=>t.kind==='schema'
   ?`<section class="proj-vn-fact proj-vn-schema"><h3>${h(t.caption_vi||('Lược đồ '+t.name))}</h3><span class="proj-vn-fact-label">CÁC CỘT</span><div class="proj-vn-columns">${(t.headers||[]).map(column=>`<code>${h(column)}</code>`).join('')}</div>${t.note_vi?`<p class="proj-vn-note">${h(t.note_vi)}</p>`:''}<p class="proj-vn-empty">Nguồn chỉ có lược đồ, không có dòng dữ liệu mẫu.</p></section>`
   :`<section class="proj-vn-fact"><h3>${h(t.caption_vi||t.name||'Bảng dữ kiện')}</h3><div class="proj-tablewrap"><table><thead><tr>${(t.headers||[]).map(x=>`<th scope="col">${h(x)}</th>`).join('')}</tr></thead><tbody>${(t.rows||[]).map(r=>`<tr>${r.map(x=>`<td>${evidenceCell(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`).join('');
- const context=clean(p.context_vi)?`<section class="proj-vn-fact"><h3>Tình huống</h3><p>${h(p.context_vi)}</p></section>`:'';
+ const ctxText=clean(p.context_vi)||clean(p.case_intro_vi)||clean(p.context)||clean(p.case_intro_en);
+ const context=ctxText?`<section class="proj-vn-fact"><h3>Tình huống</h3><p>${h(ctxText)}</p></section>`:'';
  const sqlTitle=p.question_form==='Tìm và sửa lỗi SQL'?'SQL cần sửa':'Câu lệnh SQL';
  const sql=clean(p.sql)?`<section class="proj-vn-fact proj-vn-sql"><h3>${sqlTitle}</h3><pre class="proj-sql">${h(p.sql)}</pre></section>`:'';
- const glossary=(p.glossary||[]).length?`<details class="proj-vn-glossary"><summary>Chú giải · ${p.glossary.length} mục</summary><div>${p.glossary.map(g=>`<p><code>${h(g.field)}</code> ${h(g.vi)}</p>`).join('')}</div></details>`:'';
- const hasSupport=tables||context||sql||glossary;
- const instructions=p.instructions_vi||p.response_instructions_vi||'';
- return `<div class="proj-question proj-vn-question${hasSupport?' has-support':''}"><div class="proj-vn-meta"><span>${h(lesson)}</span><span>NHÓM ${h(p.question_group||'')}</span><span>${h(p.difficulty_label||'')}</span>${p.question_form?`<span>${h(p.question_form)}</span>`:''}</div><section class="proj-vn-focus"><span class="proj-section-label">CÂU HỎI</span><h2 lang="vi">${promptHTML}</h2><small>${h(p.topic_vi||'')}</small>${instructions?`<div class="proj-vn-answer-hint"><span>CÁCH TRẢ LỜI</span><p>${h(instructions)}</p></div>`:''}</section>${hasSupport?`<section class="proj-vn-support"><h3>Dữ kiện hỗ trợ</h3>${context}${tables?`<div class="proj-vn-tables">${tables}</div>`:''}${sql}${glossary}</section>`:''}</div>`;
+ const diagram=p.diagram?.nodes?.length?`<section class="proj-vn-fact"><h3>Sơ đồ</h3><div class="proj-diagram">${p.diagram.nodes.map((n,i)=>(i?'<span aria-hidden="true">→</span>':'')+`<span class="node">${h(n)}</span>`).join('')}</div></section>`:'';
+ const glossary=(p.glossary||[]).length?`<details class="proj-vn-glossary"><summary>Chú giải · ${p.glossary.length} mục</summary><div>${p.glossary.map(g=>`<p><code>${h(g.field)}</code> ${h(g.vi||g.en||'')}</p>`).join('')}</div></details>`:'';
+ const hasSupport=tables||context||sql||diagram||glossary;
+ const instructions=clean(p.instructions_vi)||clean(p.response_instructions_vi)||clean(p.instructions)||'';
+ return `<div class="proj-question proj-vn-question${hasSupport?' has-support':''}"><div class="proj-vn-meta"><span>${h(lesson)}</span>${p.question_group?`<span>NHÓM ${h(p.question_group)}</span>`:''}${p.difficulty_label?`<span>${h(p.difficulty_label)}</span>`:''}${p.question_form?`<span>${h(p.question_form)}</span>`:''}</div><section class="proj-vn-focus"><span class="proj-section-label">CÂU HỎI</span><h2 lang="vi">${promptHTML}</h2>${p.topic_vi?`<small>${h(p.topic_vi)}</small>`:''}${instructions?`<div class="proj-vn-answer-hint"><span>CÁCH TRẢ LỜI</span><p>${h(instructions)}</p></div>`:''}</section>${hasSupport?`<section class="proj-vn-support"><h3>Dữ kiện hỗ trợ</h3>${context}${tables?`<div class="proj-vn-tables">${tables}</div>`:''}${sql}${diagram}${glossary}</section>`:''}</div>`;
 }
 
 function renderStructuredQuestion(p){
@@ -470,17 +484,8 @@ function renderStructuredQuestion(p){
   return `<div class="proj-question proj-v4-question"><div class="proj-v4-title"><h3 lang="vi">${h(p.title_vi||p.title_en)}</h3><p lang="en" class="proj-lang-hidden">${h(p.title_en)}</p></div>${intro}${tables}${sql}${glossary}${task}</div>`;
 }
 function renderQuestion(p){
- if(p?.source_bank==='HSB3102E_500_VI'||p?.source_bank==='HSB3102E_800_VI')return renderVietnameseSourceQuestion(p);
- if(p?.title_vi&&Array.isArray(p.tables)&&p.tables.length)return renderStructuredQuestion(p);
- const slot=p.slot||1,total=p.total_slots||2;
- return `<div class="proj-question">
-   ${clean(p.context_vi)||clean(p.context)?`<div class="proj-context"><strong class="proj-section-label">TÌNH HUỐNG</strong>${pair(p.context,p.context_vi)}</div>`:''}
-   <div class="proj-prompt"><strong class="proj-section-label proj-task-label">CÂU HỎI</strong>${pair(p.prompt_en||p.prompt,p.prompt_vi)}</div>
-  ${p.table?`<div class="proj-tablewrap"><table><thead><tr>${p.table.headers.map(x=>`<th>${h(x)}</th>`).join('')}</tr></thead><tbody>${p.table.rows.map(r=>`<tr>${r.map(x=>`<td>${evidenceCell(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:''}
-  ${clean(p.sql)?`<pre class="proj-sql">${h(p.sql)}</pre>`:''}
-  ${(p.glossary||[]).length?`<div class="proj-v4-terms"><strong class="proj-section-label">CHÚ GIẢI KÝ HIỆU</strong>${p.glossary.map(g=>`<div><code>${h(g.field)}</code><span>${h(g.vi)}</span></div>`).join('')}</div>`:''}
-  ${p.diagram?`<div class="proj-diagram">${p.diagram.nodes.map((n,i)=>(i?'<span aria-hidden="true">→</span>':'')+`<span class="node">${h(n)}</span>`).join('')}</div>`:''}
- </div>`;
+ if(p?.title_vi&&Array.isArray(p.tables)&&p.tables.length&&p?.source_bank!=='HSB3102E_500_VI'&&p?.source_bank!=='HSB3102E_800_VI')return renderStructuredQuestion(p);
+ return renderVietnameseSourceQuestion(p||{});
 }
 
 function paint(html){
@@ -558,7 +563,7 @@ function runRoulette(){
 /* Runs entirely in this tab; no question text or answers are needed here.
    Physics: spin-up ramp (slow→fast) → cruise → brake with overshoot on reel 3.
    Receives values[] from the instructor via BroadcastChannel rolling DTO. */
-const C9={CELLS:5,CENTER:2,DUR:[2400,3600,4800],BRAKE:650,SPEED:[13,16,20]};
+const C9={CELLS:5,CENTER:2,DUR:[450,650,850],BRAKE:220,SPEED:[11,14,17]};
 const c9EaseOut=x=>1-Math.pow(1-x,3);
 const c9Smooth=x=>x*x*(3-2*x);
 const c9pad=n=>String(n).padStart(2,'0');
@@ -569,7 +574,11 @@ function c9Skip(){
  c9SkipFlag=true;
  if(c9ValuesResolve){c9ValuesResolve(['01','DATA','Q01']);c9ValuesResolve=null;}
  // Ack back to instructor so it can unblock the waitForProjectorSettle promise.
- if(channel&&!c9SkipBroadcast){c9SkipBroadcast=true;channel.postMessage({type:'skip-ack'});}
+ if(!c9SkipBroadcast){
+  c9SkipBroadcast=true;
+  channel?.postMessage({type:'skip-ack'});
+  sharedChannel?.postMessage({type:'skip-ack'});
+ }
 }
 /** Notify that the instructor committed the pair and values are known. */
 function c9Unlock(values){if(c9ValuesResolve){c9ValuesResolve(values);c9ValuesResolve=null;}}
@@ -1411,10 +1420,8 @@ async function runCasinoOnProjector(dto){
  let values=['?','?','?'];
  let locked=false,raf=0,lastTs=0,lastTick=0,t0=0,burstLaunched=false;
 
-  const stripAnimations=new Map();
   function moveStrip(i,y){
-   stripAnimations.get(i)?.cancel();
-   stripAnimations.set(i,strips[i].animate([{transform:`translateY(${y}px)`}],{duration:0,fill:'forwards'}));
+   if(strips[i])strips[i].style.transform=`translateY(${y}px)`;
   }
   function renderReel(i){
   const st=state[i],L=st.cycle.length,fl=Math.floor(st.p),f=st.p-fl;
@@ -1545,11 +1552,12 @@ async function runCasinoOnProjector(dto){
 
  // Wait for all reels to land (or skip).
  await new Promise(res=>{
-  const check=()=>{if((state.every(s=>s.landed)&&wheelEngine.phase==='settled')||c9SkipFlag){res();}else setTimeout(check,80);};
+  const watchdog=setTimeout(()=>{c9SkipFlag=true;res();},1100);
+  const check=()=>{if((state.every(s=>s.landed)&&wheelEngine.phase==='settled')||c9SkipFlag||payload?.type==='question'){clearTimeout(watchdog);res();}else setTimeout(check,50);};
   check();
  });
  if(raf){cancelAnimationFrame(raf);raf=0;}
- if(c9SkipFlag){
+ if(c9SkipFlag||payload?.type==='question'){
   state.forEach((_,i)=>landReel(i));
   wheelEngine.phase='settled';
   wheelEngine.omega=0;
@@ -1568,8 +1576,12 @@ async function runCasinoOnProjector(dto){
  celebrate();
  c9Active=false;
  if(dto.preview){payload={...PREVIEW_QUESTION};lastKey='';render();}
- else if(payload?.type==='question'){render();}
- if(!c9SkipBroadcast&&channel){c9SkipBroadcast=true;channel.postMessage({type:'skip-ack'});}
+ else if(payload?.type==='question'){lastKey='';render();}
+ if(!c9SkipBroadcast){
+  c9SkipBroadcast=true;
+  channel?.postMessage({type:'skip-ack'});
+  sharedChannel?.postMessage({type:'skip-ack'});
+ }
 }
 
 /* ---------- main loop ---------- */
@@ -1585,7 +1597,10 @@ function render(){
  const p=payload;
  const key=JSON.stringify({...p,time:null});
  if(key!==lastKey){
-  if(p.type==='question'&&c9Active)return;
+  if(p.type==='question'&&c9Active){
+   c9Skip();
+   c9Active=false;
+  }
   lastKey=key;
   const meta=$('meta');
   const prevPhase=phase;
@@ -1634,21 +1649,71 @@ function startProjectorPreview(){
  });
 }
 
-document.addEventListener('click',event=>{
- if(event.target.closest('[data-projector-preview]'))startProjectorPreview();
-});
+async function drawDirectOnProjector(){
+ try{
+  const res=await fetch(`/api/projector-sync?token=${encodeURIComponent(token)}`,{
+   method:'POST',
+   headers:{'content-type':'application/json'},
+   body:JSON.stringify({action:'draw',token})
+  });
+  if(res.ok){
+   const data=await res.json();
+   if(data?.dto?.type==='question'){
+    handleIncomingDTO(data.dto);
+    return;
+   }
+  }
+ }catch{}
+ startProjectorPreview();
+}
 
+document.addEventListener('click',event=>{
+ if(event.target.closest('[data-projector-preview]'))drawDirectOnProjector();
+});
+const drawBtn=$('proj-draw-btn');
+if(drawBtn)drawBtn.onclick=drawDirectOnProjector;
+
+function handleIncomingDTO(d){
+ if(d?.type==='skip'){c9Skip();return;}
+ if(!d||!['question','rolling'].includes(d.type))return;
+ payload=d;
+ render();
+}
 if(channel){
- channel.onmessage=e=>{
-  const d=e.data;
-  // Handle skip signal from instructor.
-  if(d?.type==='skip'){c9Skip();return;}
-  if(!d||!['waiting','question','rolling'].includes(d.type))return;
-  payload=d;
-  render();
- };
+ channel.onmessage=e=>handleIncomingDTO(e.data);
  channel.postMessage({type:'ready'});
 }
+if(sharedChannel){
+ sharedChannel.onmessage=e=>handleIncomingDTO(e.data);
+ sharedChannel.postMessage({type:'ready'});
+}
+window.addEventListener('storage',e=>{
+ if(e.key===SHARED_STATE_KEY&&e.newValue){
+  try{
+   const d=JSON.parse(e.newValue);
+   if(d&&d.type==='question')handleIncomingDTO(d);
+  }catch{}
+ }
+});
+
+let syncInFlight=false;
+async function syncFromServer(){
+ if(syncInFlight)return;
+ syncInFlight=true;
+ try{
+  const res=await fetch(`/api/projector-sync?token=${encodeURIComponent(token)}`,{cache:'no-store'});
+  if(res.ok){
+   const data=await res.json();
+   if(data?.dto&&(data.dto.type==='question'||data.dto.type==='rolling')){
+    handleIncomingDTO(data.dto);
+   }
+  }
+ }catch{}finally{
+  syncInFlight=false;
+ }
+}
+syncFromServer();
+setInterval(syncFromServer,450);
 
 // Unlock audio on the first user gesture (browsers block autoplay otherwise).
 const unlock=()=>{const ac=ctx();if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});};

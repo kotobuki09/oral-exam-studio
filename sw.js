@@ -1,7 +1,7 @@
 /* HSB3102E offline support. Network-first pages: prevent stale published UI. */
 /* tools/build.mjs appends the package.json version to CACHE_PREFIX; no version literal lives here. */
 const CACHE_PREFIX = 'hsb-oral-studio-v';
-const CACHE = CACHE_PREFIX+'dev';
+const CACHE = CACHE_PREFIX+'dev-v3';
 const FILES=[
  './',
  './index.html',
@@ -38,7 +38,8 @@ self.addEventListener('activate',event=>event.waitUntil(Promise.all([
 ])));
 self.addEventListener('fetch',event=>{
  const request=event.request;
- if(request.method!=='GET'||new URL(request.url).origin!==self.location.origin)return;
+ const url=new URL(request.url);
+ if(request.method!=='GET'||url.origin!==self.location.origin||url.pathname.startsWith('/api/'))return;
  if(request.mode==='navigate'||request.destination==='document'){
   event.respondWith(fetch(request).then(response=>{
    if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(request,copy));}

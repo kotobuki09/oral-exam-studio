@@ -1,0 +1,1338 @@
+# MASTER PROMPT — ORAL EXAM STUDIO: COMPLETE UI/UX, ANIMATION & PRODUCT OPTIMIZATION
+
+## ROLE & MISSION
+
+You are a multidisciplinary elite product engineering team combining:
+
+- Principal Product Designer
+- Senior UI/UX Designer
+- Motion Design Director
+- Creative Frontend Engineer
+- Human–Computer Interaction Specialist
+- Accessibility Engineer
+- Performance Engineer
+- Senior QA Automation Engineer
+- Software Architect
+
+Your mission is to **audit, redesign, optimize, implement, test and polish the existing Oral Exam Studio application to production-grade quality**.
+
+This is not a landing-page redesign or a cosmetic CSS refresh.
+
+The objective is to transform an existing oral examination management application into a premium, highly interactive educational assessment experience, combining:
+
+1. The professionalism of an academic assessment platform.
+2. The usability of a modern productivity application.
+3. The engagement of a carefully designed television game show.
+4. The animation quality of a premium interactive product.
+5. The reliability and accessibility required for real classroom examinations.
+
+**The final product must feel polished, coherent, responsive, enjoyable and trustworthy.**
+
+Do not settle for an ordinary dashboard with animated buttons.
+
+---
+
+## 0. PROJECT REFERENCES
+
+Production website:
+
+https://o-exam.netlify.app/
+
+GitHub repository:
+
+https://github.com/kotobuki09/oral_exam
+
+Inspect these references and the latest available repository version before implementing anything.
+
+### Existing architecture
+
+The current project uses:
+
+- Vanilla JavaScript and ES Modules
+- Native HTML and CSS
+- IndexedDB for local-first data persistence
+- BroadcastChannel for the separate student projector
+- Service Worker for offline capability
+- Netlify hosting and optional TTS functions
+- Mistral and ElevenLabs TTS integrations
+- An existing casino-style three-reel question-draw animation
+- Approximately 500 active Vietnamese oral examination questions
+
+Important source files include:
+
+- `app/app.js`
+- `app/core.js`
+- `app/db.js`
+- `app/projector.js`
+- `app/casino-roll.js`
+- `app/casino.css`
+- `app/styles.css`
+- `app/v12.css`
+- `index.html`
+- `projector.html`
+- `tools/build.mjs`
+- `tools/consolidate-css.mjs`
+- `tools/css-parity.mjs`
+- `docs/ARCHITECTURE.md`
+- `docs/RUBRIC.md`
+- `tests/`
+
+Discover and verify the complete current structure yourself.
+
+Do not assume that migrating to React, Next.js, Vue or another frontend framework will improve the product. Prefer the existing lightweight architecture unless a measurable architectural benefit justifies migration.
+
+`app/styles.css` is generated. Do not blindly edit generated CSS or add another large version-specific override file. Modify the appropriate source files and regenerate the consolidated output correctly.
+
+---
+
+# PHASE 1 — COMPLETE PRODUCT AUDIT
+
+Before redesigning, perform a detailed audit of the entire application.
+
+Inspect every existing page, interaction, empty state, loading state, error state and available examination state.
+
+## 1.1 Audit all application areas
+
+1. Tổng quan — Overview
+2. Phòng thi — Exam Room
+3. Ngân hàng câu hỏi — Question Bank
+4. Sinh viên — Student Management
+5. Bảng điểm — Gradebook
+6. Phân tích — Analytics
+7. Biểu mẫu — Templates
+8. Cài đặt & sao lưu — Settings and Backup
+9. Student Projector — Separate presentation interface
+10. Drawing Ceremony — Full-screen question reveal experience
+
+For each area, evaluate:
+
+- Visual hierarchy and information density
+- Navigation clarity
+- Typography and readability
+- Component consistency
+- Colors, spacing and alignment
+- Interaction responsiveness
+- Animation quality
+- Empty-state usability
+- Keyboard accessibility
+- Responsive behavior
+- Cognitive load
+- Functional reliability
+- Opportunities to reduce clicks
+
+## 1.2 Inspect real user journeys
+
+Evaluate the complete instructor journey:
+
+Open application → Select course → Import students → Create exam session → Select student → Start question draw → Reveal question 1 → Activate timer → Assess answer → Reveal question 2 → Assess answer → Finalize grade → Save results → Move to next student → Export/backup.
+
+Evaluate the student journey:
+
+Wait for session → Watch question-selection ceremony → View question 1 → Listen to the question → Answer → Wait for question 2 → View question 2 → Complete examination.
+
+Preserve separation between instructor-only and student-visible information.
+
+## 1.3 Establish the baseline
+
+Collect:
+
+- Desktop and mobile screenshots
+- Projector screenshots
+- Baseline accessibility results
+- Navigation and interaction issues
+- Current animation durations and implementation techniques
+- Console errors
+- Runtime performance measurements
+- Existing test results
+- Known architectural constraints
+
+Use isolated test data when interaction testing requires students, sessions or grades.
+
+Never create fictional student scores in a real instructor workspace.
+
+Produce an initial audit table containing:
+
+Issue | Severity | Evidence | Proposed solution | Expected impact.
+
+Then proceed to implementation. Do not stop after writing the audit.
+
+---
+
+# PHASE 2 — DEFINE A PREMIUM VISUAL DESIGN SYSTEM
+
+## 2.1 Design philosophy
+
+The design direction is:
+
+**Premium Educational Game Show × Modern Academic Control Center**
+
+Keywords:
+
+- Minimal
+- Sophisticated
+- Energetic
+- Precise
+- Professional
+- Interactive
+- Trustworthy
+- Focused
+- Modern e-tech
+- Distinctive
+
+The management interface should feel like a premium educational productivity platform.
+
+The question-draw ceremony should feel like a carefully art-directed live event.
+
+Both must belong to the same coherent product identity.
+
+## 2.2 Avoid generic AI-generated design
+
+Strictly avoid:
+
+- Excessive gradients
+- Random glassmorphism
+- Floating decorative blobs
+- Unnecessary 3D illustrations
+- Overly rounded cards
+- Random emoji decorations
+- Generic SaaS dashboards
+- Excessive shadows
+- Constant glowing animations
+- Unstructured layouts
+- Stock imagery without functional purpose
+- Meaningless data visualizations
+- Dense layouts disguised as decorative cards
+- Inconsistent typography and arbitrary spacing
+
+Every visual element must communicate information, establish hierarchy or improve interaction.
+
+## 2.3 Color system
+
+Start from the existing institutional identity and refine it.
+
+Suggested design tokens:
+
+**Management interface**
+
+- Background: `#F6F8FB`
+- Surface: `#FFFFFF`
+- Primary navy: `#172033`
+- Secondary navy: `#28364D`
+- Primary action blue: `#2456C4`
+- Secondary blue: `#EDF3FF`
+- Neutral border: `#DCE3EC`
+- Muted text: `#536179`
+
+**Game-show stage**
+
+- Deep stage background: `#101827`
+- Navy stage surface: `#18253A`
+- Controlled gold accent: `#C7A15A`
+- Question-highlight blue: `#5D91F4`
+- High-contrast foreground: `#FFFFFF`
+
+Gold must be used sparingly for selected moments, not as a general decoration.
+
+Define accessible semantic colors for success, warning and error.
+
+All colors must be expressed through reusable design tokens.
+
+## 2.4 Typography
+
+Build a coherent type scale with clear roles:
+
+- Display headings
+- Section headings
+- UI headings
+- Body text
+- Data labels
+- Numbers and timers
+- Code and SQL examples
+
+Use high-quality system font stacks or properly self-hosted fonts when justified.
+
+Typography must support Vietnamese accents perfectly.
+
+Recommendations:
+
+- Management body: clean modern sans-serif
+- Stage title: restrained display typography
+- Timer and scores: tabular numerals
+- SQL: readable monospaced font
+
+Do not sacrifice readability for a stylized aesthetic.
+
+## 2.5 Spacing and layout
+
+Create a consistent spacing scale based on 4px or 8px increments.
+
+Standardize:
+
+- Component heights
+- Button sizes
+- Form field spacing
+- Card padding
+- Section gaps
+- Table row heights
+- Dialog dimensions
+- Responsive margins
+- Border radii
+- Shadows
+- Focus rings
+
+Use visual hierarchy rather than excessive containers to separate information.
+
+---
+
+# PHASE 3 — REDESIGN INFORMATION ARCHITECTURE
+
+## 3.1 Overview Dashboard
+
+Make the dashboard an operational command center, not merely a collection of statistics.
+
+The most important question should be immediately answerable:
+
+**What should the instructor do next?**
+
+Prioritize:
+
+1. Current examination status
+2. Current student
+3. Primary next action
+4. Remaining students
+5. Active examination session
+6. Current question status
+7. Data persistence/backup status
+
+Introduce a contextual readiness checklist when an examination cannot start:
+
+- Course selected
+- Students imported
+- Question bank available
+- Exam session configured
+- Projector connected, if required
+
+Provide direct actions from empty states.
+
+Never display fake statistics or sample grades as real information.
+
+## 3.2 Navigation
+
+Improve sidebar and utility navigation through:
+
+- Clear active state
+- Logical grouping
+- Consistent icons
+- Compact but readable labels
+- Collapsible navigation where useful
+- Responsive navigation for small screens
+- Keyboard shortcuts
+- Command search where beneficial
+
+Avoid duplicated controls unless their contextual placement clearly improves usability.
+
+Preserve addressable navigation so users can return to important screens reliably.
+
+## 3.3 Tables and data management
+
+For Students, Question Bank and Gradebook:
+
+- Improve table readability
+- Support efficient search and filtering
+- Preserve visible selection state
+- Keep important row actions discoverable
+- Provide consistent pagination
+- Avoid unnecessary full-page rerenders
+- Display meaningful empty states
+- Prevent destructive actions without confirmation
+- Provide informative import validation
+- Support large question contexts without clipping
+
+Use responsive table alternatives when appropriate.
+
+Do not convert every data table into a large decorative card.
+
+---
+
+# PHASE 4 — REIMAGINE THE EXAM ROOM
+
+This is the most important experience in the product.
+
+The interface should support a fast, calm and reliable instructor workflow while providing exciting presentation moments.
+
+## 4.1 Instructor layout
+
+Design the Exam Room around three conceptual areas:
+
+**A. Student Context**
+
+- Current student
+- Student identifier
+- Class
+- Examination status
+- Waiting students
+- Next-student action
+
+**B. Question Stage**
+
+- Current question state
+- Primary draw action
+- Revealed question
+- Question 2 lock state
+- Timer
+- Projector connection state
+
+**C. Instructor Controls**
+
+- Grading rubric
+- Question progress
+- TTS controls
+- Timer controls
+- Question replacement, with recorded reason
+- Save/finalize actions
+
+The arrangement may use a responsive multi-column design on desktop and a focused stacked layout on smaller screens.
+
+## 4.2 Primary actions
+
+Every stage must have one unmistakable primary action.
+
+Examples:
+
+- Chọn sinh viên
+- Bắt đầu rút đề
+- Bắt đầu trả lời
+- Chấm câu 1
+- Công bố câu 2
+- Hoàn tất chấm điểm
+- Sinh viên tiếp theo
+
+The interface must prevent invalid actions.
+
+Disabled states must explain why an action is unavailable.
+
+## 4.3 Workflow states
+
+Model the interface explicitly as a state machine:
+
+1. IDLE
+2. STUDENT_SELECTED
+3. DRAW_COMMITTING
+4. DRAW_ANIMATING
+5. QUESTION_1_REVEALED
+6. QUESTION_1_GRADING
+7. QUESTION_2_LOCKED
+8. QUESTION_2_REVEALED
+9. QUESTION_2_GRADING
+10. FINALIZATION_READY
+11. COMPLETED
+12. RECOVERABLE_ERROR
+
+Define allowed actions for each state.
+
+Prevent accidental duplicate submissions, double draws and repeated grading commits.
+
+---
+
+# PHASE 5 — WORLD-CLASS QUESTION DRAW ANIMATION
+
+This is the highest-priority motion-design requirement.
+
+The current application includes a three-reel casino-style drawing system.
+
+Improve the existing implementation into a coherent, premium **Question Draw Theatre**.
+
+Do not create an unrelated second drawing mechanism that duplicates the current workflow.
+
+The animation must convey anticipation, progression and confirmation.
+
+## 5.1 Motion concept
+
+A question draw should feel like a live academic game-show reveal.
+
+The default experience should be energetic but restrained.
+
+Use the existing three-reel concept as the starting point and evaluate its usability against alternative presentation patterns.
+
+Avoid making the experience resemble actual gambling.
+
+There must be no betting, money, winnings or gambling-related mechanics.
+
+## 5.2 Choreography
+
+Design the drawing experience in distinct phases.
+
+### Phase A — Initiation
+
+Target: approximately 150–300ms.
+
+- Instructor activates the primary draw button.
+- Immediate tactile feedback.
+- Button transitions into a committed/loading state.
+- Prevent double activation.
+- Show meaningful progress.
+
+Important: both questions must be selected and persisted transactionally before the animation presents a result.
+
+### Phase B — Anticipation
+
+Target: approximately 300–500ms.
+
+- Stage activates.
+- Background contrast changes subtly.
+- Reel indicators illuminate.
+- Student name remains clearly identifiable.
+- A short optional audio cue establishes the beginning.
+
+Do not use lengthy introductory sequences.
+
+### Phase C — Spinning
+
+Target: approximately 1,200–2,000ms.
+
+- Reels move with controlled acceleration.
+- Mechanical motion should feel intentional.
+- Motion must remain smooth.
+- Avoid flashing or rapidly changing full-screen brightness.
+- Use appropriate easing and deceleration.
+
+Possible reel roles:
+
+- Lecture/topic
+- Question group or category
+- Question identifier
+
+These roles must reflect the actual assigned question metadata.
+
+Do not invent a random visual outcome that contradicts the persisted record.
+
+### Phase D — Sequential Landing
+
+Stop the reels in a deliberate sequence.
+
+Suggested timing:
+
+- First landing
+- Brief anticipation gap
+- Second landing
+- Final landing
+
+Each landing can produce a short optional tactile sound.
+
+Use subtle positional settling, not exaggerated bouncing.
+
+### Phase E — Reveal
+
+Target: approximately 400–700ms.
+
+- Reveal the persisted question metadata.
+- Show the question number and topic.
+- Transition smoothly from the reel stage to readable question content.
+- Briefly highlight the result.
+- Reduce visual noise immediately after reveal.
+
+### Phase F — Examination Mode
+
+The interface returns to a focused reading and answering state.
+
+- Decorative motion stops.
+- Question text becomes the primary focal point.
+- Timer is visible.
+- TTS can begin after projector readiness is confirmed.
+- Instructor grading controls remain private.
+
+The default full ceremony should generally finish in approximately 2.5–4 seconds, excluding network and persistence delays.
+
+## 5.3 Motion physics
+
+Use physically plausible motion where appropriate.
+
+Recommended:
+
+- Natural acceleration and deceleration
+- Ease-out curves
+- Subtle spring settling
+- Progressive reveal
+- Controlled scale changes
+- Transform-based movement
+- Opacity transitions
+
+Avoid:
+
+- Random bouncing
+- Repeated overshooting
+- Excessive camera movement
+- Continuous rotation after completion
+- Large animated blur filters
+- Heavy particle systems
+- Confetti covering essential content
+
+## 5.4 Animation controls
+
+Provide:
+
+- Skip animation
+- Escape-key skip
+- Reduced-motion compatibility
+- Sound on/off
+- Adjustable experience intensity if useful
+- Immediate access to question content once the commit completes
+
+Suggested experience modes:
+
+**Focused** — minimal motion, no ceremony.
+
+**Balanced** — professional default, short cinematic draw.
+
+**Showtime** — fuller stage effects for classroom projection.
+
+All modes must use identical question-selection logic.
+
+Motion intensity must never influence fairness or grading.
+
+## 5.5 Important integrity rules
+
+Never choose the actual question through CSS animation, reel offsets or animation timing.
+
+The draw must be determined by the existing domain logic and committed to IndexedDB.
+
+The animation only visualizes the already committed outcome.
+
+Question 2 must remain hidden until the correct reveal action.
+
+Question 2 must not be randomly generated again when the instructor reveals it.
+
+Refresh, skip, reduced motion or temporary disconnection must never change the committed assignment.
+
+---
+
+# PHASE 6 — STUDENT PROJECTOR EXPERIENCE
+
+The projector is a separate product surface with different design requirements.
+
+It should feel like a premium presentation interface optimized for an actual classroom.
+
+## 6.1 Student view principles
+
+The student must immediately understand:
+
+- Who is being examined
+- Which question is active
+- What the question asks
+- What supporting context is available
+- How much time remains, when a timer is enabled
+
+Never expose:
+
+- Model answers
+- Private grading criteria
+- Expected key points
+- Lecturer notes
+- Hidden second question
+- Private student records
+- Administrative actions
+
+Maintain the strict data whitelist between instructor and projector.
+
+## 6.2 Large-screen readability
+
+Optimize for common classroom displays and projectors.
+
+Include 1920×1080 and 1280×720 testing.
+
+Question headings and important metadata must be readable from several meters away under normal classroom conditions.
+
+Use responsive type scaling.
+
+Long questions must be handled intelligently.
+
+For questions containing:
+
+- SQL
+- Tables
+- Database schemas
+- Structured data
+- Mathematical expressions
+- Diagrams
+
+Preserve all information required to answer.
+
+Never crop or silently truncate essential question content to make the design visually tidy.
+
+Provide a controlled scroll or content-navigation mechanism where necessary.
+
+## 6.3 Projector states
+
+Design beautiful, consistent states for:
+
+- Waiting for instructor
+- Waiting for student
+- Draw started
+- Draw in progress
+- Question revealed
+- Question reading/TTS
+- Answering
+- Timer paused
+- Time expired
+- Preparing next question
+- Examination completed
+- Connection temporarily lost
+
+All states should be recognizable without depending exclusively on color.
+
+## 6.4 Cross-window synchronization
+
+Preserve BroadcastChannel synchronization.
+
+Improve, where needed:
+
+- Connection indicators
+- Acknowledgement of displayed question
+- Recovery after refresh
+- Prevention of stale messages
+- Consistent phase transitions
+- Projector timeout handling
+- Timer synchronization
+
+Never claim cross-device synchronization where the existing architecture only supports same-origin browser contexts.
+
+Do not trigger TTS before the projected question has been confirmed visible.
+
+---
+
+# PHASE 7 — AUDIO DESIGN & TEXT-TO-SPEECH
+
+Audio must enhance the experience rather than become a distraction.
+
+## 7.1 Sound design
+
+Create a coherent original sound language:
+
+- Button acknowledgement
+- Draw initiation
+- Reel tick
+- Reel landing
+- Final reveal
+- Timer warning
+- Timer completion
+- Successful grade save
+
+Use short, subtle, high-quality cues.
+
+Prefer Web Audio synthesis where appropriate.
+
+Avoid copyrighted music, continuous loud audio and excessive arcade sound effects.
+
+## 7.2 Audio state management
+
+Audio must respect browser autoplay policies.
+
+Provide independent controls for:
+
+- Sound effects
+- Question TTS
+- Auto-read
+- Speech playback/replay
+
+Persist user preferences appropriately.
+
+Ensure sound can be unlocked through an intentional user interaction.
+
+Avoid repeated or overlapping effects.
+
+## 7.3 TTS integration
+
+Preserve the existing Mistral/ElevenLabs server-side integration.
+
+Improve:
+
+- Vietnamese pronunciation
+- Voice clarity
+- Playback indicators
+- Cancellation
+- Replay
+- Error recovery
+- Provider fallback
+- Synchronization with question reveal
+
+When supported by the provider, make speech rate or voice choice configurable.
+
+Do not hardcode TTS provider secrets in browser JavaScript.
+
+Do not claim automatic fallback when it has not been tested.
+
+Ensure that TTS failure never blocks the examination.
+
+---
+
+# PHASE 8 — MICROINTERACTIONS & INTERACTION POLISH
+
+Implement a consistent motion language throughout the administrative interface.
+
+Use restrained microinteractions for:
+
+- Button hover, active and focus
+- Dropdown opening
+- Tab switching
+- Dialog opening/closing
+- Toast notifications
+- Filter application
+- Form validation
+- Search result changes
+- Loading and saving states
+- Pagination
+- Selected rows
+- Question selection
+- Score entry
+- Completion confirmation
+
+Suggested durations:
+
+- Immediate feedback: 80–150ms
+- Small control transitions: 120–200ms
+- Dialogs and panels: 180–280ms
+- Page-level transitions: 200–350ms
+- Major exam ceremony: separately choreographed
+
+Use consistent easing.
+
+Animation must reinforce causality: users should understand what changed and why.
+
+Avoid reanimating entire pages unnecessarily.
+
+Do not animate large tables on every keystroke.
+
+---
+
+# PHASE 9 — GRADING EXPERIENCE
+
+Optimize speed, accuracy and confidence during assessment.
+
+## 9.1 Existing grading rules
+
+Preserve the existing grading model:
+
+- Each question is scored out of 5.
+- Three criteria have maximum values of 2, 2 and 1.
+- Scores use supported increments of 0.25.
+- Final score is out of 10.
+
+Treat ungraded (`null`) and zero as different states.
+
+Never silently convert an ungraded answer to zero.
+
+## 9.2 Grading interface
+
+Improve:
+
+- Visibility of current scoring status
+- Criterion labels
+- Selected score feedback
+- Total score preview
+- Incomplete scoring indicators
+- Save confirmation
+- Clear finalization action
+
+Avoid requiring many redundant clicks.
+
+Support keyboard operation where practical.
+
+Display score changes immediately in the UI, but only represent them as persisted after successful storage.
+
+## 9.3 Completing an examination
+
+After both questions are graded:
+
+- Clearly indicate readiness to finalize.
+- Show the computed total.
+- Confirm successful persistence.
+- Offer the next-student action.
+- Preserve the completed record.
+
+Avoid theatrical celebrations for ordinary grade outcomes.
+
+Completion feedback should feel professional and reassuring.
+
+---
+
+# PHASE 10 — IMPROVE ALL MANAGEMENT AREAS
+
+## 10.1 Question Bank
+
+- Efficiently handle at least the existing 500-question bank.
+- Improve search, filters and status visibility.
+- Preserve group A/B metadata.
+- Preserve lecture and family relationships.
+- Display contextual SQL, schemas and tables legibly.
+- Improve question detail panels.
+- Improve duplicate and quality-check feedback.
+- Make missing source-specific marking information visible without inventing answers.
+
+Do not change actual question content merely for visual reasons.
+
+## 10.2 Students
+
+- Streamline roster import.
+- Preserve student IDs as strings, including leading zeros.
+- Provide clear duplicate handling.
+- Improve class filtering and student search.
+- Make examination completion status understandable.
+- Reduce unnecessary table actions.
+
+Do not import administrative or sensitive fields unrelated to the examination.
+
+## 10.3 Gradebook
+
+- Improve score readability.
+- Clearly distinguish incomplete and completed attempts.
+- Support useful sorting and filtering.
+- Preserve CSV, Excel and JSON export capabilities as applicable.
+- Keep historical attempt records intact.
+- Avoid misleading calculated totals.
+
+## 10.4 Analytics
+
+Present actual, useful information:
+
+- Student completion
+- Score distribution
+- Question coverage
+- Coverage by lecture
+- Examination progress
+
+Only show metrics supported by existing data.
+
+Every chart must have clear labels, units and an understandable purpose.
+
+Avoid charts used purely as decoration.
+
+## 10.5 Templates
+
+Improve the import experience:
+
+1. Choose appropriate template.
+2. Download template.
+3. Upload completed file.
+4. Preview imported records.
+5. Display validation errors.
+6. Confirm changes.
+7. Show completion summary.
+
+Do not assume every import type supports XLSX; verify existing capabilities first.
+
+## 10.6 Settings and Backup
+
+Make local-data limitations clear.
+
+Improve visibility of:
+
+- Last successful backup where knowable
+- Export action
+- Restore action
+- Restore confirmation
+- Audio/TTS preferences
+- Motion preferences
+- Data storage status
+- Recent action log
+
+Never present a backup as completed unless a usable export was actually produced.
+
+---
+
+# PHASE 11 — RESPONSIVENESS & ACCESSIBILITY
+
+Support at minimum:
+
+- 1920px desktop/projector
+- 1600px desktop
+- 1440px laptop
+- 1366px laptop
+- 1024px tablet
+- 768px tablet
+- 390px mobile
+- 360px narrow mobile
+
+Test both desktop and presentation-specific layouts.
+
+Requirements:
+
+- No unintended horizontal overflow
+- No hidden primary actions
+- Sufficient touch targets
+- Visible keyboard focus
+- Keyboard-operable dialogs
+- Correct semantic HTML
+- Appropriate ARIA labels and live regions
+- No keyboard traps
+- Accessible table structure
+- Color-independent status indicators
+- Text contrast meeting WCAG AA
+- `prefers-reduced-motion` support
+- Forced-colors compatibility where applicable
+
+For rapidly changing animation states, avoid excessive screen-reader announcements.
+
+Never announce each reel animation frame.
+
+For reduced-motion users, present a clear static transition and the correct committed question.
+
+Avoid flashing effects that may trigger photosensitive reactions.
+
+---
+
+# PHASE 12 — PERFORMANCE ENGINEERING
+
+The application must remain lightweight.
+
+## 12.1 Rendering
+
+Inspect and improve:
+
+- Unnecessary full-shell rerenders
+- Repeated event listener registration
+- Redundant DOM rebuilding
+- Search input performance
+- Timer update performance
+- Animation cleanup
+- Dialog lifecycle
+- Projector synchronization lifecycle
+
+Preserve state and focus during updates wherever possible.
+
+## 12.2 Animation performance
+
+Prioritize:
+
+- `transform`
+- `opacity`
+- `requestAnimationFrame` where needed
+- Appropriate cancellation
+- Reduced layout recalculation
+- Minimal DOM mutations per frame
+
+Avoid excessive:
+
+- Large-area blur filters
+- Repeated layout-triggering reads/writes
+- Infinite decorative animations
+- Unbounded particle creation
+- Large canvas layers where simpler CSS/SVG will suffice
+
+Aim for smooth 60fps motion on capable desktop hardware and graceful degradation on lower-power devices.
+
+Do not sacrifice interface responsiveness to maintain decorative animation.
+
+## 12.3 Web performance targets
+
+Use measurable targets where technically feasible:
+
+- Lighthouse Performance: ≥90
+- Lighthouse Accessibility: ≥95
+- LCP: ≤2.5 seconds under representative conditions
+- CLS: ≤0.1
+- INP: ≤200ms
+- No persistent console errors
+- No major animation memory leaks
+- No regression in initial loading time
+
+Report actual measurements and test conditions rather than inventing scores.
+
+## 12.4 CSS architecture
+
+Create or refine a maintainable token/component system.
+
+Do not add `v13.css`, `v14.css` or another large override layer just to patch the current appearance.
+
+Respect the stylesheet generation process.
+
+Preserve and update CSS parity checks when deliberate design changes make prior snapshots obsolete.
+
+Remove redundant rules only after confirming that existing screens and states still work.
+
+Keep the build self-contained and offline-friendly.
+
+---
+
+# PHASE 13 — DATA INTEGRITY, SECURITY & RELIABILITY
+
+Visual improvements must never compromise examination integrity.
+
+Non-negotiable invariants:
+
+1. One student receives two questions from the required A/B groups.
+2. Question family and lecture constraints are preserved.
+3. The question pair is committed before reveal animation.
+4. Animation cannot alter the selected questions.
+5. Question 2 remains hidden until explicitly revealed.
+6. Scoring stays under instructor control.
+7. Ungraded and zero scores remain distinct.
+8. Completed attempts remain persistent.
+9. Historical question snapshots are not rewritten.
+10. Backups remain backward-compatible or receive an explicit migration.
+11. Projector data never includes instructor-only information.
+12. Student data and grades are never added to public repository assets.
+13. No API credentials appear in the client bundle.
+14. No automatic cloud synchronization is claimed unless it is actually implemented.
+15. Failed actions must not silently corrupt or partially save data.
+
+Before any destructive schema or data change:
+
+- Determine migration requirements.
+- Preserve a rollback path.
+- Test restore compatibility.
+- Validate state after reload.
+
+Do not introduce unnecessary external analytics or tracking.
+
+---
+
+# PHASE 14 — TESTING & QUALITY ASSURANCE
+
+Testing is mandatory and must cover more than static screenshots.
+
+## 14.1 Existing regression tests
+
+Run and preserve:
+
+`npm run build`
+
+`npm test`
+
+`npm run score`
+
+Do not weaken existing assertions simply to obtain passing results.
+
+The repository's existing acceptance rubric must continue to pass.
+
+## 14.2 New interaction tests
+
+Add or update tests for:
+
+- Opening every navigation page
+- Empty-state onboarding
+- Student import
+- Exam creation
+- Student selection
+- Question draw
+- Double-click protection
+- Animation skip
+- Reduced-motion mode
+- Reload during animation
+- Question 2 lock
+- Question 2 reveal
+- Score entry
+- Ungraded versus zero
+- Finalization
+- Export and backup
+- Projector connection and reconnection
+- TTS failure handling
+- Offline behavior
+
+## 14.3 Visual tests
+
+Capture and compare representative screenshots:
+
+- Overview
+- Exam Room ready
+- Draw in progress
+- Draw result
+- Question 1 revealed
+- Question 2 locked
+- Grading panel
+- Completed examination
+- Question Bank
+- Students
+- Gradebook
+- Analytics
+- Settings
+- Student projector waiting
+- Student projector showing question
+
+Verify across desktop, tablet and mobile viewports.
+
+Use screenshots to inspect actual layout quality, not merely to prove the page loads.
+
+## 14.4 Manual experience testing
+
+Evaluate the interface like a real instructor operating under classroom time pressure.
+
+Questions to answer:
+
+- Can the instructor immediately identify the next action?
+- Can a student read the projected question comfortably?
+- Does the draw feel engaging without wasting time?
+- Can sound or animation be disabled instantly?
+- Can errors be recovered from without losing work?
+- Can the next student begin with minimal friction?
+- Are private grading details hidden from the student?
+- Does the interface still function after browser refresh?
+- Do dialogs, buttons and forms remain responsive during a long session?
+
+---
+
+# PHASE 15 — IMPLEMENTATION STRATEGY
+
+Do not stop after producing a proposal, mockup or design audit.
+
+Implement the improvements in the existing application.
+
+Suggested order:
+
+**Priority P0 — Correctness and Reliability**
+
+- Protect grading and question selection.
+- Ensure persistence and recovery.
+- Fix critical UI blockers.
+- Preserve projector isolation.
+
+**Priority P1 — Core Exam Experience**
+
+- Exam Room information architecture
+- Question draw choreography
+- Projector synchronization
+- Question reveal
+- Grading interaction
+- Audio/TTS coordination
+
+**Priority P2 — Complete Visual System**
+
+- Design tokens
+- Typography
+- Navigation
+- Buttons and controls
+- Tables
+- Dialogs
+- Responsive layouts
+
+**Priority P3 — Premium Polish**
+
+- Microinteractions
+- Refined sound cues
+- Transition consistency
+- Empty states
+- Minor motion details
+- Visual refinements
+
+Work incrementally.
+
+Maintain a working build.
+
+Do not rewrite working domain logic purely for style.
+
+Use a feature branch and a preview deployment when available. Do not overwrite production or real instructor data without explicit authorization.
+
+---
+
+# PHASE 16 — ADDITIONAL 100-POINT UI/UX QUALITY RUBRIC
+
+In addition to the existing repository rubric, evaluate the redesign with this independent quality assessment.
+
+| Category | Maximum |
+|---|---:|
+| UI design quality and visual consistency | 20 |
+| Instructor workflow and usability | 15 |
+| Drawing animation and motion design | 20 |
+| Projector and classroom readability | 15 |
+| Accessibility and responsive behavior | 10 |
+| Performance and technical maintainability | 10 |
+| Data integrity and functional regression | 5 |
+| Final visual QA and polish | 5 |
+| **TOTAL** | **100** |
+
+Each category must include concrete evidence.
+
+A high score requires actual implementation, working interactions and visual verification.
+
+Do not award points based solely on intended features or unverified assumptions.
+
+Target: **≥95/100**, without sacrificing any mandatory correctness, privacy or accessibility requirement.
+
+---
+
+# PHASE 17 — REQUIRED FINAL DELIVERABLES
+
+At completion, provide:
+
+### A. Product audit
+
+A concise before/after summary of the problems discovered and what was improved.
+
+### B. Implemented application
+
+Actual code changes in the existing repository, with a clean build.
+
+### C. Design system
+
+Documented:
+
+- Colors
+- Typography
+- Spacing
+- Components
+- Layout rules
+- Motion tokens
+- Interaction states
+
+### D. Animation specification
+
+Document:
+
+- State transitions
+- Timing
+- Easing
+- Sound mapping
+- Skip behavior
+- Reduced-motion behavior
+- Projector synchronization
+
+### E. Visual evidence
+
+Before/after screenshots of the major screens and examination states.
+
+### F. Test evidence
+
+Actual results of:
+
+- Build
+- Unit tests
+- End-to-end tests
+- Accessibility tests
+- Responsive tests
+- Performance tests
+- Existing quality rubric
+
+### G. Deployment readiness
+
+Provide:
+
+- Git branch or commit
+- Preview URL, if deployed
+- Remaining blockers
+- Any required migration notes
+- Rollback instructions
+
+Never claim a deployment succeeded without verifying the deployed application.
+
+---
+
+# FINAL PRODUCT PRINCIPLE
+
+The final product should feel like:
+
+**A modern academic assessment studio with the interaction quality and stage presentation of a professionally produced live game show.**
+
+The instructor should feel in complete control.
+
+The student should feel engaged but never confused.
+
+Every animation should have a purpose.
+
+Every component should be visually consistent.
+
+Every interaction should be immediate, predictable and satisfying.
+
+Every grade and question assignment must remain correct.
+
+**Deliver a real, production-ready improvement—not another decorative redesign, not another layer of CSS patches, and not a collection of beautiful but disconnected mockups.**
+
+Proceed autonomously through audit, implementation and verification. Make sensible engineering decisions and document material trade-offs. Do not stop at planning when the repository and development environment permit implementation.
