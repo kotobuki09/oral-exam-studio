@@ -9,7 +9,7 @@ import {readXlsxRows} from './xlsx.js';
 import {validateVietnamesePayload,installVietnameseBank,updateVietnameseBankContent,
  VIETNAMESE_BANK_SEED_FLAG,VIETNAMESE_BANK_REVISION_FLAG,
  validateStarterPayload,installStarterBank,STARTER_BANK_FLAG,STARTER_BANK_KIND} from './course-bank.js';
-import {COURSE_ID,currentCourse,DEFAULT_COURSE} from './courses.js';
+import {COURSE_ID,currentCourse,DEFAULT_COURSE,courseUrl} from './courses.js';
 import {usableQuestions,pickNext,filterQuestions,excerpt,pushHistory,shuffleBag,fmtClock} from './roulette-core.js';
 import {speakQuestion,stopSpeech} from './speech.js';
 
@@ -294,6 +294,7 @@ function render(){
     <button type="button" class="rq-btn rq-btn-ghost" data-act="sound" aria-pressed="${soundEnabled()}">${soundEnabled()?'Âm thanh: Bật':'Âm thanh: Tắt'}</button>
     <button type="button" class="rq-btn rq-btn-ghost" data-act="import-bank">Nạp câu hỏi</button>
     <button type="button" class="rq-btn rq-btn-ghost" data-act="download-bank">Tải ngân hàng</button>
+    <button type="button" class="rq-btn ${mode==='demo'?'rq-btn-demo is-active':'rq-btn-ghost'}" data-act="toggle-demo" title="${mode==='demo'?'Quay lại ngân hàng dữ liệu thật':'Chuyển sang không gian dùng thử tách biệt'}">${mode==='demo'?'Thoát dùng thử':'Dùng thử'}</button>
     <button type="button" class="rq-btn rq-btn-ghost" data-act="open-projector" title="Mở màn hình trình chiếu sinh viên">Màn chiếu ↗</button>
     <button type="button" class="rq-btn rq-btn-primary" data-act="goto-studio" title="Ngân hàng, lớp, đợt thi, chấm điểm, projector">Mở Studio →</button>
    </div>
@@ -346,9 +347,9 @@ function render(){
    <span class="rq-sep">·</span>
    <button type="button" class="rq-link" data-act="backup">Sao lưu toàn bộ dữ liệu</button>
    <span class="rq-sep">·</span>
-   <a class="rq-link" href="studio.html">Phòng thi đầy đủ (lớp, chấm điểm, trình chiếu)</a>
+   <a class="rq-link" href="index.html">Phòng thi đầy đủ (Studio: lớp, chấm điểm, trình chiếu)</a>
    <span class="rq-sep">·</span>
-   <a class="rq-link" href="${mode==='demo'?'./index.html':'./index.html?demo=1'}">${mode==='demo'?'Chuyển sang dữ liệu thật':'Dùng thử với dữ liệu mẫu'}</a>
+   <a class="rq-link" href="${mode==='demo'?'./roulette.html':'./roulette.html?demo=1'}">${mode==='demo'?'Chuyển sang dữ liệu thật':'Dùng thử với dữ liệu mẫu'}</a>
    <span class="rq-foot-note">Dữ liệu chỉ lưu trong trình duyệt này.</span>
   </footer>
  </div>
@@ -381,7 +382,8 @@ const importErrorVi=e=>IMPORT_ERROR_VI[String(e?.message||e)]||String(e?.message
 async function action(act,el){
  if(act==='sound'){rememberSound(!soundEnabled());if(!busy)render();return;}
  if(act==='open-projector'){syncToProjector();window.open('./projector.html','_blank','noopener');return;}
- if(act==='goto-studio'){stopSpeech();location.assign('./studio.html'+(mode==='demo'?'?demo=1':''));return;}
+ if(act==='goto-studio'){stopSpeech();location.assign('./index.html'+(mode==='demo'?'?demo=1':''));return;}
+ if(act==='toggle-demo'){stopSpeech();location.assign(courseUrl(COURSE_ID,{demo:mode!=='demo'}));return;}
  // A render mid-spin would detach the animating reels; defer page-changing actions
  // until the spin settles (the spin's own render picks up the current state).
  if(busy&&['view','clear-search'].includes(act))return;

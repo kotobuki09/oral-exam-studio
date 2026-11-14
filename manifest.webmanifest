@@ -1,7 +1,7 @@
 {
-  "name": "Oral Exam · Quay câu hỏi vấn đáp",
-  "short_name": "Oral Exam",
-  "description": "Quay ngẫu nhiên câu hỏi vấn đáp từ ngân hàng của giảng viên, xem chi tiết rồi quay câu tiếp theo.",
+  "name": "Oral Exam Studio | Bàn thi vấn đáp",
+  "short_name": "Oral Exam Studio",
+  "description": "Oral Exam Studio hỗ trợ giảng viên quản lý ngân hàng câu hỏi, tổ chức thi vấn đáp và trình chiếu câu hỏi rõ ràng cho sinh viên.",
   "lang": "vi",
   "start_url": "./index.html",
   "scope": "./",

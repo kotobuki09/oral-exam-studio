@@ -61,7 +61,7 @@ test('auto-read: the toggle is styled and visible in forced-colors mode',()=>{
 
 test('build: the TTS token reaches every page that can speak',()=>{
  // The projector speaks too, so it needs the same token as the instructor console.
- assert.match(build,/\['index\.html','projector\.html'\]/,'both pages are stamped');
+ assert.match(build,/\['index\.html','roulette\.html','studio\.html','projector\.html'\]/,'all speaking pages are stamped');
  assert.match(build,/missing the tts-token meta placeholder/,'a missing placeholder fails the build');
  assert.match(html,/<meta name="tts-token"/,'projector.html carries the placeholder');
 });

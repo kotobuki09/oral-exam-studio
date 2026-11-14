@@ -6,6 +6,7 @@ const FILES=[
  './',
  './index.html',
  './projector.html',
+ './roulette.html',
  './studio.html',
  './manifest.webmanifest',
  './icon.svg',
@@ -46,7 +47,8 @@ self.addEventListener('fetch',event=>{
    return response;
   }).catch(()=>caches.match(request,{ignoreSearch:true}).then(hit=>{
    if(hit)return hit;
-   const fallback=new URL(request.url).pathname.includes('projector.html')?'./projector.html':'./index.html';
+   const p=new URL(request.url).pathname;
+   const fallback=p.includes('projector.html')?'./projector.html':p.includes('roulette.html')?'./roulette.html':'./index.html';
    return caches.match(fallback);
   })));
   return;

@@ -9,7 +9,9 @@ import * as R from '../app/roulette-core.js';
 const root=new URL('../',import.meta.url);
 const read=p=>readFileSync(new URL(p,root),'utf8');
 const rouletteSource=read('app/roulette.js');
+const appSource=read('app/app.js');
 const indexHtml=read('index.html');
+const rouletteHtml=read('roulette.html');
 const studioHtml=read('studio.html');
 
 /* ---------- pure draw rules ---------- */
@@ -97,31 +99,56 @@ test('excerpt prefers the full prompt — structured prompts already contain the
 
 /* ---------- entry wiring ---------- */
 
-test('index.html is the one-screen roulette entry and keeps the security pins',()=>{
- assert.ok(indexHtml.includes('app/roulette.js'),'index.html boots the roulette app');
- assert.ok(indexHtml.includes('app/shell.css'),'the page-scoped stylesheet is the single sheet');
- assert.match(indexHtml,/base-uri 'self'/,'CSP pins base-uri like the studio entry');
+test('index.html is Home Studio and keeps the security pins',()=>{
+ assert.ok(indexHtml.includes('app/app.js'),'index.html boots Home Studio');
+ assert.ok(indexHtml.includes('app/styles.css'),'Home Studio loads app/styles.css');
+ assert.match(indexHtml,/Bàn thi vấn đáp/);
+ assert.match(indexHtml,/base-uri 'self'/,'CSP pins base-uri');
  assert.match(indexHtml,/default-src 'self'/);
  assert.ok(indexHtml.includes('rel="apple-touch-icon"'));
- assert.match(indexHtml,/Quay câu hỏi/,'the page names its one job');
- assert.ok(!indexHtml.includes('app/app.js'),'the studio module must not boot on the main entry');
+ assert.ok(!indexHtml.includes('app/roulette.js'),'the standalone roulette module must not boot on the Studio home entry');
 });
 
-test('studio.html preserves the full exam studio verbatim',()=>{
+test('roulette.html is the one-screen roulette entry and keeps the security pins',()=>{
+ assert.ok(rouletteHtml.includes('app/roulette.js'),'roulette.html boots the roulette app');
+ assert.ok(rouletteHtml.includes('app/shell.css'),'the page-scoped stylesheet is the single sheet');
+ assert.match(rouletteHtml,/base-uri 'self'/,'CSP pins base-uri like the studio entry');
+ assert.match(rouletteHtml,/default-src 'self'/);
+ assert.ok(rouletteHtml.includes('rel="apple-touch-icon"'));
+ assert.match(rouletteHtml,/Quay câu hỏi/,'the page names its one job');
+ assert.ok(!rouletteHtml.includes('app/app.js'),'the studio module must not boot on the roulette entry');
+});
+
+test('studio.html preserves the compatible exam studio entry',()=>{
  assert.ok(studioHtml.includes('app/app.js'),'studio entry still boots app.js');
  assert.ok(studioHtml.includes('Bàn thi vấn đáp'));
  assert.match(studioHtml,/base-uri 'self'/,'studio keeps its CSP pins');
  assert.ok(studioHtml.includes('app/styles.css'));
 });
 
-test('offline cache and production build carry the new entry and modules',()=>{
+test('offline cache and production build carry every entry and module',()=>{
  const sw=read('sw.js');
+ assert.ok(sw.includes("'./index.html'"),'index.html stays available offline');
+ assert.ok(sw.includes("'./roulette.html'"),'roulette.html stays available offline');
  assert.ok(sw.includes("'./studio.html'"),'studio.html stays available offline');
  assert.ok(sw.includes("'./app/roulette.js'"));
  assert.ok(sw.includes("'./app/roulette-core.js'"));
  assert.ok(sw.includes("CACHE_PREFIX = 'hsb-oral-studio-v'"),'cache-name prefix unchanged (tests pin it)');
  const build=read('tools/build.mjs');
+ assert.ok(build.includes("'roulette.html'"),'build copies roulette.html to dist');
  assert.ok(build.includes("'studio.html'"),'build copies studio.html to dist');
+});
+
+test('trial mode and roulette actions are wired inside Studio and stay on the active surface',()=>{
+ const coursesSource=read('app/courses.js');
+ assert.match(coursesSource,/\/studio\\\.html\$/,'courseUrl preserves studio.html');
+ assert.match(coursesSource,/\/roulette\\\.html\$/,'courseUrl preserves roulette.html');
+ assert.match(appSource,/data-act="mode"|btn\([^\n]*'mode'/,'Studio exposes in-app Dùng thử mode switch');
+ assert.match(appSource,/Quay dùng thử/,'Home Studio offers a Quay dùng thử button');
+ assert.match(appSource,/goto-roulette-demo/,'Home Studio wires goto-roulette-demo action');
+ assert.match(appSource,/\.\/roulette\.html/,'Studio routes roulette launch to roulette.html');
+ assert.match(rouletteSource,/data-act="toggle-demo"/,'Roulette exposes a Dùng thử toggle button');
+ assert.match(rouletteSource,/\.\/index\.html/,'Roulette returns to Home Studio at index.html');
 });
 
 /* ---------- roulette.js behaviour contract ---------- */
@@ -215,13 +242,13 @@ test('the app is installable: manifest pinned to both entries and shipped offlin
  assert.equal(m.display,'standalone');
  assert.equal(m.start_url,'./index.html');
  assert.ok(m.icons.some(ic=>ic.src==='assets/app-icon-512.png'),'a 512px icon exists');
- for(const html of [indexHtml,studioHtml]) assert.match(html,/rel="manifest" href="manifest\.webmanifest"/);
+ for(const html of [indexHtml,rouletteHtml,studioHtml]) assert.match(html,/rel="manifest" href="manifest\.webmanifest"/);
  assert.match(read('sw.js'),/'\.\/manifest\.webmanifest'/,'offline cache ships the manifest');
  assert.match(read('tools/build.mjs'),/'manifest\.webmanifest'/,'the build ships the manifest');
 });
 
-test('the entry keeps the tts-token placeholder the build stamps',()=>{
- assert.match(indexHtml,/name="tts-token"/,'build.mjs injects the token here');
+test('every HTML entry keeps the tts-token placeholder the build stamps',()=>{
+ for(const html of [indexHtml,rouletteHtml,studioHtml]) assert.match(html,/name="tts-token"/,'build.mjs injects the token here');
 });
 
 test('no inline style attributes in generated markup — CSP style-src self drops them',()=>{

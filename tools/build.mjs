@@ -24,7 +24,7 @@ export function stampServiceWorker(source,version){
  return next;
 }
 await rm(dist,{recursive:true,force:true});await mkdir(dist);
-for(const f of ['index.html','studio.html','manifest.webmanifest','projector.html','icon.svg','sw.js','assets','templates','_headers','robots.txt'])
+for(const f of ['index.html','roulette.html','studio.html','manifest.webmanifest','projector.html','icon.svg','sw.js','assets','templates','_headers','robots.txt'])
  await cp(path.join(root,f),path.join(dist,f),{recursive:true});
 
 /* app/ is copied selectively: the historical v2..v12 stylesheets are the INPUT to
@@ -115,11 +115,11 @@ await writeFile(swPath,stampServiceWorker(await readFile(swPath,'utf-8'),pkg.ver
  * browser's own voice synthesis, so the app works with no server voice configured. */
 const ttsToken=process.env.APP_TTS_TOKEN||'';
 if(ttsToken&&ttsToken.length<16)throw Error('APP_TTS_TOKEN must be at least 16 characters');
-for(const page of ['index.html','projector.html']){
+for(const page of ['index.html','roulette.html','studio.html','projector.html']){
  const pagePath=path.join(dist,page);
  const html=await readFile(pagePath,'utf-8');
  if(!html.includes('<meta name="tts-token"'))throw Error(`${page} is missing the tts-token meta placeholder`);
  await writeFile(pagePath,html.replace(/<meta name="tts-token"[^>]*>/,`<meta name="tts-token" content="${ttsToken.replace(/"/g,'&quot;')}">`));
 }
-console.log(`TTS proxy: ${ttsToken?'token injected into index.html and projector.html':'no token (browser voice fallback)'}`);
+console.log(`TTS proxy: ${ttsToken?'token injected into index.html, roulette.html, studio.html and projector.html':'no token (browser voice fallback)'}`);
 console.log(`Oral Exam Studio v${pkg.version} Netlify build complete. Bank: ${questionCount} questions (${hasPrivateBank?'private HSB3102E profile':'public starter profile'}); demo roster is synthetic and no lecturer grades are shipped.`);

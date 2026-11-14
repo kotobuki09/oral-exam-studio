@@ -8,16 +8,23 @@
 *Quay câu hỏi ngẫu nhiên · Trình chiếu độc lập cho sinh viên · Chấm điểm 1 chạm ngay trên trình duyệt*
 
 <p>
+  <a href="https://oral-studio.netlify.app/"><img src="https://img.shields.io/badge/Live_App-oral--studio.netlify.app-1D4ED8?style=for-the-badge&logo=netlify&logoColor=white" alt="Try Live on Netlify"></a>
+  <a href="https://oral-studio.netlify.app/?demo=1"><img src="https://img.shields.io/badge/Try_Demo-Studio_Sandbox-047857?style=for-the-badge" alt="Try Studio Demo Sandbox"></a>
+  <a href="https://oral-studio.netlify.app/roulette.html?demo=1"><img src="https://img.shields.io/badge/Quick_Spin-Roulette_Trial-b45309?style=for-the-badge" alt="Try One-Screen Roulette"></a>
+</p>
+
+<p>
   <a href="https://github.com/kotobuki09/oral-exam-studio/actions/workflows/ci.yml"><img src="https://github.com/kotobuki09/oral-exam-studio/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-2.0.0-2456C4.svg" alt="Version 2.0.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1e293b.svg" alt="License: MIT"></a>
   <a href="#architecture"><img src="https://img.shields.io/badge/dependencies-0%20runtime-16734b.svg" alt="Runtime Dependencies: 0"></a>
-  <a href="#verification--test-suite"><img src="https://img.shields.io/badge/tests-141%20passing-0f766e.svg" alt="Tests: 141 Passing"></a>
+  <a href="#verification--test-suite"><img src="https://img.shields.io/badge/tests-143%20passing-0f766e.svg" alt="Tests: 143 Passing"></a>
   <a href="#security--fairness-invariants"><img src="https://img.shields.io/badge/CSP-script--src%20'self'-172033.svg" alt="CSP: Strict Self"></a>
   <a href="docs/SELF_HOSTING.md"><img src="https://img.shields.io/badge/PWA-offline--first-6d28d9.svg" alt="PWA: Offline First"></a>
 </p>
 
 <p>
+  <a href="https://oral-studio.netlify.app/"><b>Try Live App</b></a> ·
   <a href="#overview">Overview</a> ·
   <a href="#live-roulette-demo">Live Demo</a> ·
   <a href="#visual-tour">Visual Tour</a> ·
@@ -55,8 +62,8 @@ Most university oral examinations are still run with a paper roster, a spreadshe
 
 | Surface | Entry File | Role & Capabilities |
 | :--- | :--- | :--- |
-| **One-Screen Roulette** | [`index.html`](index.html) | **Instant classroom draw.** Spin a 3-reel slot machine (`Lecture · Difficulty · Question ID`) over a non-repeating shuffled bag. Includes live search (`/`), cinema mode (`F`), countdown timer (`T`), speech read-aloud, and JSON/CSV/XLSX import. |
-| **Instructor Studio** | [`studio.html`](studio.html) | **Full academic control center.** Manage multi-course question banks, student rosters, exam sessions, A/B draws, **1-click `/5` & `/10` rapid grading**, collapsible `2/2/1` rubric breakdown, analytics, templates, and verifiable JSON backups. |
+| **Instructor Studio (Home)** | [`index.html`](index.html) | **Full academic control center.** Manage multi-course question banks, student rosters, exam sessions, A/B draws, **1-click `/5` & `/10` rapid grading**, collapsible `2/2/1` rubric breakdown, analytics, templates, verifiable JSON backups, and built-in **Dùng thử** / **Quay dùng thử** controls. |
+| **One-Screen Roulette** | [`roulette.html`](roulette.html) | **Instant classroom draw.** Spin a 3-reel slot machine (`Lecture · Difficulty · Question ID`) over a non-repeating shuffled bag. Includes live search (`/`), cinema mode (`F`), countdown timer (`T`), speech read-aloud, JSON/CSV/XLSX import, and **Dùng thử** toggle. |
 | **Student Stage Projector** | [`projector.html`](projector.html) | **Full-bleed dark-stage display (`#101827`).** Renders the active question, SQL/table evidence, and live countdown timer for the candidate—plus a standalone **`↻ Rút câu mới`** draw trigger while never exposing answers or rubrics. |
 
 ---
@@ -68,7 +75,7 @@ Most university oral examinations are still run with a paper roster, a spreadshe
 <img src="docs/screenshots/draw.gif" alt="Oral Exam Studio — Live 3-Reel Question Draw & Instant Question Card Reveal" width="840">
 
 <br>
-<sub><b>Authoritative Pre-Animation Draw:</b> Press <code>Space</code> or click <b>Quay câu hỏi</b> — the question locks in IndexedDB immediately while the 3-reel stage (`BÀI · MỨC ĐỘ · MÃ`) lands smoothly onto the question card.</sub>
+<sub><b>Authoritative Pre-Animation Draw:</b> Press <code>Space</code> or click <b>Quay câu hỏi</b> — the question locks in IndexedDB immediately while the 3-reel stage (`BÀI · MỨC ĐỘ · MÃ`) lands smoothly onto the question card. <a href="https://oral-studio.netlify.app/"><b>Launch Live Studio →</b></a></sub>
 
 </div>
 
@@ -80,7 +87,7 @@ Most university oral examinations are still run with a paper roster, a spreadshe
   <tr>
     <td width="50%" valign="top">
       <img src="docs/screenshots/01-roulette.png" alt="One-Screen Roulette Draw"><br>
-      <sub><b>1. One-Screen Roulette (<code>index.html</code>)</b> — Clean Academic Precision layout with 3-reel draw header, keyboard shortcuts (<code>Space</code>, <code>/</code>), non-repeating cycle counter, and instant bank search.</sub>
+      <sub><b>1. One-Screen Roulette (<code>roulette.html</code>)</b> — Clean Academic Precision layout with 3-reel draw header, keyboard shortcuts (<code>Space</code>, <code>/</code>), non-repeating cycle counter, and instant bank search.</sub>
     </td>
     <td width="50%" valign="top">
       <img src="docs/screenshots/02-question.png" alt="Landed Question Card"><br>
@@ -90,11 +97,11 @@ Most university oral examinations are still run with a paper roster, a spreadshe
   <tr>
     <td width="50%" valign="top">
       <img src="docs/screenshots/04-studio.png" alt="Studio Overview & Readiness Checklist"><br>
-      <sub><b>3. Overview &amp; Readiness Checklist (<code>studio.html#home</code>)</b> — 5-pill pre-flight strip (Course, Bank, Roster, Session, Projector), live class progress, active A/B attempt summary, and waiting queue.</sub>
+      <sub><b>3. Home Studio Overview &amp; Readiness Checklist (<code>index.html#home</code>)</b> — 5-pill pre-flight strip (Course, Bank, Roster, Session, Projector), built-in <b>Quay dùng thử</b> &amp; <b>Dùng thử</b> actions, live class progress, active A/B attempt summary, and waiting queue.</sub>
     </td>
     <td width="50%" valign="top">
       <img src="docs/screenshots/07-exam-grading.png" alt="Live Exam Console & 1-Click Grading"><br>
-      <sub><b>4. Live Exam Console &amp; 1-Click Grading (<code>studio.html#exam</code>)</b> — Explicit 10-step Workflow State Machine, Experience Mode selector (<code>Tập trung · Cân bằng · Sân khấu</code>), and 1-click <code>/5</code> &amp; <code>/10</code> grading controls.</sub>
+      <sub><b>4. Live Exam Console &amp; 1-Click Grading (<code>index.html#exam</code>)</b> — Explicit 10-step Workflow State Machine, Experience Mode selector (<code>Tập trung · Cân bằng · Sân khấu</code>), and 1-click <code>/5</code> &amp; <code>/10</code> grading controls.</sub>
     </td>
   </tr>
   <tr>
@@ -104,7 +111,7 @@ Most university oral examinations are still run with a paper roster, a spreadshe
     </td>
     <td width="50%" valign="top">
       <img src="docs/screenshots/03-question-list.png" alt="Question Bank & Coverage Inspector"><br>
-      <sub><b>6. Question Bank &amp; Topic Coverage (<code>studio.html#bank</code>)</b> — Filter by lecture, group (A/B), difficulty, or keyword; inspect topic distribution; deduplicate stems; and import/export JSON, CSV, or XLSX.</sub>
+      <sub><b>6. Question Bank &amp; Topic Coverage (<code>index.html#bank</code>)</b> — Filter by lecture, group (A/B), difficulty, or keyword; inspect topic distribution; deduplicate stems; and import/export JSON, CSV, or XLSX.</sub>
     </td>
   </tr>
 </table>
@@ -140,12 +147,25 @@ Switch the exam room's visual cadence on the fly from the Live Exam Console:
 - **Sân khấu (`Showtime`)**: Full game-show draw ceremony with procedural WebAudio sound synthesis (`tick`, `land`, `win`) and celebration burst.
 
 ### 4. Explicit 10-Step Workflow State Machine & Pre-Flight Readiness Strip
-- **Pre-Flight Readiness Strip (`studio.html#home`)**: 5 interactive status pills verify **Course**, **Approved Question Bank**, **Class Roster**, **Exam Session**, and **Student Projector (Screen 2)** at a glance.
-- **Live State Machine Bar (`studio.html#exam`)**: Tracks every transition (`IDLE` → `STUDENT_SELECTED` → `DRAW_ANIMATING` → `QUESTION_1_REVEALED` → `QUESTION_2_LOCKED` → `QUESTION_2_REVEALED` → `QUESTION_2_GRADING` → `FINALIZATION_READY` → `COMPLETED` / `RECOVERABLE_ERROR`).
+- **Pre-Flight Readiness Strip (`index.html#home`)**: 5 interactive status pills verify **Course**, **Approved Question Bank**, **Class Roster**, **Exam Session**, and **Student Projector (Screen 2)** at a glance.
+- **Live State Machine Bar (`index.html#exam`)**: Tracks every transition (`IDLE` → `STUDENT_SELECTED` → `DRAW_ANIMATING` → `QUESTION_1_REVEALED` → `QUESTION_2_LOCKED` → `QUESTION_2_REVEALED` → `QUESTION_2_GRADING` → `FINALIZATION_READY` → `COMPLETED` / `RECOVERABLE_ERROR`).
 
 ---
 
-## Quick Start
+## Try Online (Hosted Demo)
+
+No installation required—open the hosted static app directly in any modern browser (all data stays locally in your browser's IndexedDB):
+
+| Surface | Live URL | Purpose |
+| :--- | :--- | :--- |
+| **Home Studio** | <https://oral-studio.netlify.app/> | Full Instructor Studio (`Tổng quan kỳ thi`, roster, bank, exam console, 1-click grading) |
+| **Studio Trial Sandbox** | <https://oral-studio.netlify.app/?demo=1> | Isolated demo workspace with synthetic students & starter bank |
+| **One-Screen Roulette (Trial)** | <https://oral-studio.netlify.app/roulette.html?demo=1> | Instant 3-reel classroom question spinner (`Space` to spin, `/` to search) |
+| **Student Stage Projector** | <https://oral-studio.netlify.app/projector.html#screen-demo> | Answer-free full-bleed dark-stage student projection screen |
+
+---
+
+## Quick Start (Self-Hosted)
 
 Requires **Node.js 18+** (or Python 3.9+ via `start_server.py` for static mode). Zero external packages to install.
 
@@ -155,13 +175,13 @@ cd oral-exam-studio
 npm start
 ```
 
-Open **<http://localhost:3000/>** (override port via `PORT=8080 npm start`):
-- **One-Screen Roulette (Demo)**: `http://localhost:3000/?demo=1`
-- **Instructor Studio (Demo)**: `http://localhost:3000/studio.html?demo=1`
+Open **<http://localhost:3000/>** for **Home Studio** (override port via `PORT=8080 npm start`):
+- **Instructor Studio (Home)**: `http://localhost:3000/` (or `http://localhost:3000/?demo=1` for trial mode)
+- **One-Screen Roulette (Quick Spin / Trial)**: `http://localhost:3000/roulette.html?demo=1`
 - **Student Projector**: `http://localhost:3000/projector.html#screen-demo`
 
 ```bash
-npm test          # Run all 141 unit, security, and integration tests (node:test)
+npm test          # Run all 143 unit, security, and integration tests (node:test)
 npm run build     # Emit production static site into dist/ and stamp sw.js cache
 npm run verify    # Full gate: npm test + npm run build + public data safety audit
 ```
@@ -177,11 +197,11 @@ npm run verify    # Full gate: npm test + npm run build + public data safety aud
 
 | Context | Key | Action |
 | :--- | :--- | :--- |
-| **Roulette (`index.html`)** | `Space` | Spin and draw the next non-repeating question |
-| **Roulette (`index.html`)** | `/` | Focus the live question bank search bar |
-| **Roulette (`index.html`)** | `F` | Toggle distraction-free **Cinema Mode** |
-| **Roulette (`index.html`)** | `T` | Start or toggle the 2-minute countdown timer |
-| **Studio (`studio.html`)** | `Ctrl + K` / `⌘ + K` | Open the quick command palette (jump across views & tools) |
+| **Roulette (`roulette.html`)** | `Space` | Spin and draw the next non-repeating question |
+| **Roulette (`roulette.html`)** | `/` | Focus the live question bank search bar |
+| **Roulette (`roulette.html`)** | `F` | Toggle distraction-free **Cinema Mode** |
+| **Roulette (`roulette.html`)** | `T` | Start or toggle the 2-minute countdown timer |
+| **Studio (`index.html`)** | `Ctrl + K` / `⌘ + K` | Open the quick command palette (jump across views & tools) |
 | **Draw Theatre (`Balanced`/`Showtime`)** | `Esc` | Skip reel animation immediately without changing the committed draw |
 
 ---
@@ -212,7 +232,7 @@ npm run verify    # Full gate: npm test + npm run build + public data safety aud
 
 The public repository ships with an **80-question synthetic starter bank** (`data/demo-bank.json`). Load your own course bank in seconds:
 
-1. Click **Nạp câu hỏi** on `index.html` or open **Ngân hàng câu hỏi → Nhập ngân hàng** in `studio.html`.
+1. Click **Nạp câu hỏi** on `roulette.html` or open **Ngân hàng câu hỏi → Nhập ngân hàng** in Home Studio (`index.html`).
 2. Select a `.json`, `.csv`, or `.xlsx` file (ready-to-use templates are in [`templates/`](templates/) or the **Biểu mẫu** tab).
 3. Inspect the live validation preview (accepted questions, duplicate ID handling, and advisory notes).
 4. Confirm import. Loaded questions are immediately marked `APPROVED` and ready to draw.
@@ -224,9 +244,9 @@ See [`docs/ADDING_QUESTIONS.md`](docs/ADDING_QUESTIONS.md) for the complete sche
 ## Architecture
 
 ```text
-index.html      ──▶ app/roulette.js   ──▶ app/roulette-core.js  (non-repeating bag draw policy)
-studio.html     ──▶ app/app.js        ──▶ app/core.js           (pure domain logic, 1-score split, CSV/XLSX)
+index.html      ──▶ app/app.js        ──▶ app/core.js           (pure domain logic, 1-score split, CSV/XLSX)
                                       └─▶ app/db.js             (IndexedDB atomic transactions + revision lock)
+roulette.html   ──▶ app/roulette.js   ──▶ app/roulette-core.js  (non-repeating bag draw policy)
 projector.html  ──▶ app/projector.js  ──▶ BroadcastChannel + /api/projector-sync (answer-free DTO only)
 ```
 

@@ -40,11 +40,14 @@ export function addCourse({id,title,topics}){
 }
 export function courseUrl(id,{demo}={}){
  if(typeof location==='undefined')return './index.html';
- const url=new URL('index.html',location.href);
+ const path=location.pathname||'';
+ const page=/\/studio\.html$/i.test(path)?'studio.html':/\/roulette\.html$/i.test(path)?'roulette.html':'index.html';
+ const url=new URL(page,location.href);
  url.search='';
  if(demo??(new URLSearchParams(location.search).get('demo')==='1'))url.searchParams.set('demo','1');
  if(id!==DEFAULT_COURSE.id)url.searchParams.set('course',id);
- url.hash=location.hash||'#home';return url.href;
+ url.hash=page==='roulette.html'?(location.hash||''):(location.hash||'#home');
+ return url.href;
 }
 export function switchCourse(id){
  if(!listCourses().some(c=>c.id===id))throw Error('Unknown course');
