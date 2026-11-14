@@ -2150,7 +2150,6 @@ body.proj-body{background:#0b1120!important;color:#f8fafc!important;font-family:
 .v12-rubric-details summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--x-muted);user-select:none}
 .v12-rubric-details[open] summary{margin-bottom:10px;color:var(--x-ink)}
 
-/* --- Master Prompt Phase 2.3 Canonical Design Tokens & Readiness/State Machine UI --- */
 :root{
  --x-canvas:#F6F8FB;
  --x-paper:#FFFFFF;
@@ -2166,7 +2165,9 @@ body.proj-body{background:#0b1120!important;color:#f8fafc!important;font-family:
  --stage-blue:#5D91F4;
  --stage-fg:#FFFFFF;
 }
-body.proj-body{background:var(--stage-bg)!important;color:var(--stage-fg)!important}
+html:has(body.proj-body),body.proj-body{background:var(--stage-bg,#101827)!important;color:var(--stage-fg,#FFFFFF)!important}
+.proj-body .c9-overlay.proj-roll,.proj-body .c9-overlay.proj-roll.is-question-screen{background:var(--stage-bg,#101827)!important;width:100%!important;max-width:none!important}
+.proj-body .c9-overlay.proj-roll .c9-stage{max-width:1180px!important;margin:0 auto!important;width:100%!important}
 .v12-readiness-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 18px}
 .v12-ready-pill{display:flex!important;align-items:center!important;gap:10px!important;text-align:left!important;padding:10px 12px!important;border-radius:10px!important;border:1px solid var(--x-rule)!important;background:var(--x-paper)!important;box-shadow:0 1px 2px rgba(23,32,51,.04)!important;min-height:54px!important}
 .v12-ready-pill:hover{border-color:var(--x-accent)!important;background:var(--x-accent-soft)!important}

@@ -1228,4 +1228,22 @@ body.proj-body{background:#0b1120!important;color:#f8fafc!important;font-family:
 .proj-vn-focus .proj-section-label{color:var(--x-accent)!important;font-weight:700!important}
 .proj-vn-focus h2{color:#0f172a!important;font-family:var(--x-sans)!important}
 .c9-result[hidden]{display:none!important}
-body.proj-body{background:var(--stage-bg)!important;color:var(--stage-fg)!important}
+
+:root{
+ --x-canvas:#F6F8FB;
+ --x-paper:#FFFFFF;
+ --x-ink:#172033;
+ --x-ink-2:#28364D;
+ --x-accent:#2456C4;
+ --x-accent-soft:#EDF3FF;
+ --x-rule:#DCE3EC;
+ --x-muted:#536179;
+ --stage-bg:#101827;
+ --stage-surface:#18253A;
+ --stage-gold:#C7A15A;
+ --stage-blue:#5D91F4;
+ --stage-fg:#FFFFFF;
+}
+html:has(body.proj-body),body.proj-body{background:var(--stage-bg,#101827)!important;color:var(--stage-fg,#FFFFFF)!important}
+.proj-body .c9-overlay.proj-roll,.proj-body .c9-overlay.proj-roll.is-question-screen{background:var(--stage-bg,#101827)!important;width:100%!important;max-width:none!important}
+.proj-body .c9-overlay.proj-roll .c9-stage{max-width:1180px!important;margin:0 auto!important;width:100%!important}
