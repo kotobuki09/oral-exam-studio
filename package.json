@@ -11,8 +11,10 @@
     "url": "https://github.com/kotobuki09/oral-exam-studio.git"
   },
   "scripts": {
+    "dev": "node server.mjs",
     "start": "node server.mjs",
     "test": "node --test tests/*.test.mjs",
+    "lint": "node tools/check-public.mjs",
     "build": "node tools/build.mjs",
     "verify": "npm test && npm run build && node tools/check-public.mjs"
   },

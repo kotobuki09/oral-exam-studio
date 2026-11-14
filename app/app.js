@@ -102,11 +102,11 @@ function render(){
    <div class="v6-rail-separator"></div>
    <div class="v6-nav-caption">CÔNG CỤ</div>
    <div class="v4-nav-extras"><button data-act="goto-roulette" title="Mở màn quay câu hỏi">${ico('exam')}<span>Quay câu hỏi</span></button><button data-act="nav" data-view="templates">${ico('download')}<span>Biểu mẫu</span></button><button data-act="nav" data-view="backup">${ico('backup')}<span>Nhập & xuất dữ liệu</span></button><button data-act="help">${ico('help')}<span>Hướng dẫn sử dụng</span></button></div>
-   <div class="side-bottom v6-course-foot"><span class="v6-course-label">${ico('shield')} Dữ liệu trong trình duyệt</span><strong>${h(COURSE_ID)}</strong><p>Điểm và nhận xét chỉ lưu trong trình duyệt này. Xuất bản sao sau mỗi buổi thi.</p><div class="v6-side-status"><span class="v6-indicator"></span>${mode==='demo'?'Bản dùng thử':'Sẵn sàng'}<span>v12</span></div></div>
+   <div class="side-bottom v6-course-foot"><span class="v6-course-label">${ico('shield')} Dữ liệu trong trình duyệt</span><strong>${h(COURSE_ID)}</strong><p>Điểm và nhận xét chỉ lưu trong trình duyệt này. Xuất bản sao sau mỗi buổi thi.</p><div class="v6-side-status"><span>${mode==='demo'?'Chế độ dùng thử':'Lưu trữ cục bộ'}</span></div></div>
  </aside>
  <header class="topbar">
    <div class="v6-top-context"><button class="ghost mobile-menu" data-act="toggle-menu" aria-label="Mở điều hướng" aria-controls="navigation" aria-expanded="${document.body.classList.contains('menu-open')}">${ico('menu')}</button><span>${h(COURSE_ID)}</span><span class="v6-sep">/</span><strong>${h(navTitle)}</strong></div>
-   <div class="v6-top-actions"><span class="v6-top-session"><i></i>${h(e?.name||'Chưa chọn đợt thi')}</span><button class="v6-search-action" title="Tìm nhanh Ctrl+K" data-act="commands">${ico('search')}<span>Tìm nhanh</span><kbd>Ctrl K</kbd></button>${btn(mode==='demo'?'Thoát demo':'Dùng thử','mode','','v6-mode-switch')}<span class="v6-user" title="Giảng viên">GV</span></div>
+   <div class="v6-top-actions"><span class="v6-top-session">${h(e?.name||'Chưa chọn đợt thi')}</span><button class="v6-search-action" title="Tìm nhanh Ctrl+K" data-act="commands">${ico('search')}<span>Tìm nhanh</span><kbd>Ctrl K</kbd></button>${btn(mode==='demo'?'Thoát demo':'Dùng thử','mode','','v6-mode-switch')}<span class="v6-user" title="Giảng viên">GV</span></div>
  </header>
  <main class="main" id="content" tabindex="-1">${({home:homeView,bank:bankView,students:studentsView,exam:examView,grades:gradesView,analytics:analyticsView,backup:backupView,templates:templatesView}[view])()}</main>`;
  app.querySelectorAll('[data-meter]').forEach(el=>el.classList.add(`mtr-${Math.max(0,Math.min(100,Math.round(Number(el.dataset.meter)||0)))}`));
@@ -626,8 +626,8 @@ async function action(act,el){
  if(act==='export-legacy-audit'){
   const r=await fetch('./data/legacy-audit.csv',{cache:'no-cache'});C.assert(r.ok,'Báo cáo kiểm toán 500 câu cũ chưa được phát hành.');download('HSB3102E_Legacy_500_Context_Audit.csv',await r.text(),'text/csv;charset=utf-8');return;
  }
- if(act==='export-bank'){download('${COURSE_ID}_QuestionBank.json',JSON.stringify({schema_version:1,questions:S.questions},null,2),'application/json');return;}
- if(act==='export-bank-csv'){download('${COURSE_ID}_QuestionBank.csv',C.toCSV([C.QUESTION_HEADERS,...S.questions.map(C.questionToRow)]));return;}
+ if(act==='export-bank'){download(`${COURSE_ID}_QuestionBank.json`,JSON.stringify({schema_version:1,questions:S.questions},null,2),'application/json');return;}
+ if(act==='export-bank-csv'){download(`${COURSE_ID}_QuestionBank.csv`,C.toCSV([C.QUESTION_HEADERS,...S.questions.map(C.questionToRow)]));return;}
  if(act==='question-template'){modal('Mẫu nhập câu hỏi',`<p>Mẫu gồm đúng các cột hệ thống đọc khi nhập ngân hàng, kèm hai câu ví dụ (một câu A, một câu B) để đối chiếu.</p><ul class="plainlist"><li><b>id</b> và <b>family_id</b>: để trống thì hệ thống tự sinh; mỗi câu có family riêng.</li><li><b>lecture_ids</b>: số bài, nhiều bài cách nhau bằng dấu chấm phẩy — ví dụ <code>4;5</code>.</li><li><b>question_group</b>: nhãn nguồn <code>A</code> hoặc <code>B</code>, không tự quy định mức độ câu hỏi.</li><li><b>rubric_json</b>: đúng 3 tiêu chí, điểm tối đa 2 / 2 / 1 và mỗi tiêu chí phải có mô tả.</li><li><b>expected_key_points_json</b>: ít nhất 2 ý chính, dùng để giảng viên đối chiếu khi chấm.</li></ul>${note('Câu nhập vào dùng được ngay để rút đề, không cần duyệt lại. Có thể tải trực tiếp bộ đề JSON/CSV chuẩn để chỉnh sửa hoặc nhập lại.','ok')}`,[btn('Tải mẫu Excel (.xlsx)','question-template-xlsx','','primary'),btn('Tải mẫu CSV','question-template-csv')]);return;}
  if(act==='question-template-csv'){download(`${COURSE_ID}_QuestionTemplate.csv`,C.toCSV(C.questionTemplateRows()));toast('Đã tải mẫu CSV. Điền thêm dòng rồi chọn “Nhập ngân hàng”.');return;}
  if(act==='question-template-xlsx'){download(`${COURSE_ID}_QuestionTemplate.xlsx`,xlsxBytes(C.questionTemplateRows()),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');toast('Đã tải mẫu Excel. Điền thêm dòng rồi chọn “Nhập ngân hàng”.');return;}
@@ -713,9 +713,9 @@ async function action(act,el){
  }
  if(act==='confirm-amend'){const p=dialog.amend,scores=[0,1,2].map(i=>{C.assert($(`#amend-${i}`).value!=='','All score criteria required');return Number($(`#amend-${i}`).value);}),feedback=$('#amend-feedback').value,reason=$('#amend-reason').value.trim();if(await write(s=>C.saveGrade(s,p.attempt,p.assignment,scores,feedback,p.revision,reason)))dialog.close();return;}
  if(act==='open-attempt'){const a=S.attempts.find(a=>a.id===el.dataset.id);C.assert(a,'Attempt not found');examId=a.exam_id;studentId=a.student_id;attemptId=a.id;remember();navigate('exam');publish();return;}
- if(act==='export-grades'){download('${COURSE_ID}_Grades.csv',C.toCSV(C.gradeRows(S,gradeExam)));return;}
- if(act==='export-xlsx'){download('${COURSE_ID}_Grades.xlsx',xlsxBytes(C.gradeRows(S,gradeExam)),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');return;}
- if(act==='export-details'){download('${COURSE_ID}_AttemptDetails_PRIVATE.json',JSON.stringify(S.attempts.filter(a=>!gradeExam||a.exam_id===gradeExam),null,2),'application/json');return;}
+ if(act==='export-grades'){download(`${COURSE_ID}_Grades.csv`,C.toCSV(C.gradeRows(S,gradeExam)));return;}
+ if(act==='export-xlsx'){download(`${COURSE_ID}_Grades.xlsx`,xlsxBytes(C.gradeRows(S,gradeExam)),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');return;}
+ if(act==='export-details'){download(`${COURSE_ID}_AttemptDetails_PRIVATE.json`,JSON.stringify(S.attempts.filter(a=>!gradeExam||a.exam_id===gradeExam),null,2),'application/json');return;}
  if(act==='export-backup'){await flushFeedback();await exportBackup();return;}
  if(act==='restore'){restore();return;}
  if(act==='pre-restore-backup'){await exportBackup();dialog.backedUp=true;return;}
@@ -725,7 +725,7 @@ async function action(act,el){
  }
  if(act==='save-settings'){const name=$('#examiner').value.trim(),lang=$('#settings-language').value;C.assert(name,'Examiner name required');await write(s=>{s.settings.examiner=name;s.settings.language=lang;C.event(s,'SETTINGS_UPDATED',{language:lang});});return;}
  if(act==='persist'){const granted=await navigator.storage?.persist?.();toast(granted?'Tr\u00ecnh duy\u1ec7t \u0111\u00e3 c\u1ea5p l\u01b0u tr\u1eef b\u1ec1n v\u1eefng. V\u1eabn c\u1ea7n backup.':'Tr\u00ecnh duy\u1ec7t ch\u01b0a c\u1ea5p l\u01b0u tr\u1eef b\u1ec1n v\u1eefng. H\u00e3y xu\u1ea5t backup th\u01b0\u1eddng xuy\u00ean.');return;}
- if(act==='export-audit'){download('${COURSE_ID}_Audit_PRIVATE.json',JSON.stringify(S.audit,null,2),'application/json');return;}
+ if(act==='export-audit'){download(`${COURSE_ID}_Audit_PRIVATE.json`,JSON.stringify(S.audit,null,2),'application/json');return;}
 }
 function openCommands(){const options=[['home','Tổng quan'],['exam','Phòng thi'],['bank','Ngân hàng câu hỏi'],['students','Sinh viên'],['grades','Bảng điểm'],['analytics','Phân tích'],['backup','Cài đặt & sao lưu']];
  modal('Điều hướng nhanh',`<div class="commandlist">${options.map(([v,l],i)=>`<button data-act="nav" data-view="${v}"><span class="command-icon">${ico(v)}</span><span>${h(l)}</span><span class="command-sub">Alt + ${i+1}</span></button>`).join('')}</div><div class="command-hint">Nhấn ESC để đóng. Phím tắt chỉ điều hướng, không rút đề hay thay đổi điểm.</div>`);

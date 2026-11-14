@@ -265,10 +265,10 @@ function render(){
    <div class="rq-brand"><img src="icon.svg" width="30" height="30" alt=""><div><strong>Oral Exam</strong><span>${h(COURSE_ID)} · quay câu hỏi vấn đáp</span></div></div>
    <div class="rq-top-actions">
     ${mode==='demo'?'<span class="rq-chip rq-chip-demo">DỮ LIỆU DÙNG THỬ</span>':''}
-    <button type="button" class="rq-btn rq-btn-ghost" data-act="sound" aria-pressed="${soundEnabled()}">♪ ${soundEnabled()?'Âm thanh bật':'Âm thanh tắt'}</button>
+    <button type="button" class="rq-btn rq-btn-ghost" data-act="sound" aria-pressed="${soundEnabled()}">${soundEnabled()?'Âm thanh: Bật':'Âm thanh: Tắt'}</button>
     <button type="button" class="rq-btn rq-btn-ghost" data-act="import-bank">Nạp câu hỏi</button>
     <button type="button" class="rq-btn rq-btn-ghost" data-act="download-bank">Tải ngân hàng</button>
-    <button type="button" class="rq-btn rq-btn-ghost" data-act="goto-studio" title="Ngân hàng, lớp, đợt thi, chấm điểm, projector">Mở Studio</button>
+    <button type="button" class="rq-btn rq-btn-primary" data-act="goto-studio" title="Ngân hàng, lớp, đợt thi, chấm điểm, projector">Mở Studio →</button>
    </div>
   </header>
   <main id="content" class="rq-main" tabindex="-1">
@@ -305,7 +305,7 @@ function render(){
     <div class="rq-list" role="list">
      ${shown.map(x=>`<div class="rq-row${x.id===currentId?' is-current':''}" role="listitem" data-act="view" data-id="${h(x.id)}" ${x.id===currentId?'aria-current="true"':''} title="Xem câu này">
        <span class="rq-row-id">${h(x.id)}</span>
-       <span class="rq-row-meta">${x.integrated?'Tích hợp':`Bài ${pad((x.lecture_ids||[1])[0])}`} · ${h(x.question_form||x.difficulty_label||'')}</span>
+       <span class="rq-row-meta">${x.integrated?'Tích hợp':`Bài ${pad((x.lecture_ids||[1])[0])}`} · ${h(x.question_form||x.difficulty_label||('Nhóm '+(x.question_group||'A')))}</span>
        <span class="rq-row-text">${h(excerpt(x))}</span>
        <button type="button" class="rq-row-view" data-act="view" data-id="${h(x.id)}" ${x.id===currentId?'disabled':''}>${x.id===currentId?'Đang xem':'Xem'}</button>
       </div>`).join('')||`<p class="rq-list-empty">Không có câu nào khớp “${h(search)}”.</p>`}

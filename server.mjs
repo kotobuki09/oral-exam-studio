@@ -10,15 +10,16 @@ const APP_VERSION=JSON.parse(await readFile(path.join(root,'package.json'),'utf-
  * Absent means the pages keep an empty token and speech uses the browser voice. */
 const APP_TTS_TOKEN=(process.env.APP_TTS_TOKEN||'').trim();
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.csv':'text/csv; charset=utf-8','.png':'image/png'};
+const PORT=Number(process.env.PORT)||3000;
 const server=createServer(async(req,res)=>{let requestPath=req.url||'/';try{
-  const url=new URL(req.url,'http://localhost:8765');
+  const url=new URL(req.url,`http://localhost:${PORT}`);
   requestPath=url.pathname;
  if(req.method==='POST'&&url.pathname==='/.netlify/functions/tts'){
   const chunks=[];for await(const chunk of req)chunks.push(chunk);
   // Forward every incoming header (not just content-type/origin) so the TTS handler
   // can see x-app-token like it would on Netlify. Node lowercases header names.
   const fwd={};for(const [k,v] of Object.entries(req.headers))if(typeof v==='string')fwd[k]=v;
-  const request=new Request('http://localhost:8765'+url.pathname,{method:'POST',headers:fwd,body:Buffer.concat(chunks).toString('utf8')});
+  const request=new Request(`http://localhost:${PORT}`+url.pathname,{method:'POST',headers:fwd,body:Buffer.concat(chunks).toString('utf8')});
   const response=await ttsHandler(request);const headers={};response.headers.forEach((v,k)=>headers[k]=v);
   res.writeHead(response.status,headers);res.end(Buffer.from(await response.arrayBuffer()));return;
  }
@@ -41,5 +42,5 @@ const server=createServer(async(req,res)=>{let requestPath=req.url||'/';try{
    res.writeHead(status,{'Content-Type':'text/plain; charset=utf-8'});res.end(status===404?'Not found':'Internal server error');
   }
 });
-server.on('error',e=>{console.error('Cannot use localhost:8765. Close another instance; do not change the port without a backup.',e.message);process.exitCode=1;});
-server.listen(8765,'127.0.0.1',()=>console.log('Open http://localhost:8765/ - Ctrl+C to stop. Export a JSON backup after exams.'));
+server.on('error',e=>{console.error(`Cannot use port ${PORT}. Close another instance; do not change the port without a backup.`,e.message);process.exitCode=1;});
+server.listen(PORT,'0.0.0.0',()=>console.log(`Open http://localhost:${PORT}/ - Ctrl+C to stop. Export a JSON backup after exams.`));

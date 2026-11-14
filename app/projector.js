@@ -44,7 +44,7 @@ function paintAutoRead(){
  const b=$('autoread');
  if(!b)return;
  b.setAttribute('aria-pressed',String(autoRead));
- b.textContent=autoRead?'🔊 Tự động đọc: BẬT':'🔇 Tự động đọc: TẮT';
+ b.textContent=autoRead?'Tự động đọc: BẬT':'Tự động đọc: TẮT';
  b.classList.toggle('is-off',!autoRead);
  b.title=autoRead?'Tự động đọc câu hỏi khi xuất hiện':'Không tự đọc. Bấm để bật lại.';
 }
@@ -402,7 +402,6 @@ function speakQuestion(p){
  // Automatic reading can be switched off from the toolbar. With it off the question
  // still appears on screen; the instructor can read it out or press the button.
  if(!autoRead)return;
- return; // Auto-read TTS turned off
  const vi=clean(p.prompt_vi),en='';
  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;
  const delay=(unsealBusy&&!reduced)?1850:0;
@@ -421,18 +420,16 @@ function pair(en,vi,cls=''){
 
 function renderWaiting(p){
  if(!token)return `<div class="proj-idle proj-preview-lobby">
-  <span class="proj-preview-kicker"><i aria-hidden="true"></i> ORAL EXAM STUDIO · SÂN KHẤU TƯƠNG TÁC</span>
-  <div class="proj-preview-mark" aria-hidden="true">✦</div>
+  <span class="proj-preview-kicker">ORAL EXAM STUDIO · SÂN KHẤU TƯƠNG TÁC</span>
   <h2>Lớp mình sẵn sàng chưa?</h2>
   <p class="proj-caption">Chọn bánh muốn chốt, cùng xem bài học, chủ đề và câu hỏi xuất hiện.</p>
-  <button type="button" class="proj-preview-cta" data-projector-preview>🎲 Thử vòng quay</button>
+  <button type="button" class="proj-preview-cta" data-projector-preview>Thử vòng quay →</button>
   <p class="proj-preview-note">Đây là câu mẫu. Muốn chiếu đề thi thật, hãy mở màn hình này từ nút <b>Mở màn hình sinh viên</b> trong cửa sổ giảng viên.</p>
  </div>`;
  return `<div class="proj-idle">
-  <div class="proj-idle-mark" aria-hidden="true">◆</div>
   <h2>${p.type==='rolling'?'Đang rút đề…':'Sẵn sàng'}</h2>
   <p class="proj-caption">${p.type==='rolling'?'Câu hỏi sẽ hiện ra ngay.':'Giảng viên sẽ bắt đầu khi bạn sẵn sàng.'}</p>
-  <button type="button" class="proj-sound-unlock" id="sound-unlock">🔊 Chạm / bấm để kích hoạt âm thanh</button>
+  <button type="button" class="proj-sound-unlock" id="sound-unlock">Kích hoạt âm thanh</button>
  </div>`;
 }
 
@@ -953,54 +950,54 @@ function drawRouletteCanvas(ctx,engine,width=600,height=600){
  ctx.clearRect(0,0,width,height);
  const cx=width/2,cy=height/2;
 
- // 1. Outer Mahogany Bowl Rim (r: 232 -> 260)
+ // 1. Outer Obsidian-Navy Rim (r: 232 -> 260)
  ctx.save();
  const rimGrad=ctx.createRadialGradient(cx,cy,228,cx,cy,260);
- rimGrad.addColorStop(0,'#2b1207');
- rimGrad.addColorStop(0.5,'#120502');
- rimGrad.addColorStop(1,'#3d1a0a');
+ rimGrad.addColorStop(0,'#0f172a');
+ rimGrad.addColorStop(0.5,'#090d16');
+ rimGrad.addColorStop(1,'#1e293b');
  ctx.beginPath();
  ctx.arc(cx,cy,260,0,Math.PI*2);
  ctx.fillStyle=rimGrad;
  ctx.fill();
 
- ctx.strokeStyle='#cbb075';
- ctx.lineWidth=2.5;
+ ctx.strokeStyle='#475569';
+ ctx.lineWidth=2;
  ctx.stroke();
 
  ctx.beginPath();
  ctx.arc(cx,cy,256,-Math.PI*0.75,-Math.PI*0.25);
- ctx.strokeStyle='rgba(255,255,255,0.18)';
- ctx.lineWidth=4;
+ ctx.strokeStyle='rgba(255,255,255,0.14)';
+ ctx.lineWidth=3;
  ctx.stroke();
  ctx.restore();
 
  // 2. Stator Ball Track (r: 200 -> 232)
  ctx.save();
  const trackGrad=ctx.createRadialGradient(cx,cy,198,cx,cy,232);
- trackGrad.addColorStop(0,'#80591e');
- trackGrad.addColorStop(0.4,'#f5d58e');
- trackGrad.addColorStop(0.8,'#dfb86c');
- trackGrad.addColorStop(1,'#573b0f');
+ trackGrad.addColorStop(0,'#1e293b');
+ trackGrad.addColorStop(0.45,'#334155');
+ trackGrad.addColorStop(0.85,'#1e293b');
+ trackGrad.addColorStop(1,'#0f172a');
  ctx.beginPath();
  ctx.arc(cx,cy,232,0,Math.PI*2);
  ctx.fillStyle=trackGrad;
  ctx.fill();
- ctx.strokeStyle='rgba(0,0,0,0.45)';
+ ctx.strokeStyle='rgba(15,23,42,0.7)';
  ctx.lineWidth=2;
  ctx.stroke();
  ctx.restore();
 
- // 3. 8 Brass Diamond Deflectors (r: 216)
+ // 3. 8 Precision Diamond Deflectors (r: 216)
  for(let k=0;k<8;k++){
   const a=(22.5+k*45)*(Math.PI/180);
   const dx=cx+216*Math.cos(a),dy=cy+216*Math.sin(a);
   ctx.save();
   ctx.translate(dx,dy);
   ctx.rotate(a+Math.PI/4);
-  ctx.fillStyle='#fceabb';
+  ctx.fillStyle='#e2e8f0';
   ctx.fillRect(-3.5,-3.5,7,7);
-  ctx.strokeStyle='#7a5716';
+  ctx.strokeStyle='#475569';
   ctx.lineWidth=1;
   ctx.strokeRect(-3.5,-3.5,7,7);
   ctx.restore();
@@ -1009,9 +1006,9 @@ function drawRouletteCanvas(ctx,engine,width=600,height=600){
  // 4. Inward Drop Flange Bevel (r: 176 -> 200)
  ctx.save();
  const flangeGrad=ctx.createRadialGradient(cx,cy,174,cx,cy,200);
- flangeGrad.addColorStop(0,'#3a240b');
- flangeGrad.addColorStop(0.6,'#7d5c22');
- flangeGrad.addColorStop(1,'#baa062');
+ flangeGrad.addColorStop(0,'#0f172a');
+ flangeGrad.addColorStop(0.6,'#1e293b');
+ flangeGrad.addColorStop(1,'#475569');
  ctx.beginPath();
  ctx.arc(cx,cy,200,0,Math.PI*2);
  ctx.fillStyle=flangeGrad;
@@ -1034,28 +1031,28 @@ function drawRouletteCanvas(ctx,engine,width=600,height=600){
   const isOdd=k%2===0;
   const sectorGrad=ctx.createRadialGradient(0,0,62,0,0,176);
   if(isOdd){
-   sectorGrad.addColorStop(0,'#0d3a24');
-   sectorGrad.addColorStop(1,'#175839');
+   sectorGrad.addColorStop(0,'#0f172a');
+   sectorGrad.addColorStop(1,'#1e293b');
   }else{
-   sectorGrad.addColorStop(0,'#4a101b');
-   sectorGrad.addColorStop(1,'#701d2d');
+   sectorGrad.addColorStop(0,'#1e3a8a');
+   sectorGrad.addColorStop(1,'#1d4ed8');
   }
   ctx.fillStyle=sectorGrad;
   ctx.fill();
-  ctx.strokeStyle='#cbb075';
+  ctx.strokeStyle='#475569';
   ctx.lineWidth=1.5;
   ctx.stroke();
 
   ctx.save();
   ctx.rotate(a0+sectorAngle/2);
-  ctx.fillStyle='#fef5e7';
-  ctx.font='bold 18px Georgia, serif';
+  ctx.fillStyle='#f8fafc';
+  ctx.font='700 17px Inter, system-ui, sans-serif';
   ctx.textAlign='center';
   ctx.textBaseline='middle';
   ctx.fillText(String(k+1).padStart(2,'0'),152,0);
 
-  ctx.fillStyle='#d9b879';
-  ctx.font='8px system-ui, sans-serif';
+  ctx.fillStyle='#93c5fd';
+  ctx.font='600 8px Inter, system-ui, sans-serif';
   ctx.fillText(topics[k%8],122,0);
   ctx.restore();
  }
@@ -1065,25 +1062,25 @@ function drawRouletteCanvas(ctx,engine,width=600,height=600){
   const px=176*Math.cos(pa),py=176*Math.sin(pa);
   ctx.beginPath();
   ctx.arc(px,py,3.2,0,Math.PI*2);
-  ctx.fillStyle='#fff1c2';
+  ctx.fillStyle='#f8fafc';
   ctx.fill();
-  ctx.strokeStyle='#6e4d15';
+  ctx.strokeStyle='#334155';
   ctx.lineWidth=1;
   ctx.stroke();
  }
  ctx.restore();
 
- // 6. Central Brass Turret & Cap (r: 0 -> 62)
+ // 6. Central Hub & Cap (r: 0 -> 62)
  ctx.save();
  const turretGrad=ctx.createRadialGradient(cx,cy,0,cx,cy,62);
- turretGrad.addColorStop(0,'#fff4c2');
- turretGrad.addColorStop(0.5,'#a88133');
- turretGrad.addColorStop(1,'#4a3410');
+ turretGrad.addColorStop(0,'#334155');
+ turretGrad.addColorStop(0.55,'#1e293b');
+ turretGrad.addColorStop(1,'#0f172a');
  ctx.beginPath();
  ctx.arc(cx,cy,62,0,Math.PI*2);
  ctx.fillStyle=turretGrad;
  ctx.fill();
- ctx.strokeStyle='#d9b879';
+ ctx.strokeStyle='#64748b';
  ctx.lineWidth=2;
  ctx.stroke();
 
@@ -1092,12 +1089,12 @@ function drawRouletteCanvas(ctx,engine,width=600,height=600){
   ctx.save();
   ctx.translate(cx,cy);
   ctx.rotate(sa);
-  ctx.fillStyle='#e8edf5';
+  ctx.fillStyle='#94a3b8';
   ctx.fillRect(-3,-48,6,36);
   ctx.beginPath();
   ctx.arc(0,-48,5,0,Math.PI*2);
   ctx.fill();
-  ctx.strokeStyle='#586575';
+  ctx.strokeStyle='#334155';
   ctx.lineWidth=1;
   ctx.stroke();
   ctx.restore();
@@ -1105,17 +1102,17 @@ function drawRouletteCanvas(ctx,engine,width=600,height=600){
 
  ctx.beginPath();
  ctx.arc(cx,cy,24,0,Math.PI*2);
- ctx.fillStyle='#851d28';
+ ctx.fillStyle='#1d4ed8';
  ctx.fill();
- ctx.strokeStyle='#e8c88e';
+ ctx.strokeStyle='#93c5fd';
  ctx.lineWidth=1.5;
  ctx.stroke();
- ctx.fillStyle='#fcf2db';
- ctx.font='bold 10px Georgia, serif';
+ ctx.fillStyle='#ffffff';
+ ctx.font='700 10px Inter, system-ui, sans-serif';
  ctx.textAlign='center';
  ctx.textBaseline='middle';
  ctx.fillText('HSB',cx,cy-4);
- ctx.font='700 7px system-ui';
+ ctx.font='700 7px Inter, system-ui, sans-serif';
  ctx.fillText('3102E',cx,cy+5);
  ctx.restore();
 
