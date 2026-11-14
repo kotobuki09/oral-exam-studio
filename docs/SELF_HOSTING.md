@@ -10,7 +10,7 @@ Use Node.js 18 or newer. From the repository root, run:
 npm start
 ```
 
-Open `http://localhost:8765`. Demo mode is available at `http://localhost:8765/?demo=1` and seeds synthetic data only.
+Open `http://localhost:3000` (set `PORT` to override). Demo mode is available at `http://localhost:3000/?demo=1` and seeds synthetic data only. `server.mjs` also serves the `/api/projector-sync` relay for cross-context projector tabs.
 
 ## Static hosting
 

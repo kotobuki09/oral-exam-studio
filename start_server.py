@@ -4,7 +4,7 @@ from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from pathlib import Path
 import json,os,sys,threading,webbrowser
 ROOT=Path(__file__).resolve().parent
-PORT=8765
+PORT=int(os.environ.get('PORT', '3000'))
 # package.json is the single source of the version; nothing here hardcodes a release number.
 try: APP_VERSION=str(json.loads((ROOT/'package.json').read_text(encoding='utf-8'))['version'])
 except Exception: APP_VERSION='unknown'

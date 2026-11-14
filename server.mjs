@@ -95,7 +95,9 @@ const server=createServer(async(req,res)=>{let requestPath=req.url||'/';try{
   // Forward every incoming header (not just content-type/origin) so the TTS handler
   // can see x-app-token like it would on Netlify. Node lowercases header names.
   const fwd={};for(const [k,v] of Object.entries(req.headers))if(typeof v==='string')fwd[k]=v;
-  const request=new Request(`http://localhost:${PORT}`+url.pathname,{method:'POST',headers:fwd,body:Buffer.concat(chunks).toString('utf8')});
+  const proto=(fwd['x-forwarded-proto']||'http').split(',')[0].trim();
+  const host=fwd['x-forwarded-host']||fwd.host||`localhost:${PORT}`;
+  const request=new Request(`${proto}://${host}${url.pathname}`,{method:'POST',headers:fwd,body:Buffer.concat(chunks).toString('utf8')});
   const response=await ttsHandler(request);const headers={};response.headers.forEach((v,k)=>headers[k]=v);
   res.writeHead(response.status,headers);res.end(Buffer.from(await response.arrayBuffer()));return;
  }

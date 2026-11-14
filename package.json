@@ -1,6 +1,6 @@
 {
   "name": "oral-exam-studio",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "description": "Local-first oral examination studio: random question draw, answer-free projector and a browser gradebook. No runtime dependencies.",

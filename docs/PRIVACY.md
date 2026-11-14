@@ -8,7 +8,7 @@ The optional TTS proxy is separate from browser storage and requires a token. Wi
 
 ## Demo and real data
 
-Demo mode at `http://localhost:8765/?demo=1` seeds synthetic data only. It is separate from real instructor data. The public repository ships a synthetic demo bank only; it never ships real rosters, grades, or a private exam bank.
+Demo mode at `http://localhost:3000/?demo=1` seeds synthetic data only. It is separate from real instructor data. The public repository ships a synthetic demo bank only; it never ships real rosters, grades, or a private exam bank.
 
 ## Backups and personal information
 

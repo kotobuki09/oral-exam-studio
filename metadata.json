@@ -1,0 +1,5 @@
+{
+  "name": "Oral Exam Studio",
+  "description": "Local-first oral examination studio: random question draw, answer-free projector and a browser gradebook.",
+  "requestFramePermissions": []
+}

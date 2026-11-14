@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1280px;
+    height: 640px;
+    overflow: hidden;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    background: #0b1120;
+    color: #f8fafc;
+    -webkit-font-smoothing: antialiased;
+  }
+  .canvas {
+    position: relative;
+    width: 1280px;
+    height: 640px;
+    padding: 52px 56px;
+    display: grid;
+    grid-template-columns: 520px 1fr;
+    gap: 36px;
+    align-items: center;
+    background:
+      radial-gradient(680px 440px at 82% 28%, rgba(37, 99, 235, 0.24), transparent 70%),
+      radial-gradient(520px 360px at 18% 88%, rgba(199, 161, 90, 0.14), transparent 70%),
+      linear-gradient(135deg, #0b1120 0%, #101827 55%, #0f172a 100%);
+  }
+  .grid-overlay {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+    background-size: 40px 40px;
+    mask-image: radial-gradient(ellipse at 65% 50%, black 35%, transparent 82%);
+    pointer-events: none;
+  }
+  .left {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .brand-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .logo-box {
+    width: 52px;
+    height: 52px;
+    border-radius: 13px;
+    background: #2456c4;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 10px 28px rgba(36, 86, 196, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  }
+  .version-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(199, 161, 90, 0.12);
+    border: 1px solid rgba(199, 161, 90, 0.35);
+    color: #ebd09b;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #c7a15a;
+  }
+  h1 {
+    font-size: 52px;
+    line-height: 1.04;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    color: #ffffff;
+  }
+  .tagline {
+    font-size: 22px;
+    line-height: 1.35;
+    font-weight: 600;
+    color: #93c5fd;
+    letter-spacing: -0.015em;
+  }
+  .desc {
+    font-size: 15.5px;
+    line-height: 1.6;
+    color: #94a3b8;
+    max-width: 470px;
+  }
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .pill {
+    padding: 7px 12px;
+    border-radius: 8px;
+    background: rgba(30, 41, 59, 0.8);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    color: #e2e8f0;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .right {
+    position: relative;
+    z-index: 2;
+    height: 520px;
+  }
+  .frame {
+    position: absolute;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    box-shadow: 0 28px 60px rgba(2, 6, 23, 0.65);
+    background: #ffffff;
+  }
+  .frame-bar {
+    height: 26px;
+    background: #1e293b;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 11px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  }
+  .frame-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(148, 163, 184, 0.4);
+  }
+  .frame-url {
+    margin-left: 8px;
+    font-size: 10.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #94a3b8;
+  }
+  .frame img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .frame-back {
+    width: 530px;
+    top: 10px;
+    right: 0;
+    opacity: 0.96;
+  }
+  .frame-front {
+    width: 500px;
+    bottom: 10px;
+    left: 10px;
+    border-color: rgba(96, 165, 250, 0.4);
+    box-shadow: 0 32px 70px rgba(2, 6, 23, 0.82), 0 0 0 1px rgba(59, 130, 246, 0.2);
+  }
+  .frame-front .frame-bar {
+    background: #0f172a;
+  }
+</style>
+</head>
+<body>
+  <div class="canvas">
+    <div class="grid-overlay"></div>
+    <div class="left">
+      <div class="brand-row">
+        <div class="logo-box">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h3"/>
+            <path d="M16 4h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3"/>
+          </svg>
+        </div>
+        <span class="version-badge"><span class="dot"></span>v2.0.0 · Local-First</span>
+      </div>
+      <h1>Oral Exam Studio</h1>
+      <p class="tagline">Spin a question. Project it on stage. Grade in one click.</p>
+      <p class="desc">A browser-based oral examination studio with atomic A/B question draws, answer-free dark-stage projection, and instant /5 &amp; /10 grading.</p>
+      <div class="pills">
+        <span class="pill">0 Runtime Dependencies</span>
+        <span class="pill">141 Tests Passing</span>
+        <span class="pill">Offline-First PWA</span>
+        <span class="pill">JSON / CSV / XLSX</span>
+        <span class="pill">Strict CSP</span>
+      </div>
+    </div>
+    <div class="right">
+      <div class="frame frame-back">
+        <div class="frame-bar">
+          <span class="frame-dot"></span><span class="frame-dot"></span><span class="frame-dot"></span>
+          <span class="frame-url">studio.html#exam — 1-Click Grading Console</span>
+        </div>
+        <img src="r7-exam-scored.png" alt="Studio Exam Console">
+      </div>
+      <div class="frame frame-front">
+        <div class="frame-bar">
+          <span class="frame-dot"></span><span class="frame-dot"></span><span class="frame-dot"></span>
+          <span class="frame-url">projector.html — Answer-Free Dark Stage</span>
+        </div>
+        <img src="r5-projector-scored.png" alt="Student Projector Stage">
+      </div>
+    </div>
+  </div>
+</body>
+</html>
