@@ -72,7 +72,7 @@ function rules(text,used){
   if(prelude.startsWith('@')){
    if(/^@(font-face|keyframes\b|-webkit-keyframes\b|property\b)\b/i.test(prelude)){
     result+=text.slice(leadingStart,end);
-   }else if(/^@(media|supports|layer|container)\b/i.test(prelude)){
+   }else if(/^@(media|supports|layer|container|starting-style)\b/i.test(prelude)){
     const filtered=rules(body,used);
     if(filtered.trim())result+=text.slice(leadingStart,j+1)+filtered+text.slice(close,end);
    }

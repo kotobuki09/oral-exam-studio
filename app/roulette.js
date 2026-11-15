@@ -19,6 +19,12 @@ const pad=n=>String(n).padStart(2,'0');
 const app=$('#app'),dialog=$('#dialog');
 const COURSE=currentCourse();
 let S=null,currentId='',search='',busy=false,bootError=null,justDrawn=false,timerEnd=0,timerInterval=0;
+const THEME_KEY='oral-studio-theme';
+function getTheme(){try{const v=localStorage.getItem(THEME_KEY);return v==='dark'||v==='light'?v:(window.matchMedia?.('(prefers-color-scheme: dark)').matches?'dark':'light');}catch{return 'light';}}
+function applyTheme(t){const next=t==='dark'?'dark':'light';document.documentElement.dataset.theme=next;try{localStorage.setItem(THEME_KEY,next);}catch{}}
+function toggleTheme(){applyTheme(getTheme()==='dark'?'light':'dark');if(S&&!busy)render();}
+try{const savedTheme=localStorage.getItem(THEME_KEY);if(savedTheme==='dark'||savedTheme==='light')document.documentElement.dataset.theme=savedTheme;}catch{}
+window.addEventListener('storage',e=>{if(e.key===THEME_KEY&&(e.newValue==='dark'||e.newValue==='light')){document.documentElement.dataset.theme=e.newValue;if(S&&!busy)render();}});
 
 /* ---------- shared chrome ---------- */
 function toast(msg,error=false){
@@ -291,6 +297,7 @@ function render(){
    <div class="rq-brand"><img src="icon.svg" width="30" height="30" alt=""><div><strong>Oral Exam</strong><span>${h(COURSE_ID)} · quay câu hỏi vấn đáp</span></div></div>
    <div class="rq-top-actions">
     ${mode==='demo'?'<span class="rq-chip rq-chip-demo">DỮ LIỆU DÙNG THỬ</span>':''}
+    <button type="button" class="rq-btn rq-btn-ghost rq-theme-toggle" data-act="theme" aria-pressed="${getTheme()==='dark'}" aria-label="${getTheme()==='dark'?'Chuyển sang giao diện sáng':'Chuyển sang giao diện tối'}" title="${getTheme()==='dark'?'Chuyển sang giao diện sáng':'Chuyển sang giao diện tối'}">${getTheme()==='dark'?'☀ Giao diện: Tối':'☾ Giao diện: Sáng'}</button>
     <button type="button" class="rq-btn rq-btn-ghost" data-act="sound" aria-pressed="${soundEnabled()}">${soundEnabled()?'Âm thanh: Bật':'Âm thanh: Tắt'}</button>
     <button type="button" class="rq-btn rq-btn-ghost" data-act="import-bank">Nạp câu hỏi</button>
     <button type="button" class="rq-btn rq-btn-ghost" data-act="download-bank">Tải ngân hàng</button>
@@ -380,6 +387,7 @@ const IMPORT_ERROR_VI={
 };
 const importErrorVi=e=>IMPORT_ERROR_VI[String(e?.message||e)]||String(e?.message||e);
 async function action(act,el){
+ if(act==='theme'){toggleTheme();return;}
  if(act==='sound'){rememberSound(!soundEnabled());if(!busy)render();return;}
  if(act==='open-projector'){syncToProjector();window.open('./projector.html','_blank','noopener');return;}
  if(act==='goto-studio'){stopSpeech();location.assign('./index.html'+(mode==='demo'?'?demo=1':''));return;}
@@ -538,6 +546,16 @@ window.addEventListener('hashchange',async()=>{
 
 /* Leaving fullscreen always leaves cinema mode (Esc exits the browser fullscreen). */
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)document.body.classList.remove('rq-cinema');});
+dialog.addEventListener('close',()=>{if(dialog.returnFocus?.isConnected)dialog.returnFocus.focus();else $('#content')?.focus();});
+if(!('closedBy' in HTMLDialogElement.prototype)){
+ let downOnBackdrop=false;
+ dialog.addEventListener('pointerdown',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();downOnBackdrop=e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom;}else downOnBackdrop=false;});
+ dialog.addEventListener('pointerup',e=>{if(!downOnBackdrop||e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();downOnBackdrop=false;});
+}
+if(!window.CSS?.supports?.('container-type: scroll-state')){
+ let lastScrollY=window.scrollY;
+ window.addEventListener('scroll',()=>{const y=window.scrollY;document.body.classList.toggle('is-scrolled-down',y>80&&y>lastScrollY);lastScrollY=y;},{passive:true});
+}
 
 /* ---------- cross-tab ---------- */
 channel.onmessage=async()=>{await refresh();if(!busy)render();};
