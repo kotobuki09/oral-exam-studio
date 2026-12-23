@@ -211,13 +211,43 @@ test('Projector strictly sanitizes DTO and cinema CSS hides instructor answers',
  const css=readFileSync(new URL('../app/styles.css',import.meta.url),'utf8');
  assert(css.includes('body.rq-cinema .rq-answer-panel{display:none!important}'));
 });
-test('Studio questionModal keeps title fields independent of topic and examView shows instructor answers',()=>{
+ test('Studio questionModal keeps title fields independent of topic and examView shows instructor answers',()=>{
  const appJs=readFileSync(new URL('../app/app.js',import.meta.url),'utf8');
  assert(appJs.includes("input('q-title-en',q.title_en||'')"));
  assert(appJs.includes("input('q-title-vi',q.title_vi||'')"));
  assert(!appJs.includes("input('q-title-vi',q.title_vi||q.topic_vi||'')"));
  assert(appJs.includes('C.questionAnswers(q)'));
  assert(appJs.includes('Chỉ giảng viên · Không hiện trên màn chiếu'));
+});
+test('Projector Editorial Broadcast Draw Sequencer, calm first paint, reduced motion, and question-free Roulette rollCue',()=>{
+ const projJs=readFileSync(new URL('../app/projector.js',import.meta.url),'utf8');
+ assert(projJs.includes('const projCelebrate=('));
+ assert(projJs.includes('proj-fx-canvas'));
+ assert(!projJs.includes('#f43f5e'));
+ assert(!projJs.includes('#8b5cf6'));
+ assert(projJs.includes('draw-deck'));
+ assert(projJs.includes('draw-progress'));
+ assert(projJs.includes('data-locks='));
+ assert(projJs.includes('function buildDrawValues('));
+ assert(projJs.includes('function shortTopicLabel('));
+ assert(projJs.includes('is-just-revealed'));
+ assert(projJs.includes('startProjectorPreview(data.dto)'));
+ assert(projJs.includes('let audioUnlocked=false'));
+ assert(projJs.includes('let hasRenderedOnce=false'));
+ assert(projJs.includes('function render(){'));
+ assert(projJs.includes('prefers-reduced-motion: reduce'));
+ const css=readFileSync(new URL('../app/styles.css',import.meta.url),'utf8');
+ assert(css.includes('.proj-fx-canvas'));
+ assert(css.includes('.draw-deck'));
+ assert(css.includes('.draw-progress'));
+ assert(css.includes('is-just-revealed'));
+ assert(css.includes('@media (prefers-reduced-motion:reduce)'));
+ const rouJs=readFileSync(new URL('../app/roulette.js',import.meta.url),'utf8');
+ assert(rouJs.includes('const rollCue={'));
+ const cueBlock=rouJs.slice(rouJs.indexOf('const rollCue={'),rouJs.indexOf('const cardHost=hero.querySelector'));
+ assert(!cueBlock.includes('prompt_vi'));
+ assert(!cueBlock.includes('expected_key_points'));
+ assert(!cueBlock.includes('rubric'));
 });
 
 

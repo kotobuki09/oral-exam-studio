@@ -261,6 +261,18 @@ async function spin(){
   C.assert(q,'Câu vừa quay không còn trong ngân hàng.');
   currentId=picked;
   justDrawn=true;
+  // Broadcast a question-free rolling cue so an open projector tab lights up & spins in sync.
+  const rollCue={
+   type:'rolling',phase:'spinning',slot:1,total_slots:1,
+   lecture_ids:q.lecture_ids||[1],topic_vi:q.topic_vi||q.topic||'',
+   question_id:q.id,values:reelValuesFor(q),
+   student_name:'Quay câu hỏi nhanh',student_id:'',preview:false
+  };
+  projSync?.postMessage(rollCue);
+  fetch('/api/projector-sync',{
+   method:'POST',headers:{'content-type':'application/json'},
+   body:JSON.stringify({token:'shared',dto:rollCue})
+  }).catch(()=>{});
   // In-place reveal: reels roll inside the hero, the result never turns into a modal.
   const cardHost=hero.querySelector('.rq-card');
   const reelsHost=hero.querySelector('.rq-reel-host');

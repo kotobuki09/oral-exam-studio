@@ -116,8 +116,16 @@ const evidenceCell=v=>v===null?'<code class="sql-null">NULL</code>':h(v);
 let audioCtx=null;
 let masterComp=null;
 let masterGain=null;
+let audioUnlocked=false;
+
+function unlockAudio(){
+ audioUnlocked=true;
+ const ac=ctx();
+ if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});
+}
 
 function ctx(){
+ if(!audioUnlocked)return null;
  if(audioCtx)return audioCtx;
  try{
   audioCtx=new (window.AudioContext||window.webkitAudioContext)();
@@ -144,14 +152,14 @@ function ensureAudioGraph(ac){
  }catch{}
 }
 
-window.addEventListener('pointerdown',()=>{const ac=ctx();if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});},{passive:true});
+window.addEventListener('pointerdown',unlockAudio,{passive:true});
 document.addEventListener('click',e=>{
  const b=e.target.closest('#sound-unlock');
- if(b){if(!soundOn)setSoundEnabled(true);const ac=ctx();if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});b.remove();}
+ if(b){audioUnlocked=true;if(!soundOn)setSoundEnabled(true);const ac=ctx();if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});b.remove();}
 });
 
 function tone({freq=440,to=null,dur=.12,type='sine',gain=.12,at=0}){
- if(!soundOn)return;
+ if(!soundOn||!audioUnlocked)return;
  const ac=ctx();if(!ac)return;
  if(ac.state==='suspended')ac.resume().catch(()=>{});
  const t0=ac.currentTime+at;
@@ -619,17 +627,141 @@ function runRoulette(){
 /* Runs entirely in this tab; no question text or answers are needed here.
    Physics: spin-up ramp (slow→fast) → cruise → brake with overshoot on reel 3.
    Receives values[] from the instructor via BroadcastChannel rolling DTO. */
-const C9={CELLS:5,CENTER:2,DUR:[450,650,850],BRAKE:220,SPEED:[11,14,17]};
+const C9={CELLS:5,CENTER:2,DUR:[620,1060,1580],BRAKE:340,SPEED:[14,18,22]};
 const c9EaseOut=x=>1-Math.pow(1-x,3);
 const c9Smooth=x=>x*x*(3-2*x);
 const c9pad=n=>String(n).padStart(2,'0');
 let c9Active=false,c9SkipFlag=false,c9ValuesResolve=null,c9SkipBroadcast=false;
+let lastRevealedQid='';
+let revealResetTimer=0;
+let pendingCelebrate=false;
+let hasRenderedOnce=false;
+
+function shortTopicLabel(raw,fallback='CHỦ ĐỀ'){
+ const s=clean(raw);
+ if(!s)return fallback;
+ if(s.length<=20)return s;
+ const cut=s.slice(0,20);
+ const lastSpace=cut.lastIndexOf(' ');
+ return (lastSpace>8?cut.slice(0,lastSpace):cut).trim()+'…';
+}
+function buildDrawValues(dto={}){
+ const lecId=Array.isArray(dto.lecture_ids)&&dto.lecture_ids.length?dto.lecture_ids[0]:(dto.lecture||1);
+ const topic=dto.topic_vi?shortTopicLabel(dto.topic_vi):(PROJ_SCENES[(Number(lecId)-1)%PROJ_SCENES.length]||'CHỦ ĐỀ');
+ const qid=clean(dto.question_id||dto.id)||'01';
+ return [c9pad(lecId),topic,qid];
+}
+
+/* ---------- CSP-safe Monochrome Editorial Ripple Pulse (theme-aware) ---------- */
+const projCelebrate=(()=>{
+ let canvas=null,cctx=null,rings=[],ticks=[],rafId=0,lastTs=0;
+
+ function ensureCanvas(){
+  if(canvas&&canvas.isConnected)return true;
+  canvas=document.createElement('canvas');
+  canvas.className='proj-fx-canvas';
+  canvas.setAttribute('aria-hidden','true');
+  document.body.appendChild(canvas);
+  cctx=canvas.getContext('2d');
+  resize();
+  window.addEventListener('resize',resize,{passive:true});
+  return Boolean(cctx);
+ }
+ function resize(){
+  if(!canvas||!cctx)return;
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  const w=window.innerWidth||1280;
+  const h=window.innerHeight||720;
+  canvas.width=Math.round(w*dpr);
+  canvas.height=Math.round(h*dpr);
+  cctx.setTransform(dpr,0,0,dpr,0,0);
+ }
+ function palette(){
+  const dark=document.documentElement.dataset.theme==='dark'||
+   (document.documentElement.dataset.theme!=='light'&&window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+  return dark
+   ?{stroke:'rgba(250,250,250,0.22)',tick:'rgba(250,250,250,0.34)'}
+   :{stroke:'rgba(23,23,23,0.14)',tick:'rgba(23,23,23,0.26)'};
+ }
+ function step(ts){
+  const dt=lastTs?Math.min(0.05,(ts-lastTs)/1000):0.016;
+  lastTs=ts;
+  const w=window.innerWidth||1280;
+  const h=window.innerHeight||720;
+  if(!cctx){rafId=0;return;}
+  cctx.clearRect(0,0,w,h);
+
+  for(let i=rings.length-1;i>=0;i--){
+   const rg=rings[i];
+   rg.age+=dt;
+   const t=rg.age/rg.dur;
+   if(t>=1){rings.splice(i,1);continue;}
+   const ease=1-Math.pow(1-t,3);
+   const rad=rg.r0+(rg.r1-rg.r0)*ease;
+   cctx.save();
+   cctx.globalAlpha=(1-t)*rg.alpha;
+   cctx.strokeStyle=rg.color;
+   cctx.lineWidth=rg.width;
+   cctx.beginPath();
+   cctx.arc(rg.x,rg.y,rad,0,Math.PI*2);
+   cctx.stroke();
+   cctx.restore();
+  }
+
+  for(let i=ticks.length-1;i>=0;i--){
+   const tk=ticks[i];
+   tk.age+=dt;
+   const t=tk.age/tk.dur;
+   if(t>=1){ticks.splice(i,1);continue;}
+   const ease=1-Math.pow(1-t,3);
+   const rStart=tk.r0+(tk.r1-tk.r0)*ease;
+   const rEnd=rStart+tk.len*(1-t*0.55);
+   cctx.save();
+   cctx.globalAlpha=(1-t)*0.7;
+   cctx.strokeStyle=tk.color;
+   cctx.lineWidth=1.25;
+   cctx.lineCap='round';
+   cctx.beginPath();
+   cctx.moveTo(tk.x+Math.cos(tk.ang)*rStart,tk.y+Math.sin(tk.ang)*rStart);
+   cctx.lineTo(tk.x+Math.cos(tk.ang)*rEnd,tk.y+Math.sin(tk.ang)*rEnd);
+   cctx.stroke();
+   cctx.restore();
+  }
+
+  if(rings.length||ticks.length){
+   rafId=requestAnimationFrame(step);
+  }else{
+   rafId=0;
+   lastTs=0;
+   if(canvas&&canvas.isConnected){canvas.remove();canvas=null;cctx=null;}
+  }
+ }
+ function burst(mode='full'){
+  if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+  if(!ensureCanvas())return;
+  const w=window.innerWidth||1280;
+  const h=window.innerHeight||720;
+  const pal=palette();
+  const cx=w*0.5,cy=h*0.46;
+  if(mode==='pop'){
+   rings.push({x:cx,y:cy,r0:18,r1:Math.min(w,h)*0.22,age:0,dur:0.46,color:pal.stroke,width:1,alpha:0.8});
+  }else{
+   rings.push({x:cx,y:cy,r0:24,r1:Math.min(w,h)*0.36,age:0,dur:0.68,color:pal.stroke,width:1.25,alpha:0.9});
+   rings.push({x:cx,y:cy,r0:10,r1:Math.min(w,h)*0.24,age:0,dur:0.52,color:pal.stroke,width:1,alpha:0.65});
+   for(let i=0;i<12;i++){
+    const ang=(Math.PI*2*i)/12;
+    ticks.push({x:cx,y:cy,ang,r0:36,r1:Math.min(w,h)*0.22,len:14,age:0,dur:0.56,color:pal.tick});
+   }
+  }
+  if(!rafId){lastTs=0;rafId=requestAnimationFrame(step);}
+ }
+ return{burst};
+})();
 
 /** Call when the instructor presses "skip" (or when the channel delivers {type:'skip'}). */
 function c9Skip(){
  c9SkipFlag=true;
- if(c9ValuesResolve){c9ValuesResolve(['01','DATA','Q01']);c9ValuesResolve=null;}
- // Ack back to instructor so it can unblock the waitForProjectorSettle promise.
+ if(c9ValuesResolve){c9ValuesResolve(buildDrawValues(payload||{}));c9ValuesResolve=null;}
  if(!c9SkipBroadcast){
   c9SkipBroadcast=true;
   channel?.postMessage({type:'skip-ack'});
@@ -640,6 +772,7 @@ function c9Skip(){
 function c9Unlock(values){if(c9ValuesResolve){c9ValuesResolve(values);c9ValuesResolve=null;}}
 
 function c9Tone(freq,at,dur,type,gain,glide){
+ if(!audioUnlocked)return;
  const ac=ctx();if(!ac)return;
  if(ac.state==='suspended')ac.resume().catch(()=>{});
  const osc=ac.createOscillator(),g=ac.createGain();
@@ -649,23 +782,21 @@ function c9Tone(freq,at,dur,type,gain,glide){
  osc.connect(g);g.connect(ac.destination);osc.start(at);osc.stop(at+dur+.03);
 }
 function c9Sound(type){
- if(!soundOn)return;
+ if(!soundOn||!audioUnlocked)return;
  const ac=ctx();if(!ac)return;
  if(ac.state==='suspended')ac.resume().catch(()=>{});
  try{
   const now=ac.currentTime;
   if(type==='tick'){
-   // Rising tick during spin-up phase
-   c9Tone(300+Math.random()*200,now,.04,'triangle',.036);
+   c9Tone(320+Math.random()*220,now,.04,'triangle',.036);
   }else if(type==='spinup'){
-   // Upward sweep as reels accelerate
-   c9Tone(180,now,.18,'sawtooth',.036,420);
+   c9Tone(190,now,.18,'sawtooth',.034,440);
   }else if(type==='land'){
-   c9Tone(220,now,.09,'triangle',.07,145);
-   c9Tone(660,now,.11,'sine',.035,430);
+   c9Tone(240,now,.09,'triangle',.075,150);
+   c9Tone(680,now,.12,'sine',.04,440);
   }else if(type==='win'){
-   [523.25,659.25,783.99,1046.5].forEach((f,i)=>c9Tone(f,now+i*.08,.28,'sine',.07));
-   c9Tone(1567.98,now+.34,.36,'sine',.045);
+   [523.25,659.25,783.99,1046.5].forEach((f,i)=>c9Tone(f,now+i*.075,.3,'sine',.075));
+   c9Tone(1567.98,now+.32,.4,'sine',.05);
   }
  }catch{/* Sound is an optional enhancement */}
 }
@@ -685,6 +816,7 @@ function setSoundEnabled(enabled,preview=false,persist=true){
   try{masterGain.gain.setTargetAtTime(soundOn?1:0,audioCtx.currentTime,.025);}catch{}
  }
  if(!soundOn)return;
+ audioUnlocked=true;
  const ac=ctx();if(!ac)return;
  if(ac.state==='suspended')ac.resume().then(()=>{if(preview)c9Sound('land');}).catch(()=>{});
  else if(preview)c9Sound('land');
@@ -1359,51 +1491,48 @@ function triggerCardUnseal(p){
  },1850);
 }
 
-/** Build the full cinema screen for the projector roulette. */
-function c9BuildScreen(dto, questionBody){
+/** Build the Editorial Broadcast Draw Sequencer / revealed question stage. */
+function c9BuildScreen(dto, questionBody, isJustRevealed=false){
  const slot=dto.slot||1;
  const name=h(dto.studentName||dto.student_name||'');
  const sid=h(dto.studentId||dto.student_id||'');
  const isQuestion=dto.type==='question';
  const lecId=Array.isArray(dto.lecture_ids)&&dto.lecture_ids.length?dto.lecture_ids[0]:(dto.lecture||1);
  const pad=n=>String(n).padStart(2,'0');
- const topic=PROJ_SCENES[(lecId-1)%PROJ_SCENES.length]||('TOPIC'+lecId);
+ const topic=dto.topic_vi?shortTopicLabel(dto.topic_vi):(PROJ_SCENES[(lecId-1)%PROJ_SCENES.length]||('TOPIC'+lecId));
  const qid=dto.question_id||dto.id||'';
  const reelCells=value=>Array.from({length:isQuestion?1:C9.CELLS},()=>`<span class="c9-reel-symbol">${value}</span>`).join('');
+ const checkSvg='<svg class="draw-check-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg>';
+ const cols=[
+  {idx:0,num:'01',label:'Bài học',val:isQuestion?pad(lecId):'—',idleSub:'Phạm vi bài học',stopLabel:'Chốt bài học'},
+  {idx:1,num:'02',label:'Chủ đề',val:isQuestion?h(topic):'—',idleSub:'Chủ đề trọng tâm',stopLabel:'Chốt chủ đề'},
+  {idx:2,num:'03',label:'Mã câu hỏi',val:isQuestion?h(qid):'—',idleSub:'Mã định danh đề',stopLabel:'Chốt mã câu hỏi'}
+ ];
 
-  return `<div class="c9-overlay proj-roll ${isQuestion?'is-question-screen':''}" data-phase="${isQuestion?'revealed':'locking'}" role="status" aria-live="polite">
+ return `<div class="c9-overlay proj-roll ${isQuestion?'is-question-screen':'is-draw-screen'} ${isJustRevealed?'is-just-revealed':''}" data-phase="${isQuestion?'revealed':'locking'}" ${isQuestion?'':'data-locks="0" data-active-col="0"'} role="status" aria-live="polite">
   <div class="c9-ambience" aria-hidden="true"><span></span><span></span><span></span></div>
-  <div class="c9-confetti c9-proj-confetti" aria-hidden="true"></div>
   <div class="c9-stage">
    <div class="c9-stage-top">
     <div class="c9-stage-identity">
      <img class="c9-stage-diamond" src="assets/brand-mark-reverse.svg" width="34" height="34" alt="">
-     <span>ORAL EXAM <small>KỲ THI VẤN ĐÁP / BÀN RÚT ĐỀ</small></span>
+     <span>ORAL EXAM <small>KỲ THI VẤN ĐÁP</small></span>
     </div>
     <div class="c9-stage-controls">
      <button type="button" class="c9-sound" aria-pressed="${soundOn}" aria-label="${soundOn?'Tắt âm thanh rút đề':'Bật âm thanh rút đề'}">${soundOn?'♪ ÂM THANH BẬT':'♪ ÂM THANH TẮT'}</button>
     </div>
    </div>
    <div class="c9-stage-intro">
-    <span class="c9-stage-kicker"><i></i> ${dto.preview?'Bản xem thử · Câu mẫu':slot===2?'Câu 02 · Mở niêm phong':'Rút đề trực tiếp'}</span>
-    <h1>${dto.preview?'Quay <em>thử</em>':slot===2?'<em>Mở</em> câu hai':'Rút <em>đề</em>'}</h1>
+    <span class="c9-stage-kicker">${isQuestion?'':'<i class="draw-live-dot" aria-hidden="true"></i>'}${dto.preview?'Bản xem thử · Câu mẫu':slot===2?'Câu 02 · Mở niêm phong':'Rút đề trực tiếp'}</span>
     <p class="c9-student-label">${name}${sid?` <span>· ${sid}</span>`:''}</p>
    </div>
-   <div class="c9-slot" role="group" aria-label="Ba vòng quay bài học, chủ đề và mã câu hỏi">
-    <div class="c9-finale-ring" aria-hidden="true"></div>
-    ${isQuestion?'':`<div class="c9-slot-cap"><span aria-hidden="true">·</span><span>Chọn ngẫu nhiên từ ngân hàng</span><span aria-hidden="true">·</span></div>`}
+   <div class="c9-slot ${isQuestion?'':'draw-deck'}" role="group" aria-label="Ba vòng chọn bài học, chủ đề và mã câu hỏi">
+    ${isQuestion?'':'<div class="draw-progress" aria-hidden="true"><span></span></div>'}
+    ${isQuestion?'':`<div class="draw-deck-head"><div class="draw-deck-title"><strong>Bộ chọn câu hỏi</strong><span>Chọn ngẫu nhiên không lặp</span></div><div class="draw-deck-meta"><span class="draw-lock-count" data-draw-count>0 / 3</span><button type="button" class="c9-sound" aria-pressed="${soundOn}" aria-label="${soundOn?'Tắt âm thanh rút đề':'Bật âm thanh rút đề'}">${soundOn?'♪ ÂM THANH BẬT':'♪ ÂM THANH TẮT'}</button></div></div>`}
     <div class="c9-slot-reels">
-     <div class="proj-reel c9-reel ${isQuestion?'is-confirmed':''}"><span class="c9-reel-label">Bài học</span><div class="c9-reel-window ${isQuestion?'has-landed':''}" data-reel="0"><div class="c9-reel-strip">${reelCells(isQuestion?pad(lecId):'?')}</div></div><small class="c9-proj-reel-sub">${isQuestion?'Đã xác nhận':'01—08'}</small>${isQuestion?'':`<button type="button" class="c9-stop-reel" data-c9-stop-reel="0" aria-label="Chốt vòng bài học" ${dto.values?'':'disabled'}>Chốt vòng</button>`}</div>
-     <div class="proj-reel c9-reel ${isQuestion?'is-confirmed':''}"><span class="c9-reel-label">Chủ đề</span><div class="c9-reel-window ${isQuestion?'has-landed':''}" data-reel="1"><div class="c9-reel-strip">${reelCells(isQuestion?h(topic):'?')}</div></div><small class="c9-proj-reel-sub">${isQuestion?'Đã xác nhận':'Chủ đề'}</small>${isQuestion?'':`<button type="button" class="c9-stop-reel" data-c9-stop-reel="1" aria-label="Chốt vòng chủ đề" ${dto.values?'':'disabled'}>Chốt vòng</button>`}</div>
-     <div class="proj-reel c9-reel ${isQuestion?'is-confirmed':''}"><span class="c9-reel-label">Mã câu hỏi</span><div class="c9-reel-window ${isQuestion?'has-landed':''}" data-reel="2"><div class="c9-reel-strip">${reelCells(isQuestion?h(qid):'?')}</div></div><small class="c9-proj-reel-sub">${isQuestion?'Đã xác nhận':'Mã đề'}</small>${isQuestion?'':`<button type="button" class="c9-stop-reel" data-c9-stop-reel="2" aria-label="Chốt vòng mã câu hỏi" ${dto.values?'':'disabled'}>Chốt vòng</button>`}</div>
+     ${cols.map(c=>`<div class="proj-reel c9-reel ${isQuestion?'is-confirmed':(c.idx===0?'is-active':'')}" ${isQuestion?'':`data-c9-stop-reel="${c.idx}" role="button" tabindex="0" aria-label="${c.stopLabel}"`}><div class="draw-col-head"><span class="c9-reel-label">${isQuestion?c.label:`${c.num} · ${c.label}`}</span><span class="draw-col-check" aria-hidden="true">${checkSvg}</span></div><div class="c9-reel-window ${isQuestion?'has-landed':''}" data-reel="${c.idx}"><div class="c9-reel-strip">${reelCells(c.val)}</div></div><small class="c9-proj-reel-sub">${isQuestion?'Đã xác nhận':c.idleSub}</small></div>`).join('')}
     </div>
-    <div class="c9-slot-under">
-     <div class="c9-bulbs" aria-hidden="true">${'<i></i>'.repeat(9)}</div>
-     <div class="c9-slot-indicator" data-c9-status data-roll-status aria-live="polite">${isQuestion?`Câu ${pad(slot)} · Đã xác nhận`:'Đang khóa cặp câu hỏi…'}</div>
-     <div class="c9-bulbs" aria-hidden="true">${'<i></i>'.repeat(9)}</div>
-    </div>
+    ${isQuestion?'':`<div class="draw-deck-foot"><span class="c9-slot-indicator" data-c9-status data-roll-status aria-live="polite">Đang chuẩn bị rút câu hỏi…</span><button type="button" class="draw-skip-btn" data-draw-skip>Bỏ qua <kbd>Space</kbd></button></div>`}
    </div>
-   ${isQuestion?'':`<p class="c9-audience-hint" data-c9-audience-hint aria-live="polite">Kết quả đã khóa · Lớp mình chốt vòng nào trước?</p>`}
    <div class="c9-result" data-c9-result ${isQuestion?'':'hidden'}>
     <div class="c9-ticket-stub" aria-hidden="true"><span>Câu</span><b>${pad(slot)}</b><span>${slot===2?'Vận dụng':'Khái niệm'}</span></div>
     <div class="c9-ticket-content" aria-live="polite">
@@ -1422,7 +1551,7 @@ function c9BuildScreen(dto, questionBody){
      ${dto.preview?'<button type="button" class="c9-preview-again" data-projector-preview>Quay thử lại</button>':''}
     </div>
    </div>
-   <div class="c9-stage-footer"><span><i></i> ${dto.preview?'Câu mẫu · Không phải đề thi thật':'Cặp câu chỉ được rút một lần'}</span><span>${dto.preview?'Mở từ cửa sổ giảng viên để nhận câu thi':'Không rút lại · Không hiển thị đáp án'}</span></div>
+   <div class="c9-stage-footer"><span>${dto.preview?'Câu mẫu · Không phải đề thi thật':'Cặp câu chỉ được rút một lần'}</span><span>${dto.preview?'Mở từ cửa sổ giảng viên để nhận câu thi':'Không rút lại · Không hiển thị đáp án'}</span></div>
   </div>
  </div>`;
 }
@@ -1432,7 +1561,9 @@ async function runCasinoOnProjector(dto){
  c9Active=true;c9SkipFlag=false;c9SkipBroadcast=false;c9ValuesResolve=null;
  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;
  const screen=$('screen');
- if(!screen)return;
+ if(!screen){c9Active=false;return;}
+ const pendingQuestion=dto._targetQuestion?sanitizeProjectorDTO(dto._targetQuestion):null;
+ const fallbackValues=buildDrawValues(pendingQuestion||dto);
 
  // Build the cinema layout in the projector screen element.
  screen.innerHTML=c9BuildScreen(dto);
@@ -1449,191 +1580,205 @@ async function runCasinoOnProjector(dto){
  const statusEl=screen.querySelector('[data-c9-status]');
  const resultEl=screen.querySelector('[data-c9-result]');
  const qidEl=screen.querySelector('[data-c9-qid]');
- const confettiHost=screen.querySelector('.c9-confetti');
  const stageEl=screen.querySelector('.c9-stage');
+ const overlayRoot=screen.querySelector('.c9-overlay');
+
+ // Click anywhere on the rolling stage (outside buttons/columns) to jump straight to reveal.
+ const skipBtn=screen.querySelector('[data-draw-skip]');
+ if(skipBtn){skipBtn.addEventListener('click',e=>{e.stopPropagation();c9SkipFlag=true;});}
+ if(overlayRoot){
+  overlayRoot.addEventListener('click',e=>{
+   if(!c9Active||e.target.closest('button,[data-c9-stop-reel]'))return;
+   c9SkipFlag=true;
+  });
+ }
 
  const canvas=screen.querySelector('#theatre-wheel');
- const canvasCtx=canvas?.getContext('2d');
- const wheelEngine=new WheelPhysicsEngine({
+ const canvasCtx=canvas?.getContext?.('2d')||null;
+ const wheelEngine=canvasCtx?new WheelPhysicsEngine({
   onTick:(w)=>{tick();playPegTick(w/10);},
   onLand:()=>{}
- });
+ }):null;
 
- // Measure reel window heights after paint.
- const heights=windows.map(w=>w.getBoundingClientRect().height||110);
+ // Measure reel window heights after paint (matches --reel-cell-h: 96px on desktop).
+ const heights=windows.map(w=>w.getBoundingClientRect().height||96);
 
- const SCENES=['DATA','QUALITY','MODELS','RELATIONS','NORMALIZE','SQL','ANALYTICS','GOVERNANCE'];
+ const topicCycle=[...new Set([fallbackValues[1],...PROJ_SCENES])];
+ const qidCycle=[...new Set([fallbackValues[2],'Q01','Q17','Q32','Q46','Q68','Q91','Q112','Q208','Q319'])];
  const cycles=[
   Array.from({length:8},(_,i)=>c9pad(i+1)),
-  SCENES,
-  ['Q01','Q17','Q32','Q46','Q68','Q91','Q112','Q208','Q319','Q497']
+  topicCycle,
+  qidCycle
  ];
-  const state=cycles.map(cycle=>({
+ const state=cycles.map(cycle=>({
   cycle,
   p:Math.floor(Math.random()*cycle.length)*C9.CELLS+Math.random(),
   p0:0,P:0,
   spinStart:0,landed:false
  }));
- let values=['?','?','?'];
+ let values=[...fallbackValues];
  let locked=false,raf=0,lastTs=0,lastTick=0,t0=0,burstLaunched=false;
+ const countEl=screen.querySelector('[data-draw-count]');
 
-  function moveStrip(i,y){
-   if(strips[i])strips[i].style.transform=`translateY(${y}px)`;
+ function syncDeckState(){
+  const lockedCount=state.filter(r=>r.landed).length;
+  const nextActive=state.findIndex(r=>!r.landed);
+  if(overlayRoot){
+   overlayRoot.dataset.locks=String(lockedCount);
+   overlayRoot.dataset.activeCol=nextActive===-1?'done':String(nextActive);
   }
-  function renderReel(i){
+  if(countEl)countEl.textContent=`${lockedCount} / 3`;
+  reelEls.forEach((el,idx)=>{
+   el.classList.toggle('is-active',!state[idx].landed&&idx===nextActive);
+  });
+ }
+
+ function moveStrip(i,y){
+  if(strips[i])strips[i].style.transform=`translateY(${y}px)`;
+ }
+ function renderReel(i){
   const st=state[i],L=st.cycle.length,fl=Math.floor(st.p),f=st.p-fl;
-   moveStrip(i,(f-C9.CENTER)*heights[i]);
+  moveStrip(i,(f-C9.CENTER)*heights[i]);
   for(let k=0;k<C9.CELLS;k++)cells[i][k].textContent=st.cycle[((fl+C9.CENTER-k)%L+L)%L];
  }
  function landReel(i){
   const st=state[i];if(st.landed)return;st.landed=true;
   st.p=st.P;renderReel(i);cells[i][C9.CENTER].textContent=values[i];
-   moveStrip(i,-C9.CENTER*heights[i]);
+  moveStrip(i,-C9.CENTER*heights[i]);
   windows[i].classList.remove('is-spinning');windows[i].classList.add('has-landed');
+  reelEls[i].classList.remove('is-active');
   reelEls[i].classList.add('is-confirmed');
-  reelEls[i].querySelector('.c9-proj-reel-sub').textContent='ĐÃ XÁC NHẬN';
-  const stopButton=screen.querySelector(`[data-c9-stop-reel="${i}"]`);
-  if(stopButton){stopButton.disabled=true;stopButton.textContent='ĐÃ CHỐT';}
-  if(statusEl)statusEl.textContent=`${['LECTURE','TOPIC','QUESTION'][i]} · ĐÃ XÁC NHẬN`;
-  const hintEl=screen.querySelector('[data-c9-audience-hint]');
-  if(hintEl){
-   const remaining=state.filter(reel=>!reel.landed).length;
-   hintEl.textContent=remaining?`Còn ${remaining} vòng · Lớp mình chọn vòng tiếp theo`:'Đã chốt đủ ba vòng · Câu hỏi sắp xuất hiện';
+  const sub=reelEls[i].querySelector('.c9-proj-reel-sub');
+  if(sub)sub.textContent='Đã chốt';
+  syncDeckState();
+  if(statusEl){
+   const remaining=state.filter(r=>!r.landed).length;
+   statusEl.textContent=remaining
+    ?`Đã chốt ${['Bài học','Chủ đề','Mã câu hỏi'][i]}: ${values[i]} · Còn ${remaining} cột`
+    :`Hoàn tất · ${values[2]} đã sẵn sàng trình bày`;
   }
   if(i===2&&stageEl)stageEl.dataset.finale='landed';
   c9Sound(i===2?'win':'land');
-  // Screen flash on each landing
-  windows[i].classList.add('c9-flash');setTimeout(()=>windows[i].classList.remove('c9-flash'),600);
+  windows[i].classList.add('c9-flash');setTimeout(()=>windows[i].classList.remove('c9-flash'),420);
+  if(i===1&&!c9SkipFlag&&!reduced)projCelebrate.burst('pop');
  }
  function celebrate(){
-  if(burstLaunched||c9SkipFlag||reduced||!confettiHost)return;
+  if(burstLaunched||c9SkipFlag||reduced)return;
   burstLaunched=true;
-  for(let i=0;i<60;i++){
-   const p=document.createElement('i');p.className='c9-proj-confetti-p';p.setAttribute('aria-hidden','true');
-   const side=i%2?-1:1;
-   const ox=15+Math.random()*70;
-   const oy=30+Math.random()*40;
-   Object.entries({
-    '--ox':`${ox}%`,'--oy':`${oy}%`,
-    '--dx':`${side*(6+Math.random()*18)}vw`,
-    '--dy':`${-80-Math.random()*120}px`,
-    '--fall':`${50+Math.random()*60}px`,
-    '--turn':`${side*(180+i*29)}deg`,
-    '--delay':`${i%8*30}ms`,
-    '--pc':`var(--c9-lane${(i%3)+1}-bright)`
-   }).forEach(([k,v])=>p.style.setProperty(k,v));
-   confettiHost.append(p);
-  }
+  projCelebrate.burst('full');
  }
 
  function frame(ts){
   const dt=lastTs?Math.min(64,ts-lastTs):16;lastTs=ts;
   let alive=false;
 
-  // Step 3D canvas physics
-  wheelEngine.step(ts);
-  drawRouletteCanvas(canvasCtx,wheelEngine,600,600);
+  if(canvasCtx&&wheelEngine){
+   wheelEngine.step(ts);
+   drawRouletteCanvas(canvasCtx,wheelEngine,600,600);
+  }
 
   for(let i=0;i<3;i++){
    const st=state[i];if(st.landed)continue;alive=true;
    if(c9SkipFlag&&locked){landReel(i);continue;}
    if(!locked){
-    st.p=(st.p+C9.SPEED[i]*.14*dt/1000)%96;renderReel(i);continue;
+    st.p=(st.p+C9.SPEED[i]*.18*dt/1000)%96;renderReel(i);continue;
    }
    const cruise=C9.SPEED[i]*(C9.DUR[i]-C9.BRAKE)/1000;
    const pc=st.p0+cruise,P=Math.ceil(pc+.001),t=ts-t0;
    st.P=P;
    if(t>=C9.DUR[i]-C9.BRAKE){
     const x=Math.min(1,(t-(C9.DUR[i]-C9.BRAKE))/C9.BRAKE);let p;
-    if(i===2){const Po=P+.38;p=x<.72?pc+(Po-pc)*c9EaseOut(x/.72):Po-(Po-P)*c9Smooth((x-.72)/.28);}
+    if(i===2){const Po=P+.32;p=x<.7?pc+(Po-pc)*c9EaseOut(x/.7):Po-(Po-P)*c9Smooth((x-.7)/.3);}
     else p=pc+(P-pc)*c9EaseOut(x);
     st.p=p;
     if(x>=1){landReel(i);continue;}
    }else{
-    const rampDur=400,rampT=Math.min(1,(t-0)/rampDur);
-    const rampFactor=0.3+0.7*c9EaseOut(rampT);
+    const rampDur=240,rampT=Math.min(1,t/rampDur);
+    const rampFactor=0.4+0.6*c9EaseOut(rampT);
     st.p=st.p0+C9.SPEED[i]*rampFactor*t/1000;
-    if(t<rampDur&&ts-lastTick>120){c9Sound('spinup');lastTick=ts;}
+    if(t<rampDur&&ts-lastTick>110){c9Sound('spinup');lastTick=ts;}
    }
    renderReel(i);
    if(ts-lastTick>72){c9Sound('tick');lastTick=ts;}
   }
 
-  // Update arena lighting
-  if(locked&&alive){
-   if(wheelEngine.omega<5.0&&wheelEngine.omega>0){
-    arenaLighting.setState('brake');
-   }
-   arenaLighting.updateWheelSpeed(wheelEngine.omega);
-   updateBallTrackNoise(wheelEngine.omega/20);
-  }
-
-  if(alive||wheelEngine.phase==='spin')raf=requestAnimationFrame(frame);
-  else{raf=0;}
+  if(alive)raf=requestAnimationFrame(frame);
+  else raf=0;
  }
 
- // Start idle drift immediately.
  if(!reduced)raf=requestAnimationFrame(frame);
 
- // Wait for the instructor to commit the pair (phase:'spinning' with values).
- const valuesFromChannel=(Array.isArray(dto.values)&&dto.values.length===3)?dto.values:await new Promise(res=>{c9ValuesResolve=res;setTimeout(()=>{res(['01','DATA','Q01']);},4500);});
+ const valuesFromChannel=(Array.isArray(dto.values)&&dto.values.length===3)?dto.values:await new Promise(res=>{c9ValuesResolve=res;setTimeout(()=>{res(fallbackValues);},2400);});
  values=valuesFromChannel;
  locked=true;
  state.forEach(st=>{st.p0=st.p;});
- screen.querySelectorAll('[data-c9-stop-reel]').forEach(button=>{
-  button.disabled=false;
-  button.addEventListener('click',()=>{
-   const i=Number(button.dataset.c9StopReel);
+ screen.querySelectorAll('[data-c9-stop-reel]').forEach(col=>{
+  const lockThisCol=()=>{
+   const i=Number(col.dataset.c9StopReel);
    if(!Number.isInteger(i)||i<0||i>=state.length||state[i].landed)return;
    landReel(i);
-   if(state.every(reel=>reel.landed)){
-    wheelEngine.phase='settled';wheelEngine.omega=0;wheelEngine.ballR=146;
-    stopBallTrackNoise();
-   }
+   if(state.every(reel=>reel.landed))stopBallTrackNoise();
+  };
+  col.addEventListener('click',lockThisCol);
+  col.addEventListener('keydown',e=>{
+   if(e.key==='Enter'){e.preventDefault();lockThisCol();}
   });
  });
  windows.forEach(w=>w.classList.add('is-spinning'));
- if(statusEl)statusEl.textContent='REELS ĐANG QUAY…';
+ syncDeckState();
+ if(statusEl)statusEl.textContent='Đang chọn ngẫu nhiên… Bấm vào cột để chốt sớm';
  lastTs=0;t0=performance.now();
 
- wheelEngine.commitTarget(values[0],dto.studentId||dto.student_id);
- arenaLighting.setState('spinning');
- arenaLighting.updateWheelSpeed(wheelEngine.omega);
- startBallTrackNoise(1.5);
+ if(overlayRoot)overlayRoot.dataset.phase='spinning';
+ startBallTrackNoise(1.4);
 
  if(reduced){
   state.forEach((st,i)=>{st.P=st.p;landReel(i);});
-  wheelEngine.phase='settled';wheelEngine.omega=0;wheelEngine.ballR=146;
   stopBallTrackNoise();
  }else if(!raf)raf=requestAnimationFrame(frame);
 
- // Wait for all reels to land (or skip).
  await new Promise(res=>{
-  const watchdog=setTimeout(()=>{c9SkipFlag=true;res();},1100);
-  const check=()=>{if((state.every(s=>s.landed)&&wheelEngine.phase==='settled')||c9SkipFlag||payload?.type==='question'){clearTimeout(watchdog);res();}else setTimeout(check,50);};
+  const watchdog=setTimeout(()=>{c9SkipFlag=true;res();},2000);
+  const check=()=>{if(state.every(s=>s.landed)||c9SkipFlag){clearTimeout(watchdog);res();}else setTimeout(check,40);};
   check();
  });
  if(raf){cancelAnimationFrame(raf);raf=0;}
- if(c9SkipFlag||payload?.type==='question'){
-  state.forEach((_,i)=>landReel(i));
-  wheelEngine.phase='settled';
-  wheelEngine.omega=0;
-  wheelEngine.ballR=146;
- }
+ state.forEach((_,i)=>landReel(i));
  stopBallTrackNoise();
 
- // Show result card.
  if(qidEl)qidEl.textContent=values[2]||'—';
  const iconEl=screen.querySelector('[data-c9-icon]');
  if(iconEl&&values[0])iconEl.innerHTML=topicIconSVG(Number(values[0]));
  if(resultEl)resultEl.hidden=false;
  if(stageEl)stageEl.dataset.phase='revealed';
- if(statusEl)statusEl.textContent=`CÂU ${c9pad(dto.slot||1)} · ĐÃ XÁC NHẬN`;
- arenaLighting.setState('revealed');
+ if(overlayRoot)overlayRoot.dataset.phase='revealed';
+ if(statusEl)statusEl.textContent=`Câu ${c9pad(dto.slot||1)} · Đã xác nhận`;
  celebrate();
+
+ // Brief composed pause so the class registers the locked 3-column summary before opening the card.
+ if(!reduced&&!c9SkipFlag){
+  await new Promise(res=>setTimeout(res,460));
+ }
+
  c9Active=false;
- if(dto.preview){payload={...PREVIEW_QUESTION};lastKey='';render();}
- else if(payload?.type==='question'){lastKey='';render();}
+ if(pendingQuestion){
+  payload=sanitizeProjectorDTO(pendingQuestion);
+  lastRevealedQid=payload.question_id||'';
+  lastKey='';
+  pendingCelebrate=true;
+  render();
+ }else if(dto.preview&&payload?.type!=='question'){
+  payload={...PREVIEW_QUESTION};
+  lastRevealedQid=payload.question_id||'';
+  lastKey='';
+  pendingCelebrate=true;
+  render();
+ }else if(payload?.type==='question'){
+  lastRevealedQid=payload.question_id||'';
+  lastKey='';
+  pendingCelebrate=true;
+  render();
+ }
  if(!c9SkipBroadcast){
   c9SkipBroadcast=true;
   channel?.postMessage({type:'skip-ack'});
@@ -1650,14 +1795,23 @@ async function runCasinoOnProjector(dto){
  *      The waiting screen appears only when the console explicitly says "waiting", or
  *      when nothing was ever received. Silence keeps the last question on screen.
  */
+function markJustRevealed(){
+ if(revealResetTimer)clearTimeout(revealResetTimer);
+ revealResetTimer=setTimeout(()=>{
+  document.querySelector('.c9-overlay.is-just-revealed')?.classList.remove('is-just-revealed');
+ },1400);
+}
 function render(){
+ const forceCelebrate=pendingCelebrate;
+ pendingCelebrate=false;
  const p=payload;
  const key=JSON.stringify({...p,time:null});
- if(key!==lastKey){
-  if(p.type==='question'&&c9Active){
-   c9Skip();
-   c9Active=false;
+ if(key!==lastKey||forceCelebrate){
+  if(p.type==='question'&&c9Active&&!forceCelebrate){
+   if(c9SkipFlag)c9Active=false;
+   else return;
   }
+  const prevQuestionId=lastRevealedQid;
   lastKey=key;
   const meta=$('meta');
   const prevPhase=phase;
@@ -1670,23 +1824,38 @@ function render(){
   }
 
   if(phase==='rolling'){
-   // If the casino is not yet running, start it now (phase:'locking' triggers this).
-   if(!c9Active&&p.phase==='locking'){
-    runCasinoOnProjector(p).catch(()=>{});
+   hasRenderedOnce=true;
+   if(!c9Active&&(p.phase==='locking'||p.phase==='spinning')){
+    runCasinoOnProjector(p).catch(()=>{c9Active=false;});
    }
-   // If the instructor committed the pair (phase:'spinning'), unlock the animation.
    if(p.phase==='spinning'&&Array.isArray(p.values)&&p.values.length===3){
     c9Unlock(p.values);
    }
   }else if(phase==='question'&&!p.paused){
-   if(prevPhase!=='question'){timeUpAnnounced=false;speakQuestion(p);}
-   paint(c9BuildScreen(p, renderQuestion(p)));
+   const isFirstPaint=!hasRenderedOnce;
+   hasRenderedOnce=true;
+   const isNewQuestion=forceCelebrate||(!isFirstPaint&&Boolean(p.question_id&&p.question_id!==prevQuestionId));
+   if(prevPhase!=='question'||isNewQuestion){timeUpAnnounced=false;speakQuestion(p);}
+   lastRevealedQid=p.question_id||'';
+   paint(c9BuildScreen(p, renderQuestion(p), isNewQuestion));
+   if(isNewQuestion){
+    markJustRevealed();
+    if(!forceCelebrate){
+     arenaLighting.setState('revealed');
+     projCelebrate.burst('full');
+     c9Sound('win');
+    }
+   }else if(isFirstPaint){
+    arenaLighting.setState('standby');
+   }
   }else if(phase==='question'&&p.paused){
+   hasRenderedOnce=true;
    paint(`<div class="proj-idle"><div class="proj-idle-mark" aria-hidden="true">❚❚</div><h2>Tạm dừng</h2><p class="proj-caption">Giảng viên sẽ tiếp tục trong giây lát.</p></div>`);
   }else{
    arenaLighting.setState('standby');
    paint(renderWaiting(p));
    spokenFor='';
+   lastRevealedQid='';
   }
   paintTimer();
  }
@@ -1694,12 +1863,16 @@ function render(){
  if(p.type==='question'&&!p.paused&&phase==='question'&&!timerRaf)paintTimer();
 }
 
-function startProjectorPreview(){
+function startProjectorPreview(targetQuestion=null){
  if(c9Active)return;
+ const target=targetQuestion?sanitizeProjectorDTO(targetQuestion):PREVIEW_QUESTION;
  runCasinoOnProjector({
-  ...PREVIEW_QUESTION,
-  type:'rolling',phase:'spinning',
-  values:['04','RELATIONS',PREVIEW_QUESTION.question_id]
+  ...target,
+  type:'rolling',
+  phase:'spinning',
+  preview:!targetQuestion,
+  values:buildDrawValues(target),
+  _targetQuestion:target
  }).catch(error=>{
   c9Active=false;
   console.error('Projector preview failed',error);
@@ -1716,7 +1889,7 @@ async function drawDirectOnProjector(){
   if(res.ok){
    const data=await res.json();
    if(data?.dto?.type==='question'){
-    handleIncomingDTO(data.dto);
+    startProjectorPreview(data.dto);
     return;
    }
   }
@@ -1771,6 +1944,7 @@ async function syncFromServer(){
    }
   }
  }catch{}finally{
+  hasRenderedOnce=true;
   syncInFlight=false;
  }
 }
@@ -1778,9 +1952,8 @@ syncFromServer();
 setInterval(syncFromServer,450);
 
 // Unlock audio on the first user gesture (browsers block autoplay otherwise).
-const unlock=()=>{const ac=ctx();if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});};
-document.addEventListener('pointerdown',unlock,{once:true});
-document.addEventListener('keydown',unlock,{once:true});
+document.addEventListener('pointerdown',unlockAudio,{once:true});
+document.addEventListener('keydown',unlockAudio,{once:true});
 
 const fsBtn=$('fullscreen');
 if(fsBtn)fsBtn.onclick=()=>{
@@ -1796,10 +1969,10 @@ const autoBtn=$('autoread');
 if(autoBtn)autoBtn.onclick=toggleAutoRead;
 paintAutoRead();
 
-// Keyboard shortcut: A toggles automatic reading, so the instructor can silence it
-// without aiming at the button mid-question.
+// Keyboard shortcuts: A toggles automatic reading, Space skips active roll.
 window.addEventListener('keydown',e=>{
  if(e.target?.closest?.('input,textarea,select,[contenteditable="true"]'))return;
+ if((e.key===' '||e.code==='Space')&&c9Active){e.preventDefault();c9SkipFlag=true;return;}
  if(e.key==='a'||e.key==='A'){if(!e.metaKey&&!e.ctrlKey&&!e.altKey){toggleAutoRead();}}
 });
 

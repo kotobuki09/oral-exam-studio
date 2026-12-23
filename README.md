@@ -18,9 +18,9 @@
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-2.0.0-2456C4.svg" alt="Version 2.0.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1e293b.svg" alt="License: MIT"></a>
   <a href="#architecture"><img src="https://img.shields.io/badge/dependencies-0%20runtime-16734b.svg" alt="Runtime Dependencies: 0"></a>
-  <a href="#verification--test-suite"><img src="https://img.shields.io/badge/tests-143%20passing-0f766e.svg" alt="Tests: 143 Passing"></a>
+  <a href="#verification--test-suite"><img src="https://img.shields.io/badge/tests-165%20passing-171717.svg" alt="Tests: 165 Passing"></a>
   <a href="#security--fairness-invariants"><img src="https://img.shields.io/badge/CSP-script--src%20'self'-172033.svg" alt="CSP: Strict Self"></a>
-  <a href="docs/SELF_HOSTING.md"><img src="https://img.shields.io/badge/PWA-offline--first-6d28d9.svg" alt="PWA: Offline First"></a>
+  <a href="docs/SELF_HOSTING.md"><img src="https://img.shields.io/badge/PWA-offline--first-262626.svg" alt="PWA: Offline First"></a>
 </p>
 
 <p>
@@ -37,10 +37,10 @@
 
 <br>
 
-<img src="docs/screenshots/social-preview.png" alt="Oral Exam Studio v2.0 — 1-Click Grading Console & Answer-Free Dark-Stage Projector" width="940">
+<img src="docs/screenshots/social-preview.png" alt="Oral Exam Studio v2.0 — Neutral Monochrome Studio & Editorial Broadcast Draw Sequencer" width="940">
 
 <br>
-<sub><b>Academic Precision × Game-Show Stage:</b> Lock the A/B question pair in IndexedDB before the first reel spins, project an answer-free dark-stage question card to Screen 2, and record official grades in a single click.</sub>
+<sub><b>Editorial Monochrome Design × Answer-Free Stage:</b> Lock the A/B question pair in IndexedDB before drawing, run the 3-column <b>Editorial Broadcast Draw Sequencer</b> on Screen 2 (synced Light &amp; Dark), and record official grades in a single click.</sub>
 
 </div>
 
@@ -53,31 +53,46 @@ Most university oral examinations are still run with a paper roster, a spreadshe
 | Challenge in Traditional Oral Exams | How Oral Exam Studio Solves It |
 | :--- | :--- |
 | **Question repeats & manual shuffling** | Non-repeating shuffled bag draw (`roulette-core.js`) & balanced A/B pair selection (`drawPair`) across different lectures and families. |
-| **Students peeking at instructor rubrics** | Strict architectural isolation: `projector.html` never imports `core.js`, `db.js`, or the bank—only sanitized DTOs via `publicProjection()`. |
+| **Students peeking at instructor rubrics** | Strict architectural isolation: `projector.html` never imports `core.js`, `db.js`, or the bank—only sanitized answer-free DTOs via `publicProjection()`. Expected answers live exclusively inside instructor panels (`Chỉ giảng viên · Không hiện trên màn chiếu`). |
 | **Slow multi-dropdown grading under pressure** | **1-Click Rapid Grading** (`/5` per question or `/10` combined) backed by lossless `splitQuestionScore()` distribution into `2/2/1` rubrics. |
 | **Broken cross-window sync in modern browsers** | Triple-redundant sync (`BroadcastChannel` + `localStorage` + `/api/projector-sync`) resilient against Chrome Third-Party Storage Partitioning. |
-| **Fragile exam-room Wi-Fi & lock-in** | Zero runtime npm dependencies, IndexedDB atomic transactions, offline-first Service Worker (`sw.js`), and verifiable JSON/CSV/XLSX exports. |
+| **Fragile exam-room Wi-Fi & lock-in** | Zero runtime npm dependencies, IndexedDB atomic transactions, offline-first Service Worker (`sw.js`), and verifiable JSON/CSV/XLSX exports (answers optional). |
 
 ### Three Synchronized Surfaces
 
 | Surface | Entry File | Role & Capabilities |
 | :--- | :--- | :--- |
-| **Instructor Studio (Home)** | [`index.html`](index.html) | **Full academic control center.** Manage multi-course question banks, student rosters, exam sessions, A/B draws, **1-click `/5` & `/10` rapid grading**, collapsible `2/2/1` rubric breakdown, analytics, templates, verifiable JSON backups, and built-in **Dùng thử** / **Quay dùng thử** controls. |
-| **One-Screen Roulette** | [`roulette.html`](roulette.html) | **Instant classroom draw.** Spin a 3-reel slot machine (`Lecture · Difficulty · Question ID`) over a non-repeating shuffled bag. Includes live search (`/`), cinema mode (`F`), countdown timer (`T`), speech read-aloud, JSON/CSV/XLSX import, and **Dùng thử** toggle. |
-| **Student Stage Projector** | [`projector.html`](projector.html) | **Full-bleed dark-stage display (`#101827`).** Renders the active question, SQL/table evidence, and live countdown timer for the candidate—plus a standalone **`↻ Rút câu mới`** draw trigger while never exposing answers or rubrics. |
+| **Instructor Studio (Home)** | [`index.html`](index.html) | **Full academic control center.** Manage multi-course question banks, student rosters, exam sessions, A/B draws, **1-click `/5` & `/10` rapid grading**, collapsible `2/2/1` rubric breakdown, instructor-only expected answer panels, analytics, templates, verifiable JSON backups, and synced Light/Dark theme. |
+| **One-Screen Roulette** | [`roulette.html`](roulette.html) | **Instant classroom draw.** Spin a 3-column selector (`Bài · Mức độ · Mã`) over a non-repeating shuffled bag, broadcasting question-free `rollCue` updates to Screen 2. Includes live search (`/`), cinema mode (`F`, hides instructor answers), countdown timer (`T`), TTS read-aloud (**OFF by default**), JSON/CSV/XLSX import, and **Dùng thử** mode. |
+| **Student Stage Projector** | [`projector.html`](projector.html) | **Theme-synced editorial display (`#FFFFFF` / `#0A0A0A`).** Features the **Editorial Broadcast Draw Sequencer**, high-contrast answer-free question card, standalone **`↻ Rút câu mới`** draw trigger, **`Tự động đọc: TẮT`** (default OFF), and **`Giao diện: Sáng / Tối`** toggle synced across tabs. |
 
 ---
 
-## Live Roulette Demo
+## Live Draw Sequencer Demo
 
 <div align="center">
 
-<img src="docs/screenshots/draw.gif" alt="Oral Exam Studio — Live 3-Reel Question Draw & Instant Question Card Reveal" width="840">
+<img src="docs/screenshots/draw.gif" alt="Oral Exam Studio — Editorial Broadcast Draw Sequencer Animation" width="840">
 
 <br>
-<sub><b>Authoritative Pre-Animation Draw:</b> Press <code>Space</code> or click <b>Quay câu hỏi</b> — the question locks in IndexedDB immediately while the 3-reel stage (`BÀI · MỨC ĐỘ · MÃ`) lands smoothly onto the question card. <a href="https://oral-studio.netlify.app/"><b>Launch Live Studio →</b></a></sub>
+<sub><b>Editorial Broadcast Draw Sequencer (Dark Mode):</b> A calm, neutral 3-column odometer ticker (<code>01 · BÀI HỌC</code>, <code>02 · CHỦ ĐỀ</code>, <code>03 · MÃ CÂU HỎI</code>) with a top <code>2px</code> progress bar, lock checkmarks (<code>0 / 3 → 3 / 3</code>), clickable early column lock, <code>Space</code> skip, and a subtle monochrome hairline ripple pulse — respecting <code>prefers-reduced-motion</code>. <a href="https://oral-studio.netlify.app/projector.html"><b>Open Projector Demo →</b></a></sub>
 
 </div>
+
+<br>
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/08-draw-sequencer-light.png" alt="Editorial Broadcast Draw Sequencer — Light Mode"><br>
+      <sub><b>Light Mode (<code>#FFFFFF</code> / <code>#171717</code>)</b> — Single neutral card surface with hairline column dividers, odometer vertical fade mask, locked check badge, and crisp <code>1 / 3</code> progress bar.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/09-draw-sequencer-dark.png" alt="Editorial Broadcast Draw Sequencer — Dark Mode"><br>
+      <sub><b>Dark Mode (<code>#0A0A0A</code> / <code>#141414</code>)</b> — Full theme parity synced across Studio, Roulette, and Projector tabs via <code>oral-studio-theme</code>, with live tabular typography and <code>Bỏ qua Space</code>.</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -87,38 +102,38 @@ Most university oral examinations are still run with a paper roster, a spreadshe
   <tr>
     <td width="50%" valign="top">
       <img src="docs/screenshots/01-roulette.png" alt="One-Screen Roulette Draw"><br>
-      <sub><b>1. One-Screen Roulette (<code>roulette.html</code>)</b> — Clean Academic Precision layout with 3-reel draw header, keyboard shortcuts (<code>Space</code>, <code>/</code>), non-repeating cycle counter, and instant bank search.</sub>
+      <sub><b>1. One-Screen Roulette (<code>roulette.html</code>)</b> — Neutral monochrome layout with 3-slot draw header, keyboard shortcuts (<code>Space</code>, <code>/</code>), non-repeating cycle counter, theme switcher, and instant bank search.</sub>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/screenshots/02-question.png" alt="Landed Question Card"><br>
-      <sub><b>2. Landed Question &amp; Evidence Card</b> — Displays locked reel chips (<code>07 · STANDARD · L07-A03</code>), topic metadata, supporting scenario, built-in 2-minute timer, speech controls, and one-click projection.</sub>
+      <img src="docs/screenshots/02-question.png" alt="Landed Question Card with Instructor-Only Answer Panel"><br>
+      <sub><b>2. Landed Question &amp; Instructor-Only Answer Panel</b> — Displays locked chips, supporting scenario, and expected key points tagged <b>Chỉ giảng viên · Không hiện trên màn chiếu</b> (hidden automatically in Cinema mode and never sent to Screen 2).</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <img src="docs/screenshots/04-studio.png" alt="Studio Overview & Readiness Checklist"><br>
-      <sub><b>3. Home Studio Overview &amp; Readiness Checklist (<code>index.html#home</code>)</b> — 5-pill pre-flight strip (Course, Bank, Roster, Session, Projector), built-in <b>Quay dùng thử</b> &amp; <b>Dùng thử</b> actions, live class progress, active A/B attempt summary, and waiting queue.</sub>
+      <sub><b>3. Home Studio Overview &amp; Readiness Checklist (<code>index.html#home</code>)</b> — 5-pill pre-flight strip (Course, Bank, Roster, Session, Projector), crisp neutral sidebar shell, <b>Quay dùng thử</b> &amp; <b>Dùng thử</b> actions, live class progress, and waiting queue.</sub>
     </td>
     <td width="50%" valign="top">
       <img src="docs/screenshots/07-exam-grading.png" alt="Live Exam Console & 1-Click Grading"><br>
-      <sub><b>4. Live Exam Console &amp; 1-Click Grading (<code>index.html#exam</code>)</b> — Explicit 10-step Workflow State Machine, Experience Mode selector (<code>Tập trung · Cân bằng · Sân khấu</code>), and 1-click <code>/5</code> &amp; <code>/10</code> grading controls.</sub>
+      <sub><b>4. Live Exam Console &amp; 1-Click Grading (<code>index.html#exam</code>)</b> — Explicit Workflow State Machine, Experience Mode selector (<code>Tức thì · Cân bằng · Sân khấu</code>), instructor answer reference, and 1-click <code>/5</code> &amp; <code>/10</code> grading controls.</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/screenshots/05-projector.png" alt="Full-Bleed Dark-Stage Student Projector"><br>
-      <sub><b>5. Student Stage Projector (<code>projector.html</code>)</b> — Full-bleed <code>#101827</code> dark stage with confirmed 3-reel header, high-contrast question card, <code>↻ Rút câu mới</code> button, auto-read toggle, and tabular timer.</sub>
+      <img src="docs/screenshots/05-projector.png" alt="Answer-Free Dark-Mode Student Projector"><br>
+      <sub><b>5. Student Stage Projector (<code>projector.html</code>)</b> — Clean dark-mode question stage with confirmed 3-column summary, answer-free question card, <code>↻ Rút câu mới</code> button, <code>Tự động đọc: TẮT</code> (default OFF), and synced <code>Giao diện: Tối</code> toggle.</sub>
     </td>
     <td width="50%" valign="top">
       <img src="docs/screenshots/03-question-list.png" alt="Question Bank & Coverage Inspector"><br>
-      <sub><b>6. Question Bank &amp; Topic Coverage (<code>index.html#bank</code>)</b> — Filter by lecture, group (A/B), difficulty, or keyword; inspect topic distribution; deduplicate stems; and import/export JSON, CSV, or XLSX.</sub>
+      <sub><b>6. Question Bank &amp; Topic Coverage (<code>index.html#bank</code>)</b> — Group by lecture, topic, flat list, or A/B; inspect optional answer badges (<code>Có đáp án</code>); deduplicate stems; and import/export JSON, CSV, or XLSX.</sub>
     </td>
   </tr>
 </table>
 
 <div align="center">
   <img src="docs/screenshots/06-mobile.png" alt="Mobile Responsive Landed Question View" width="300"><br>
-  <sub><b>Mobile &amp; Tablet Ready (<code>390×844</code>)</b> — Touch-ergonomic responsive layout showing locked reel chips and full question card on a phone or tablet.</sub>
+  <sub><b>Mobile &amp; Tablet Ready (<code>390×844</code>)</b> — Touch-ergonomic responsive layout showing locked chips and full question card on a phone or tablet.</sub>
 </div>
 
 ---
@@ -140,15 +155,15 @@ Modern browsers enforce **Third-Party Storage Partitioning**, which isolates `Br
   3. Low-latency `/api/projector-sync` (`GET`/`POST`) memory relay in `server.mjs`
 - **Zero Dead Waiting Screens**: `projector.html` boots immediately into a live, high-contrast **Question Stage Card** and includes a dedicated **`↻ Rút câu mới`** button in the top bar for standalone projector operation.
 
-### 3. Three Experience Modes (`Focused` · `Balanced` · `Showtime`)
-Switch the exam room's visual cadence on the fly from the Live Exam Console:
-- **Tập trung (`Focused` — Instant `<50ms`)**: Commits the A/B pair and reveals the question card immediately with zero modal overlay.
-- **Cân bằng (`Balanced`)**: Runs the choreographed 3-reel stage draw (`Lecture · Topic · Question ID`) with cubic-bezier braking and instant `Esc` / `Skip` support.
-- **Sân khấu (`Showtime`)**: Full game-show draw ceremony with procedural WebAudio sound synthesis (`tick`, `land`, `win`) and celebration burst.
+### 3. Editorial Broadcast Draw Sequencer & Theme Parity
+- **Calm, High-Fidelity Draw Sequencer (`projector.html`)**: Replaces casino marquee lights and confetti with a single neutral card divided into 3 vertical odometer columns (`01 · BÀI HỌC`, `02 · CHỦ ĐỀ`, `03 · MÃ CÂU HỎI`), a top `2px` progress bar, clickable early lock, `Space` skip, subtle monochrome hairline ripple pulse, and full `prefers-reduced-motion` support.
+- **Synced Light & Dark Themes**: Toggle between crisp Light (`#FFFFFF`) and Dark (`#0A0A0A`) across Instructor Studio, Roulette, and Projector seamlessly via shared `oral-studio-theme` storage sync.
+- **Question-Free Live `rollCue`**: When spinning on `roulette.html`, Screen 2 previews the live draw cadence using only `{ lecture_ids, topic_vi, question_id, values }`—never transmitting question text, expected answers, or rubrics.
+- **TTS Auto-Read Default OFF**: Projector text-to-speech starts explicitly **OFF** (`Tự động đọc: TẮT`) with autoplay gating so Chrome logs zero `AudioContext` warnings on load.
 
-### 4. Explicit 10-Step Workflow State Machine & Pre-Flight Readiness Strip
-- **Pre-Flight Readiness Strip (`index.html#home`)**: 5 interactive status pills verify **Course**, **Approved Question Bank**, **Class Roster**, **Exam Session**, and **Student Projector (Screen 2)** at a glance.
-- **Live State Machine Bar (`index.html#exam`)**: Tracks every transition (`IDLE` → `STUDENT_SELECTED` → `DRAW_ANIMATING` → `QUESTION_1_REVEALED` → `QUESTION_2_LOCKED` → `QUESTION_2_REVEALED` → `QUESTION_2_GRADING` → `FINALIZATION_READY` → `COMPLETED` / `RECOVERABLE_ERROR`).
+### 4. Optional Answers & Strict Instructor-vs-Projector Separation
+- **Answers Optional on Import**: Import CSV, XLSX, or JSON question banks with **or without** expected answers / rubrics. Rows without answers are accepted cleanly and ready to draw immediately.
+- **Strict Separation**: Expected key points render exclusively in instructor surfaces (`Chỉ giảng viên · Không hiện trên màn chiếu`), auto-hide in Roulette Cinema Mode (`F`), and are stripped structurally by `sanitizeProjectorDTO()` / `PROJECTOR_ALLOWED_KEYS` on `projector.html`.
 
 ---
 
@@ -181,7 +196,7 @@ Open **<http://localhost:3000/>** for **Home Studio** (override port via `PORT=8
 - **Student Projector**: `http://localhost:3000/projector.html#screen-demo`
 
 ```bash
-npm test          # Run all 143 unit, security, and integration tests (node:test)
+npm test          # Run all 165 unit, security, and integration tests (node:test)
 npm run build     # Emit production static site into dist/ and stamp sw.js cache
 npm run verify    # Full gate: npm test + npm run build + public data safety audit
 ```
@@ -189,7 +204,7 @@ npm run verify    # Full gate: npm test + npm run build + public data safety aud
 > [!NOTE]
 > Always open the app over `http://` or `https://` (never `file://`), as IndexedDB, ES modules, and Service Workers require a standard origin.
 >
-> Optional server-side TTS (`POST /.netlify/functions/tts`) uses `APP_TTS_TOKEN` and `ELEVENLABS_API_KEY` / `MISTRAL_API_KEY` from `.env` (see [`.env.example`](.env.example)). When unset, speech falls back cleanly to the browser's built-in `SpeechSynthesis` API.
+> Projector auto-read (TTS) defaults to **OFF** (`Tự động đọc: TẮT`). Optional server-side TTS (`POST /.netlify/functions/tts`) uses `APP_TTS_TOKEN` and `ELEVENLABS_API_KEY` / `MISTRAL_API_KEY` from `.env` (see [`.env.example`](.env.example)). When unset, speech falls back cleanly to the browser's built-in `SpeechSynthesis` API.
 
 ---
 
@@ -199,10 +214,12 @@ npm run verify    # Full gate: npm test + npm run build + public data safety aud
 | :--- | :--- | :--- |
 | **Roulette (`roulette.html`)** | `Space` | Spin and draw the next non-repeating question |
 | **Roulette (`roulette.html`)** | `/` | Focus the live question bank search bar |
-| **Roulette (`roulette.html`)** | `F` | Toggle distraction-free **Cinema Mode** |
+| **Roulette (`roulette.html`)** | `F` | Toggle distraction-free **Cinema Mode** (hides instructor answers) |
 | **Roulette (`roulette.html`)** | `T` | Start or toggle the 2-minute countdown timer |
+| **Projector (`projector.html`)** | `Space` | Skip active Editorial Draw Sequencer immediately to the question card |
+| **Projector (`projector.html`)** | `A` | Toggle auto-read TTS (**OFF** by default) |
 | **Studio (`index.html`)** | `Ctrl + K` / `⌘ + K` | Open the quick command palette (jump across views & tools) |
-| **Draw Theatre (`Balanced`/`Showtime`)** | `Esc` | Skip reel animation immediately without changing the committed draw |
+| **Draw Sequencer / Modal** | `Esc` | Skip animation immediately without changing the committed draw |
 
 ---
 
@@ -233,7 +250,7 @@ npm run verify    # Full gate: npm test + npm run build + public data safety aud
 The public repository ships with an **80-question synthetic starter bank** (`data/demo-bank.json`). Load your own course bank in seconds:
 
 1. Click **Nạp câu hỏi** on `roulette.html` or open **Ngân hàng câu hỏi → Nhập ngân hàng** in Home Studio (`index.html`).
-2. Select a `.json`, `.csv`, or `.xlsx` file (ready-to-use templates are in [`templates/`](templates/) or the **Biểu mẫu** tab).
+2. Select a `.json`, `.csv`, or `.xlsx` file (ready-to-use templates are in [`templates/`](templates/) or the **Biểu mẫu** tab). **Expected answers and rubrics are optional**—banks work whether answers are included or omitted.
 3. Inspect the live validation preview (accepted questions, duplicate ID handling, and advisory notes).
 4. Confirm import. Loaded questions are immediately marked `APPROVED` and ready to draw.
 
@@ -246,21 +263,24 @@ See [`docs/ADDING_QUESTIONS.md`](docs/ADDING_QUESTIONS.md) for the complete sche
 ```text
 index.html      ──▶ app/app.js        ──▶ app/core.js           (pure domain logic, 1-score split, CSV/XLSX)
                                       └─▶ app/db.js             (IndexedDB atomic transactions + revision lock)
-roulette.html   ──▶ app/roulette.js   ──▶ app/roulette-core.js  (non-repeating bag draw policy)
+roulette.html   ──▶ app/roulette.js   ──▶ app/roulette-core.js  (non-repeating bag draw policy, rollCue sync)
 projector.html  ──▶ app/projector.js  ──▶ BroadcastChannel + /api/projector-sync (answer-free DTO only)
 ```
 
 ### Design System Tokens (`app/styles.css` → `app/shell.css`)
 
-| Layer | Token | Hex | Purpose |
+Neutral monochrome `shadcn`-inspired palette shared identically across Instructor Studio, One-Screen Roulette, and Student Stage Projector:
+
+| Token | Light Mode | Dark Mode (`[data-theme="dark"]`) | Purpose |
 | :--- | :--- | :--- | :--- |
-| **Management UI** | `--x-canvas` | `#F8FAFC` | Crisp academic slate page background |
-| **Management UI** | `--x-paper` | `#FFFFFF` | Elevated card & table surface |
-| **Management UI** | `--x-ink` / `--x-ink-2` | `#0F172A` / `#1E293B` | Primary & secondary deep navy typography |
-| **Management UI** | `--x-accent` | `#1D4ED8` / `#2456C4` | Primary action cobalt blue |
-| **Stage & Projector** | `--stage-bg` | `#101827` | Full-bleed classroom projector background |
-| **Stage & Projector** | `--stage-surface` | `#18253A` | 3-reel machine & stage frame surface |
-| **Stage & Projector** | `--stage-gold` | `#C7A15A` | Controlled ceremonial gold accent |
+| `--sa-bg` | `#FFFFFF` | `#0A0A0A` | Primary page & projector canvas |
+| `--sa-sidebar` | `#FAFAFA` | `#121212` | Sidebar & active sequencer column tint |
+| `--sa-card` | `#FFFFFF` | `#141414` | Elevated card, table & draw-deck surface |
+| `--sa-muted` | `#F5F5F5` | `#222222` | Subtle badge, hover & control fill |
+| `--sa-border` | `#E5E5E5` | `rgba(255,255,255,.10)` | Crisp hairline dividers & borders |
+| `--sa-fg` | `#0A0A0A` | `#FAFAFA` | Primary ink typography |
+| `--sa-muted-fg` | `#666666` | `#A1A1AA` | Secondary labels & metadata |
+| `--sa-primary` | `#171717` | `#FAFAFA` | Primary actions, progress bar & lock badges |
 
 ---
 
@@ -291,9 +311,9 @@ npm run verify
 | **Database & Concurrency** | `tests/db.test.mjs` | Atomic transactions, optimistic locking, revision conflicts |
 | **Dual-Screen & 1-Score Grading** | `tests/roadmap-phase2.test.mjs` | Heartbeat monitor, popup-blocker fallback, fullscreen sync, `splitQuestionScore` `/5` & `/10`, unconstrained Question 2 reveal |
 | **Security Surface** | `tests/security.test.mjs` | TTS token gate (`x-app-token`), CSV injection neutralization, strict CSP headers |
-| **Student & Bank Importers** | `tests/student-import.test.mjs`, `tests/import-formats.test.mjs` | 3-column & 19-column lecturer CSV mapping, XLSX/JSON round-trip |
-| **Templates & Auto-Read** | `tests/templates.test.mjs`, `tests/autoread.test.mjs` | Sample downloads, upload wiring, projector speech synthesis |
-| **Public Tree Audit** | `tools/check-public.mjs` | Ensures zero real student rosters, grades, private banks, or API keys exist in the repository |
+| **Student & Bank Importers** | `tests/student-import.test.mjs`, `tests/import-formats.test.mjs` | 3-column & 19-column CSV mapping, XLSX/JSON round-trip, optional answers, instructor-vs-projector separation, Editorial Broadcast Draw Sequencer & question-free `rollCue` |
+| **Templates & Auto-Read** | `tests/templates.test.mjs`, `tests/autoread.test.mjs` | Sample downloads, upload wiring, TTS default OFF & projector speech synthesis |
+| **Public Tree Audit** | `tools/check-public.mjs` | Ensures zero real student rosters, grades, private banks, or API keys exist in the repository (`165 / 165` tests + build + audit) |
 
 ---
 
