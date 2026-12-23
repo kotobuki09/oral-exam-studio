@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#101827">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
 <meta name="description" content="Màn hình trình chiếu câu hỏi thi vấn đáp, dữ kiện hỗ trợ và hướng dẫn trả lời dành cho sinh viên.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Oral Exam Studio">
@@ -28,17 +29,19 @@
 <main class="proj">
   <header class="proj-bar">
     <div class="proj-brand">
-      <img src="icon.svg" width="40" height="40" alt="">
-      <div>
-        <p class="proj-eyebrow">ORAL EXAM STUDIO</p>
-        <span id="meta" class="proj-meta">MÀN HÌNH CÂU HỎI</span>
+      <img src="icon.svg" width="32" height="32" alt="">
+      <div class="proj-brand-text">
+        <p class="proj-eyebrow">Oral Exam</p>
+        <span id="meta" class="proj-meta">Màn hình câu hỏi</span>
       </div>
     </div>
     <div class="proj-bar-right">
       <span id="timer" class="proj-timer" aria-live="off"></span>
       <button id="proj-draw-btn" class="proj-toggle" type="button" title="Rút câu hỏi ngẫu nhiên mới">↻ Rút câu mới</button>
-      <button id="autoread" class="proj-toggle" type="button" aria-pressed="true"
-              title="Tự động đọc câu hỏi khi xuất hiện">Tự động đọc: BẬT</button>
+      <button id="proj-theme" class="proj-toggle proj-theme-toggle" type="button" aria-pressed="false"
+              title="Chuyển giao diện sáng hoặc tối">Giao diện: Sáng</button>
+      <button id="autoread" class="proj-toggle is-off" type="button" aria-pressed="false"
+              title="Không tự đọc. Bấm để bật tự động đọc câu hỏi.">Tự động đọc: TẮT</button>
       <button id="fullscreen" class="proj-fs" type="button">Toàn màn hình</button>
     </div>
   </header>

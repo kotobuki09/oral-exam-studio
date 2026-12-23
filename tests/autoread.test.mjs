@@ -9,15 +9,15 @@ const build=read('tools/build.mjs');
 
 test('auto-read: the projection screen offers a toggle',()=>{
  assert.match(html,/id="autoread"/,'toggle button exists');
- assert.match(html,/aria-pressed="true"/,'starts pressed (auto-read on)');
+ assert.match(html,/aria-pressed="false"/,'starts unpressed (auto-read off by default)');
  assert.match(html,/Tự động đọc/,'label is explicit in Vietnamese');
 });
 
-test('auto-read: defaults to on and is remembered',()=>{
+test('auto-read: defaults to off and is remembered',()=>{
  assert.match(proj,/AUTO_READ_KEY/,'a storage key exists');
  assert.match(proj,/localStorage\.getItem\(AUTO_READ_KEY\)/,'reads the stored choice');
  assert.match(proj,/localStorage\.setItem\(AUTO_READ_KEY/,'persists the choice');
- assert.match(proj,/v===null\?true:v==='yes'/,'defaults to on when unset');
+ assert.match(proj,/v==='yes'/,'defaults to off when unset');
 });
 
 test('auto-read: switching off stops speech already in progress',()=>{

@@ -17,11 +17,21 @@ export function stopSpeech(){
  if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}
  if(typeof window!=='undefined')window.speechSynthesis?.cancel();
 }
+function pickBrowserVoice(lang){
+ try{
+  const target=lang==='vi'?'vi':'en';
+  const voices=window.speechSynthesis?.getVoices?.()||[];
+  return voices.find(v=>String(v.lang||'').toLowerCase().startsWith(target))||null;
+ }catch{return null;}
+}
 function browserVoice(text,lang){
- if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window))throw Error('Voice is unavailable in this browser.');
+ if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window))throw Error('Trình duyệt này không hỗ trợ đọc giọng nói.');
  const utterance=new SpeechSynthesisUtterance(text);
  utterance.lang=lang==='vi'?'vi-VN':'en-US';utterance.rate=.95;utterance.pitch=1;
- window.speechSynthesis.cancel();window.speechSynthesis.speak(utterance);
+ const voice=pickBrowserVoice(lang);
+ if(voice)utterance.voice=voice;
+ try{window.speechSynthesis.cancel();if(window.speechSynthesis.paused)window.speechSynthesis.resume();window.speechSynthesis.speak(utterance);}
+ catch{throw Error('Không thể phát giọng đọc lúc này.');}
  return 'browser';
 }
 export async function speakQuestion(text,lang='en'){

@@ -354,3 +354,41 @@ export function installStarterBank(state,payload){
  C.event(state,'STARTER_BANK_INSTALLED',{added:added.length,kind:STARTER_BANK_KIND});
  return {value:added.length};
 }
+/** Remove untouched starter/demo records from a real-mode workspace.
+ *  Never deletes any question, student, or exam referenced by an attempt, and never
+ *  touches custom user-added content. */
+export function purgeUntouchedStarterData(state){
+ if(!state||!Array.isArray(state.questions)||!Array.isArray(state.students)||!Array.isArray(state.exams))
+  return {value:{questions:0,students:0,exams:0}};
+ const attempts=Array.isArray(state.attempts)?state.attempts:[];
+ const usedQ=new Set();
+ const usedS=new Set();
+ const usedE=new Set();
+ for(const a of attempts){
+  if(a?.student_id)usedS.add(a.student_id);
+  if(a?.exam_id)usedE.add(a.exam_id);
+  for(const x of (a?.assignments||[])){
+   if(x?.snapshot?.id)usedQ.add(x.snapshot.id);
+   if(x?.question_id)usedQ.add(x.question_id);
+  }
+ }
+ const isStarterQ=q=>typeof q?.id==='string'&&q.id.startsWith('DEMO-')&&!usedQ.has(q.id);
+ const isStarterS=s=>/^DEMO\d{3}$/.test(String(s?.student_id||''))&&s?.class_name==='HSB-DEMO'&&!usedS.has(s.student_id);
+ const isStarterE=e=>e?.id==='exam-demo'&&e?.class_name==='HSB-DEMO'&&!usedE.has(e.id);
+ const qBefore=state.questions.length,sBefore=state.students.length,eBefore=state.exams.length;
+ state.questions=state.questions.filter(q=>!isStarterQ(q));
+ state.students=state.students.filter(s=>!isStarterS(s));
+ state.exams=state.exams.filter(e=>!isStarterE(e));
+ const removed={
+  questions:qBefore-state.questions.length,
+  students:sBefore-state.students.length,
+  exams:eBefore-state.exams.length
+ };
+ if(state.settings&&!state.questions.some(q=>String(q.id||'').startsWith('DEMO-'))){
+  delete state.settings[STARTER_BANK_FLAG];
+ }
+ if(removed.questions||removed.students||removed.exams){
+  C.event(state,'STARTER_DATA_PURGED',removed);
+ }
+ return {value:removed};
+}

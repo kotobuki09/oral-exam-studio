@@ -8,8 +8,8 @@ import {mode,read,transact,initialize,channel} from './db.js';
 import {readXlsxRows} from './xlsx.js';
 import {validateVietnamesePayload,installVietnameseBank,updateVietnameseBankContent,
  VIETNAMESE_BANK_SEED_FLAG,VIETNAMESE_BANK_REVISION_FLAG,
- validateStarterPayload,installStarterBank,STARTER_BANK_FLAG,STARTER_BANK_KIND} from './course-bank.js';
-import {COURSE_ID,currentCourse,DEFAULT_COURSE,courseUrl} from './courses.js';
+ validateStarterPayload,installStarterBank,purgeUntouchedStarterData,STARTER_BANK_FLAG,STARTER_BANK_KIND} from './course-bank.js';
+import {COURSE_ID,currentCourse,DEFAULT_COURSE,courseUrl,courseDisplayLabel} from './courses.js';
 import {usableQuestions,pickNext,filterQuestions,excerpt,pushHistory,shuffleBag,fmtClock} from './roulette-core.js';
 import {speakQuestion,stopSpeech} from './speech.js';
 
@@ -18,6 +18,7 @@ const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
 const pad=n=>String(n).padStart(2,'0');
 const app=$('#app'),dialog=$('#dialog');
 const COURSE=currentCourse();
+const COURSE_META=courseDisplayLabel(COURSE,mode);
 let S=null,currentId='',search='',busy=false,bootError=null,justDrawn=false,timerEnd=0,timerInterval=0;
 const THEME_KEY='oral-studio-theme';
 function getTheme(){try{const v=localStorage.getItem(THEME_KEY);return v==='dark'||v==='light'?v:(window.matchMedia?.('(prefers-color-scheme: dark)').matches?'dark':'light');}catch{return 'light';}}
@@ -47,7 +48,8 @@ const inlineCode=s=>h(s).replace(/`([^`]+)`/g,(_,m)=>`<code>${m}</code>`); // m 
 function tableHTML(t){return `<div class="tablewrap"><table><thead><tr>${(t.headers||[]).map(x=>`<th scope="col">${h(x)}</th>`).join('')}</tr></thead><tbody>${(t.rows||[]).map(r=>`<tr>${r.map(v=>v===null?'<code class="sql-null">NULL</code>':h(v)).join('')}</tr>`).join('')}</tbody></table></div>`;}
 function questionHTML(q){
  const lesson=q.integrated?`TÍCH HỢP · BÀI ${(q.lecture_ids||[]).join(', ')}`:`BÀI ${pad((q.lecture_ids||[1])[0])}`;
- const meta=`<header class="v12-source-meta"><span>${h(lesson)}</span><span>NHÓM ${h(q.question_group||'')}</span><span>${h(q.difficulty_label||q.difficulty_band||'')}</span>${q.question_form?`<span>${h(q.question_form)}</span>`:''}<span>${h(q.id)}</span></header>`;
+ const gLabel=q.question_group==='A'||q.question_group==='B'?`<span>NHÓM ${h(q.question_group)}</span>`:'';
+ const meta=`<header class="v12-source-meta"><span>${h(lesson)}</span>${gLabel}<span>${h(q.difficulty_label||q.difficulty_band||'')}</span>${q.question_form?`<span>${h(q.question_form)}</span>`:''}<span>${h(q.id)}</span></header>`;
  const prompt=q.prompt_vi||q.task_vi||q.prompt_en||q.task_en||'(Câu hỏi chưa có nội dung.)';
  const answerHint=q.response_instructions_vi||q.response_instructions;
  const focus=`<div class="v12-source-focus"><span>CÂU HỎI</span><h2 lang="vi" tabindex="-1">${inlineCode(prompt)}</h2><small>${h(q.topic_vi||q.topic||'')}</small>${answerHint?`<div class="v12-source-answer-hint"><span>CÁCH TRẢ LỜI</span><p>${h(answerHint)}</p></div>`:''}</div>`;
@@ -294,9 +296,9 @@ function render(){
  const historyChips=history.length?`<div class="rq-history" aria-label="Các câu vừa quay trước đó"><span class="rq-history-label">VỪA QUAY:</span>${history.slice(0,6).map(x=>`<button type="button" class="rq-history-chip" data-act="view" data-id="${h(x.id)}" title="${h(excerpt(qById.get(x.id),90))}">${h(x.id.split('-').slice(-2).join('-'))}</button>`).join('')}</div>`:'';
  app.innerHTML=`<div class="rq-page">
   <header class="rq-topbar">
-   <div class="rq-brand"><img src="icon.svg" width="30" height="30" alt=""><div><strong>Oral Exam</strong><span>${h(COURSE_ID)} · quay câu hỏi vấn đáp</span></div></div>
+   <div class="rq-brand"><img src="icon.svg" width="30" height="30" alt=""><div><strong>Oral Exam</strong><span>${h(COURSE_META.label)} · quay câu hỏi vấn đáp</span></div></div>
    <div class="rq-top-actions">
-    ${mode==='demo'?'<span class="rq-chip rq-chip-demo">DỮ LIỆU DÙNG THỬ</span>':''}
+    ${mode==='demo'?'<span class="rq-chip rq-chip-demo">Dùng thử</span>':''}
     <button type="button" class="rq-btn rq-btn-ghost rq-theme-toggle" data-act="theme" aria-pressed="${getTheme()==='dark'}" aria-label="${getTheme()==='dark'?'Chuyển sang giao diện sáng':'Chuyển sang giao diện tối'}" title="${getTheme()==='dark'?'Chuyển sang giao diện sáng':'Chuyển sang giao diện tối'}">${getTheme()==='dark'?'☀ Giao diện: Tối':'☾ Giao diện: Sáng'}</button>
     <button type="button" class="rq-btn rq-btn-ghost" data-act="sound" aria-pressed="${soundEnabled()}">${soundEnabled()?'Âm thanh: Bật':'Âm thanh: Tắt'}</button>
     <button type="button" class="rq-btn rq-btn-ghost" data-act="import-bank">Nạp câu hỏi</button>
@@ -311,10 +313,10 @@ function render(){
     <div class="rq-reel-host">${landedReels(values)}</div>
     <div class="rq-card${justDrawn?' is-just-drawn':''}" aria-live="polite">${q?questionHTML(q):`
      <div class="rq-empty">
-      <span class="rq-empty-kicker">${usable.length?`${usable.length.toLocaleString('vi-VN')} CÂU TRONG NGÂN HÀNG`:'NGÂN HÀNG TRỐNG'}</span>
+      <span class="rq-empty-kicker">${usable.length?`${usable.length.toLocaleString('vi-VN')} câu trong ngân hàng`:'Ngân hàng trống'}</span>
       <h2>${usable.length?'Bấm quay để mở một câu hỏi ngẫu nhiên':'Nạp ngân hàng để bắt đầu quay'}</h2>
-      <p>${usable.length?'Mỗi lượt quay chọn đúng một câu, không lặp lại trong vòng cho tới khi hết ngân hàng.':'Nạp file JSON/CSV/Excel theo mẫu trong thư mục templates. Ngân hàng đã nạp sẽ ở lại trình duyệt này.'}</p>
-      ${usable.length?'':`${bootError?`<div class="rq-boot-warn">Không nạp được bộ câu hỏi sẵn có: ${h(bootError.message)}</div>`:''}<button type="button" class="rq-btn rq-btn-primary" data-act="import-bank">Nạp câu hỏi</button>`}
+      <p>${usable.length?'Mỗi lượt quay chọn đúng một câu, không lặp lại trong vòng cho tới khi hết ngân hàng.':'Tải file câu hỏi (JSON, CSV hoặc Excel) để bắt đầu quay, hoặc vào Studio để nhập từng câu. Muốn xem thử ngay có thể bấm “Dùng thử”.'}</p>
+      ${usable.length?'':`${bootError?`<div class="rq-boot-warn">Không nạp được bộ câu hỏi sẵn có: ${h(bootError.message)}</div>`:''}<div class="btnrow"><button type="button" class="rq-btn rq-btn-primary" data-act="import-bank">Nạp câu hỏi</button><button type="button" class="rq-btn rq-btn-ghost" data-act="toggle-demo">Thử với dữ liệu mẫu</button></div>`}
      </div>`}</div>
     ${q?`<div class="rq-card-actions">
      <button type="button" class="rq-btn rq-btn-ghost" data-act="timer">${timerEnd?'⏱ '+fmtClock(timerLeft())+' · Dừng':'⏱ Bấm giờ 2 phút'}</button>
@@ -340,7 +342,7 @@ function render(){
     <div class="rq-list" role="list">
      ${shown.map(x=>`<div class="rq-row${x.id===currentId?' is-current':''}" role="listitem" data-act="view" data-id="${h(x.id)}" ${x.id===currentId?'aria-current="true"':''} title="Xem câu này">
        <span class="rq-row-id">${h(x.id)}</span>
-       <span class="rq-row-meta">${x.integrated?'Tích hợp':`Bài ${pad((x.lecture_ids||[1])[0])}`} · ${h(x.question_form||x.difficulty_label||('Nhóm '+(x.question_group||'A')))}</span>
+       <span class="rq-row-meta">${x.integrated?'Tích hợp':`Bài ${pad((x.lecture_ids||[1])[0])}`}${x.question_form||x.difficulty_label?` · ${h(x.question_form||x.difficulty_label)}`:x.question_group==='A'||x.question_group==='B'?` · Nhóm ${h(x.question_group)}`:''}</span>
        <span class="rq-row-text">${h(excerpt(x))}</span>
        <button type="button" class="rq-row-view" data-act="view" data-id="${h(x.id)}" ${x.id===currentId?'disabled':''}>${x.id===currentId?'Đang xem':'Xem'}</button>
       </div>`).join('')||`<p class="rq-list-empty">Không có câu nào khớp “${h(search)}”.</p>`}
@@ -573,11 +575,11 @@ async function seedVietnameseBank(){
   ?updateVietnameseBankContent(s,payload,mode)
   :installVietnameseBank(s,payload,mode));
 }
-/* The generic starter course ships a small synthetic bank so a fresh install is usable
- * immediately. A course that already has questions is never touched. */
+/* The demo workspace ships a synthetic bank so users can try the app immediately.
+ * Real mode always starts completely clean with zero sample data. */
 const STARTER_COURSE=COURSE_ID===DEFAULT_COURSE.id&&COURSE.school==='DEMO';
 async function seedStarterBank(){
- if(!STARTER_COURSE)return;
+ if(!STARTER_COURSE||mode!=='demo')return;
  if((await read())?.settings?.[STARTER_BANK_FLAG])return;
  const r=await fetch('./data/demo-bank.json',{cache:'no-cache'});
  if(!r.ok)return;
@@ -586,13 +588,23 @@ async function seedStarterBank(){
  validateStarterPayload(payload);
  await transact(s=>installStarterBank(s,payload));
 }
+async function cleanRealStarterData(){
+ if(!STARTER_COURSE||mode==='demo')return;
+ const cur=await read();
+ if(!cur)return;
+ const hasStarter=(cur.questions||[]).some(q=>String(q.id||'').startsWith('DEMO-'))
+  ||(cur.students||[]).some(s=>/^DEMO\d{3}$/.test(String(s.student_id||''))&&s.class_name==='HSB-DEMO')
+  ||(cur.exams||[]).some(e=>e.id==='exam-demo'&&e.class_name==='HSB-DEMO');
+ if(hasStarter)await transact(s=>purgeUntouchedStarterData(s));
+}
 async function boot(){
- document.title=`${COURSE_ID} · Quay câu hỏi | Oral Exam`;
+ document.title=`${COURSE_META.label} · Quay câu hỏi | Oral Exam`;
  if(location.protocol==='file:'){$('#boot-message').textContent='Hãy chạy máy chủ cục bộ (npm start), không mở file:// trực tiếp.';return;}
  try{
   const existing=await read();
   if(!existing)await initialize([]);
   try{await seedVietnameseBank();}catch(error){bootError=error;console.error('Bank seed failed',error);}
+  try{await cleanRealStarterData();}catch(error){console.error('Starter cleanup failed',error);}
   try{await seedStarterBank();}catch(error){bootError=error;console.error('Starter bank seed failed',error);}
   await refresh();
   const hashId=decodeURIComponent(location.hash.slice(1)||'');

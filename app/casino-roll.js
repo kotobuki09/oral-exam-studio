@@ -23,17 +23,17 @@ export function topicIconSVG(lec){
 }
 
 /** Inline preview; no question is drawn by rendering this panel. */
-export function casinoReadyPanel({studentName='',studentId='',approvedCount=0,flow='',course={id:'HSB3102E',title:'Database Design & Development',topics:SCENES}}){
+export function casinoReadyPanel({studentName='',studentId='',approvedCount=0,flow='',course={id:'ORAL EXAM',title:'Không gian thi vấn đáp',topics:SCENES}}){
  return `<section class="c9-room" aria-label="Bàn rút câu hỏi">
-  <div class="c9-room-top"><div class="c9-live"><i aria-hidden="true"></i> PHIÊN RÚT ĐỀ TRỰC TIẾP <span class="c9-mark">· ${esc(course.id)}</span></div><span class="c9-room-series">BỘ CÂU HỎI / 01 — 02</span></div>
-  <div class="c9-room-body"><div class="c9-room-copy"><span class="c9-draw-kicker">KỲ THI VẤN ĐÁP · ${esc(course.id)}</span><h2>Sẵn sàng rút câu hỏi</h2><p>Bắt đầu lượt thi của sinh viên đang chọn. Hệ thống khóa một cặp câu A/B và chỉ công bố câu thứ nhất.</p>
-  <button type="button" data-act="draw" class="c9-spin-cta"><span class="c9-cta-icon" aria-hidden="true">↻</span><span>BẮT ĐẦU RÚT ĐỀ</span><span class="c9-cta-arrow" aria-hidden="true">→</span></button>
+  <div class="c9-room-top"><div class="c9-live"><i aria-hidden="true"></i> Phiên rút đề <span class="c9-mark">· ${esc(course.id)}</span></div><span class="c9-room-series">Câu 01 — 02</span></div>
+  <div class="c9-room-body"><div class="c9-room-copy"><span class="c9-draw-kicker">${esc(course.id)} · Lượt thi vấn đáp</span><h2>Sẵn sàng rút câu hỏi</h2><p>Bắt đầu lượt thi của sinh viên đang chọn. Hệ thống khóa một cặp 2 câu hỏi hợp lệ và công bố câu thứ nhất.</p>
+  <button type="button" data-act="draw" class="c9-spin-cta"><span class="c9-cta-icon" aria-hidden="true">↻</span><span>Bắt đầu rút đề</span><span class="c9-cta-arrow" aria-hidden="true">→</span></button>
   <span class="c9-room-note">Cặp câu được lưu trước hiệu ứng. Không rút lại để chọn đề.</span></div>
-  <div class="c9-machine" aria-hidden="true"><div class="c9-machine-title"><span>PHẠM VI RÚT ĐỀ</span><span class="c9-machine-light">SẴN SÀNG</span></div>
-   <div class="c9-machine-reels"><div class="c9-machine-column"><small>LECTURE</small><span>?</span></div><div class="c9-machine-column"><small>TOPIC</small><span>?</span></div><div class="c9-machine-column"><small>QUESTION</small><span>?</span></div></div>
-   <div class="c9-machine-base"><span aria-hidden="true">◉ ◉ ◉</span><strong>SẴN SÀNG RÚT ĐỀ</strong><span aria-hidden="true">◉ ◉ ◉</span></div></div></div>
-  <footer class="c9-room-foot"><div><span class="c9-room-foot-label">SINH VIÊN HIỆN TẠI</span><strong>${esc(studentName)}</strong><span>${esc(studentId)}</span></div><div><span class="c9-room-foot-label">NGÂN HÀNG ĐÃ NẠP</span><strong>${Number(approvedCount).toLocaleString('vi-VN')}</strong><span>câu khả dụng</span></div><div><span class="c9-room-foot-label">CẤU TRÚC ĐỀ</span><strong>02 CÂU</strong><span>5 + 5 điểm · tổng 10</span></div></footer>
- </section><aside class="c9-room-aside">${flow}<div class="c9-instructions"><div class="c9-aside-number">Cặp câu được khóa một lần</div><p>Câu thứ hai chỉ mở sau khi chấm câu thứ nhất. Có thể bỏ qua hiệu ứng mà không thay đổi kết quả.</p><span>Đáp án và rubric không xuất hiện trên màn hình trình chiếu.</span></div></aside>`;
+  <div class="c9-machine" aria-hidden="true"><div class="c9-machine-title"><span>Cấu trúc rút đề</span><span class="c9-machine-light">Sẵn sàng</span></div>
+   <div class="c9-machine-reels"><div class="c9-machine-column"><small>Bài</small><span>?</span></div><div class="c9-machine-column"><small>Chủ đề</small><span>?</span></div><div class="c9-machine-column"><small>Mã</small><span>?</span></div></div>
+   <div class="c9-machine-base"><strong>Chờ giảng viên bắt đầu</strong></div></div></div>
+  <footer class="c9-room-foot"><div><span class="c9-room-foot-label">Sinh viên hiện tại</span><strong>${esc(studentName)}</strong><span>${esc(studentId)}</span></div><div><span class="c9-room-foot-label">Ngân hàng khả dụng</span><strong>${Number(approvedCount).toLocaleString('vi-VN')}</strong><span>câu sẵn sàng</span></div><div><span class="c9-room-foot-label">Cấu trúc đề</span><strong>2 câu</strong><span>5 + 5 điểm · tổng 10</span></div></footer>
+ </section><aside class="c9-room-aside">${flow}<div class="c9-instructions"><div class="c9-aside-number">Cặp câu được khóa một lần</div><p>Có thể mở ngay câu thứ hai khi cần hoặc chấm gọn 1 đầu điểm /10. Bỏ qua hiệu ứng không làm đổi kết quả.</p><span>Đáp án và rubric không xuất hiện trên màn hình trình chiếu.</span></div></aside>`;
 }
 
 let context=null;
@@ -78,7 +78,7 @@ const smooth=x=>x*x*(3-2*x);
  * @param {() => Promise<void>} options.finish
  * @returns {Promise<boolean>} True when locked and visually revealed.
  */
-export async function casinoDraw({studentName='',studentId='',slot=1,lock,finish,course={id:'HSB3102E',title:'Database Design & Development',topics:SCENES},headless=false}){
+export async function casinoDraw({studentName='',studentId='',slot=1,lock,finish,course={id:'ORAL EXAM',title:'Không gian thi vấn đáp',topics:SCENES},headless=false}){
  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;
  const sceneNames=(course.topics||SCENES).map((t,i)=>String(t).split(/[ &,/-]/)[0].toUpperCase().slice(0,10)||`TOPIC${i+1}`);
  const cycles=[Array.from({length:sceneNames.length},(_,i)=>pad(i+1)),sceneNames,['Q01','Q17','Q32','Q46','Q68','Q91','Q112','Q208','Q319','Q497']];
@@ -90,12 +90,12 @@ export async function casinoDraw({studentName='',studentId='',slot=1,lock,finish
   <div class="c9-slot" role="img" aria-label="Ba ô quay bài học, chủ đề và mã câu hỏi">
     <div class="c9-finale-ring" aria-hidden="true"></div>
     <div class="c9-slot-cap"><span aria-hidden="true">✶</span><span>${esc(course.title.toUpperCase())}</span><span aria-hidden="true">✶</span></div>
-    <div class="c9-slot-reels"><div class="c9-reel"><span class="c9-reel-label">LECTURE</span><div class="c9-reel-window" data-reel="0"><div class="c9-reel-strip">${'<span class="c9-reel-symbol">?</span>'.repeat(CELLS)}</div></div><small>01—${pad(course.topics?.length||8)}</small></div>
-      <div class="c9-reel"><span class="c9-reel-label">TOPIC</span><div class="c9-reel-window" data-reel="1"><div class="c9-reel-strip">${'<span class="c9-reel-symbol">?</span>'.repeat(CELLS)}</div></div><small>CHỜ XÁC NHẬN</small></div>
-      <div class="c9-reel"><span class="c9-reel-label">QUESTION</span><div class="c9-reel-window" data-reel="2"><div class="c9-reel-strip">${'<span class="c9-reel-symbol">?</span>'.repeat(CELLS)}</div></div><small>MÃ ĐỀ</small></div></div>
+    <div class="c9-slot-reels"><div class="c9-reel"><span class="c9-reel-label">BÀI HỌC</span><div class="c9-reel-window" data-reel="0"><div class="c9-reel-strip">${'<span class="c9-reel-symbol">?</span>'.repeat(CELLS)}</div></div><small>01—${pad(course.topics?.length||1)}</small></div>
+      <div class="c9-reel"><span class="c9-reel-label">CHỦ ĐỀ</span><div class="c9-reel-window" data-reel="1"><div class="c9-reel-strip">${'<span class="c9-reel-symbol">?</span>'.repeat(CELLS)}</div></div><small>CHỜ XÁC NHẬN</small></div>
+      <div class="c9-reel"><span class="c9-reel-label">MÃ CÂU</span><div class="c9-reel-window" data-reel="2"><div class="c9-reel-strip">${'<span class="c9-reel-symbol">?</span>'.repeat(CELLS)}</div></div><small>MÃ ĐỀ</small></div></div>
     <div class="c9-slot-under"><div class="c9-bulbs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="c9-slot-indicator" data-roll-status aria-live="polite">ĐANG KHÓA CẶP CÂU HỎI…</div><div class="c9-bulbs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
   </div>
-  <div class="c9-result"><div class="c9-ticket-stub" aria-hidden="true"><span>CÂU</span><b>${pad(slot)}</b><span>NHÓM ${slot===2?'B':'A'}</span></div><div class="c9-ticket-content" aria-live="polite"><span class="c9-result-kicker" data-roll-kicker hidden></span><span class="c9-ticket-heading">Câu hỏi dành cho bạn</span><div class="c9-ticket-topic-badge" data-roll-badge></div><strong data-roll-title>Đang chuẩn bị rút đề</strong><p data-roll-description>${slot===2?'Câu thứ hai đã được gán cùng câu thứ nhất. Đây là thao tác mở niêm phong, không phải rút mới.':'Hai câu được khóa trước khi các trục bắt đầu quay.'}</p></div><div class="c9-ticket-footer"><span class="c9-ticket-owner"><small>ĐẾN LƯỢT BẠN</small>${esc(studentName||studentId||'Tự tin trình bày')}</span><button type="button" class="c9-continue" hidden>Vào câu hỏi <span aria-hidden="true">→</span></button></div></div>
+  <div class="c9-result"><div class="c9-ticket-stub" aria-hidden="true"><span>CÂU</span><b>${pad(slot)}</b><span>LƯỢT THI</span></div><div class="c9-ticket-content" aria-live="polite"><span class="c9-result-kicker" data-roll-kicker hidden></span><span class="c9-ticket-heading">Câu hỏi dành cho bạn</span><div class="c9-ticket-topic-badge" data-roll-badge></div><strong data-roll-title>Đang chuẩn bị rút đề</strong><p data-roll-description>${slot===2?'Câu thứ hai đã được gán cùng câu thứ nhất. Đây là thao tác mở niêm phong, không phải rút mới.':'Hai câu được khóa trước khi các trục bắt đầu quay.'}</p></div><div class="c9-ticket-footer"><span class="c9-ticket-owner"><small>ĐẾN LƯỢT BẠN</small>${esc(studentName||studentId||'Tự tin trình bày')}</span><button type="button" class="c9-continue" hidden>Vào câu hỏi <span aria-hidden="true">→</span></button></div></div>
   <div class="c9-stage-footer"><span><i></i> CẶP CÂU CHỈ ĐƯỢC RÚT MỘT LẦN</span><span>KHÔNG RÚT LẠI · KHÔNG HIỂN THỊ ĐÁP ÁN</span></div>
  </div>`;
  if(headless){

@@ -17,7 +17,9 @@ test('HTML entry points configure Modern Web Guidance viewport, color-scheme, th
   }
   const projector = read('projector.html');
   assert.match(projector, /viewport-fit=cover/);
-  assert.match(projector, /<meta name="color-scheme" content="dark">/);
+  assert.match(projector, /<meta name="color-scheme" content="light dark">/);
+  assert.match(projector, /media="\(prefers-color-scheme: light\)"/);
+  assert.match(projector, /media="\(prefers-color-scheme: dark\)"/);
   assert.match(projector, /property="og:title"/);
 });
 

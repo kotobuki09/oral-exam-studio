@@ -93,13 +93,74 @@ export function scoreTotal(scores, rubric) {
 /* Structural validation only: the fields the draw and the gradebook actually depend on.
  * Content completeness (key points, rubric detail, Vietnamese half, source reference) is
  * advisory — see assessmentQualityIssues() — and never rejects a loaded question. */
+export function normalizeQuestionGroup(value){
+ const v=String(value??'').trim().toUpperCase();
+ return v==='A'||v==='B'?v:'ALL';
+}
+export function parseLectureIds(raw,maxLectures=courseTopics().length){
+ const max=Math.max(1,Number(maxLectures)||1);
+ if(Array.isArray(raw)){
+  const nums=[...new Set(raw.map(n=>Number(n)).filter(n=>Number.isInteger(n)&&n>=1&&n<=max))];
+  return nums.length?nums:[1];
+ }
+ const text=String(raw??'').trim();
+ if(!text||/^(all|tất cả|tat ca|\*)$/i.test(text))return [1];
+ const matches=text.match(/\d+/g)||[];
+ const nums=[...new Set(matches.map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=max))];
+ return nums.length?nums:[1];
+}
+export function groupQuestionsBy(questions,mode='lecture',topics=courseTopics()){
+ const list=Array.isArray(questions)?questions:[];
+ if(mode==='all'){
+  return [{key:'all',title:'Tất cả câu hỏi',subtitle:'Gộp chung toàn bộ ngân hàng theo môn học',items:list}];
+ }
+ if(mode==='topic'){
+  const map=new Map();
+  for(const q of list){
+   const label=String(q.topic_vi||q.topic||'').trim()||'Chủ đề chung';
+   if(!map.has(label))map.set(label,[]);
+   map.get(label).push(q);
+  }
+  return [...map.entries()].sort((a,b)=>a[0].localeCompare(b[0],'vi')).map(([title,items])=>({key:`topic:${title}`,title,subtitle:`${items.length} câu hỏi`,items}));
+ }
+ if(mode==='group'){
+  const buckets=[
+   ['A','Nhóm A','Mã nhóm A từ nguồn cũ',list.filter(q=>normalizeQuestionGroup(q.question_group)==='A')],
+   ['B','Nhóm B','Mã nhóm B từ nguồn cũ',list.filter(q=>normalizeQuestionGroup(q.question_group)==='B')],
+   ['ALL','Câu hỏi chung','Không phân chia A/B',list.filter(q=>normalizeQuestionGroup(q.question_group)==='ALL')]
+  ].filter(b=>b[3].length>0);
+  return buckets.map(([key,title,subtitle,items])=>({key:`group:${key}`,title,subtitle,items}));
+ }
+ const byLec=new Map(),integrated=[];
+ for(const q of list){
+  const ids=Array.isArray(q.lecture_ids)?q.lecture_ids:[];
+  if(q.integrated||ids.length>1){integrated.push(q);continue;}
+  const lec=ids[0]||1;
+  if(!byLec.has(lec))byLec.set(lec,[]);
+  byLec.get(lec).push(q);
+ }
+ const groups=[...byLec.entries()].sort((a,b)=>a[0]-b[0]).map(([lec,items])=>{
+  const topicName=topics[lec-1]||'';
+  return {
+   key:`lecture:${lec}`,
+   lecture:lec,
+   title:topicName&&topicName!=='Tất cả câu hỏi'?`Bài ${String(lec).padStart(2,'0')} · ${topicName}`:`Bài ${String(lec).padStart(2,'0')}`,
+   subtitle:`${items.length} câu hỏi`,
+   items
+  };
+ });
+ if(integrated.length){
+  groups.push({key:'lecture:integrated',lecture:0,title:'Tích hợp / Nhiều bài',subtitle:`${integrated.length} câu hỏi`,items:integrated});
+ }
+ return groups;
+}
 export function validateQuestion(q, forApproval=false) {
  const errors=[]; const check=(b,m)=>{if(!b)errors.push(m);};
  if(!q || typeof q!=='object' || Array.isArray(q))return ['Question must be an object'];
  check(typeof q.id==='string' && !!q.id.trim(),'Missing id');
  check(typeof q.family_id==='string' && !!q.family_id.trim(),'Missing family_id');
  check(Array.isArray(q.lecture_ids)&&q.lecture_ids.length>0&&q.lecture_ids.every(n=>Number.isInteger(n)&&n>=1&&n<=courseTopics().length),`lecture_ids must be numbers 1-${courseTopics().length}`);
- check(['A','B'].includes(q.question_group),'question_group must be A or B');
+ check(['A','B','ALL',''].includes(q.question_group??'ALL'),'question_group must be A, B, or ALL');
  check(['standard','stretch'].includes(q.difficulty_band),'difficulty_band must be standard or stretch');
  check(['DRAFT','APPROVED','ARCHIVED'].includes(q.review_status),'Invalid review_status');
  check(Number.isInteger(q.version)&&q.version>=1,'Invalid question version');
@@ -149,22 +210,18 @@ export function usedAssignments(attempts, examId) {
    preserved), then pick one family uniformly, (3) pick a member uniformly inside it.
    A pair is always drawn from two *different* families, so the candidate set is the set of
    admissible A/B family combinations; each combination is one family-level option. */
-export function choosePair(bank, exam, attempts=[], index=randomIndex) {
- const all=eligible(bank,exam), used=usedAssignments(attempts,exam.id);
- const counts=new Map(), uses=new Map();
- used.forEach(x=>{uses.set(x.snapshot.family_id,(uses.get(x.snapshot.family_id)||0)+1);x.snapshot.lecture_ids.forEach(l=>counts.set(l,(counts.get(l)||0)+1));});
- const avail=all.filter(q=>exam.allow_reuse || !uses.has(q.family_id));
- const A=avail.filter(q=>q.question_group==='A'), B=avail.filter(q=>q.question_group==='B');
+function buildPairOptions(avail,exam,uses,counts,requireAB){
  const byFamily=new Map();
- for(const q of avail){if(!byFamily.has(q.family_id))byFamily.set(q.family_id,{A:[],B:[]});byFamily.get(q.family_id)[q.question_group].push(q);}
+ for(const q of avail){
+  if(!byFamily.has(q.family_id))byFamily.set(q.family_id,{A:[],B:[],ALL:[]});
+  const g=normalizeQuestionGroup(q.question_group);
+  byFamily.get(q.family_id)[g].push(q);
+ }
  const familyIds=[...byFamily.keys()];
  let best=null, options=[];
  for(let i=0;i<familyIds.length;i++)for(let j=i+1;j<familyIds.length;j++){
   const fa=byFamily.get(familyIds[i]), fb=byFamily.get(familyIds[j]);
   let local=null, pairs=[];
-  /* Only real A/B pairs count. A family may hold only A members or only B members (the
-     shipped bank has families of one group), so a direction with an empty side yields no
-     pair at all — pushing [a, undefined] here used to crash the draw. */
   const consider=(a,b)=>{
    if(!a||!b)return;
    if(!exam.allow_same_lecture && a.lecture_ids.some(l=>b.lecture_ids.includes(l)))return;
@@ -174,47 +231,101 @@ export function choosePair(bank, exam, attempts=[], index=randomIndex) {
    if(!local || cost[0]<local[0] || (cost[0]===local[0]&&cost[1]<local[1])){local=cost;pairs=[[a,b]];}
    else if(cost[0]===local[0]&&cost[1]===local[1])pairs.push([a,b]);
   };
-  for(const a of fa.A) for(const b of fb.B) consider(a,b);
-  for(const a of fb.A) for(const b of fa.B) consider(a,b); // the combination is unordered; try both directions
+  if(requireAB){
+   for(const a of fa.A) for(const b of fb.B) consider(a,b);
+   for(const a of fb.A) for(const b of fa.B) consider(a,b);
+  }else{
+   const ma=[...fa.A,...fa.B,...fa.ALL], mb=[...fb.A,...fb.B,...fb.ALL];
+   for(const a of ma) for(const b of mb) consider(a,b);
+  }
   if(!pairs.length)continue;
   if(!best)best=local;
   if(local[0]<best[0] || (local[0]===best[0]&&local[1]<best[1])){best=local;options=[pairs];}
   else if(local[0]===best[0]&&local[1]===best[1])options.push(pairs);
  }
- assert(options.length,'No valid A/B pair remains. Review scope, approvals, families, or explicitly change the reuse policy.');
- /* options holds one entry per admissible family combination, each a list of equally
-    cheapest member pairs. Pick a combination uniformly, then a pair uniformly inside it.
-    randomIndex() requires n>=1, so a combination with no member pair must never reach it. */
- const usable=options.filter(list=>Array.isArray(list)&&list.length>0);
- assert(usable.length,'No valid A/B pair remains. Review scope, approvals, families, or explicitly change the reuse policy.');
+ return options.filter(list=>Array.isArray(list)&&list.length>0);
+}
+export function choosePair(bank, exam, attempts=[], index=randomIndex) {
+ const all=eligible(bank,exam), used=usedAssignments(attempts,exam.id);
+ const counts=new Map(), uses=new Map();
+ used.forEach(x=>{uses.set(x.snapshot.family_id,(uses.get(x.snapshot.family_id)||0)+1);x.snapshot.lecture_ids.forEach(l=>counts.set(l,(counts.get(l)||0)+1));});
+ const avail=all.filter(q=>exam.allow_reuse || !uses.has(q.family_id));
+ const mode=exam.pair_mode||'auto';
+ let usable=[];
+ if(mode==='ab'){
+  usable=buildPairOptions(avail,exam,uses,counts,true);
+ }else if(mode==='any'){
+  usable=buildPairOptions(avail,exam,uses,counts,false);
+ }else{
+  const hasA=avail.some(q=>normalizeQuestionGroup(q.question_group)==='A');
+  const hasB=avail.some(q=>normalizeQuestionGroup(q.question_group)==='B');
+  const hasAll=avail.some(q=>normalizeQuestionGroup(q.question_group)==='ALL');
+  if(hasA&&hasB&&!hasAll)usable=buildPairOptions(avail,exam,uses,counts,true);
+  if(!usable.length)usable=buildPairOptions(avail,exam,uses,counts,false);
+ }
+ assert(usable.length,'Không đủ cặp câu hợp lệ. Hãy thêm câu hỏi, mở rộng phạm vi bài học hoặc bật cho phép lặp / cùng bài.');
  const chosen=usable[index(usable.length)];
  const pair=chosen[index(chosen.length)];
- assert(Array.isArray(pair)&&pair.length===2,'No valid A/B pair remains.');
+ assert(Array.isArray(pair)&&pair.length===2,'Không đủ cặp câu hợp lệ.');
  return pair.map(clone);
 }
-/* Exact capacity: maximum bipartite matching between A-members and B-members (Kuhn's
-   augmenting paths) over the same hard constraints choosePair enforces. Two questions of
-   the same family never pair, so a family contributes at most one member to the matching;
-   with allow_reuse the exam history is ignored, exactly as in choosePair. */
+/* Exact capacity: maximum bipartite matching for A/B mode, or greedy/exact distinct-family
+   pairing for flexible (any / subject-all) mode. */
 export function capacity(bank, exam, attempts=[]) {
  const candidates=eligible(bank,exam);
  const used=new Set(usedAssignments(attempts,exam.id).map(a=>a.snapshot.family_id));
  const avail=exam.allow_reuse?candidates:candidates.filter(q=>!used.has(q.family_id));
- const A=avail.filter(q=>q.question_group==='A'), B=avail.filter(q=>q.question_group==='B');
- const edges=new Map(A.map(a=>[a.id,B.filter(b=>b.family_id!==a.family_id&&(exam.allow_same_lecture||!a.lecture_ids.some(l=>b.lecture_ids.includes(l))))]));
- const byId=new Map(A.map(a=>[a.id,a]));
- const matchB=new Map(), matchA=new Map(); // b.id -> a.id, a.id -> b.id
- const augment=(aId,seen)=>{
-  for(const b of edges.get(aId)||[]){
-   if(seen.has(b.id))continue;seen.add(b.id);
-   const holder=matchB.get(b.id); // the A id currently sitting on this B, if any
-   if(holder===undefined || augment(holder,seen)){matchB.set(b.id,aId);matchA.set(aId,b.id);return true;}
-  }
-  return false;
- };
+ const countA=candidates.filter(q=>normalizeQuestionGroup(q.question_group)==='A').length;
+ const countB=candidates.filter(q=>normalizeQuestionGroup(q.question_group)==='B').length;
+ const countAll=candidates.filter(q=>normalizeQuestionGroup(q.question_group)==='ALL').length;
+ const mode=exam.pair_mode||'auto';
+ const useAB=mode==='ab'||(mode==='auto'&&countA>0&&countB>0&&countAll===0);
  let guaranteedPairs=0;
- for(const a of A)if(augment(a.id,new Set()))guaranteedPairs++;
- return {approved:candidates.length,A:candidates.filter(q=>q.question_group==='A').length,B:candidates.filter(q=>q.question_group==='B').length,families:new Set(candidates.map(q=>q.family_id)).size,unusedFamilies:new Set(candidates.filter(q=>!used.has(q.family_id)).map(q=>q.family_id)).size,guaranteedPairs};
+ if(useAB){
+  const A=avail.filter(q=>normalizeQuestionGroup(q.question_group)==='A'), B=avail.filter(q=>normalizeQuestionGroup(q.question_group)==='B');
+  const edges=new Map(A.map(a=>[a.id,B.filter(b=>b.family_id!==a.family_id&&(exam.allow_same_lecture||!a.lecture_ids.some(l=>b.lecture_ids.includes(l))))]));
+  const matchB=new Map(), matchA=new Map();
+  const augment=(aId,seen)=>{
+   for(const b of edges.get(aId)||[]){
+    if(seen.has(b.id))continue;seen.add(b.id);
+    const holder=matchB.get(b.id);
+    if(holder===undefined || augment(holder,seen)){matchB.set(b.id,aId);matchA.set(aId,b.id);return true;}
+   }
+   return false;
+  };
+  for(const a of A)if(augment(a.id,new Set()))guaranteedPairs++;
+ }
+ if(!useAB||(mode==='auto'&&guaranteedPairs===0)){
+  const byFamily=new Map();
+  for(const q of avail)if(!byFamily.has(q.family_id))byFamily.set(q.family_id,q);
+  const fams=[...byFamily.values()];
+  if(exam.allow_same_lecture){
+   guaranteedPairs=Math.floor(fams.length/2);
+  }else{
+   const taken=new Set();
+   let pairs=0;
+   for(let i=0;i<fams.length;i++){
+    if(taken.has(i))continue;
+    for(let j=i+1;j<fams.length;j++){
+     if(taken.has(j))continue;
+     if(!fams[i].lecture_ids.some(l=>fams[j].lecture_ids.includes(l))){
+      taken.add(i);taken.add(j);pairs++;break;
+     }
+    }
+   }
+   guaranteedPairs=pairs;
+  }
+ }
+ return {
+  approved:candidates.length,
+  A:countA,
+  B:countB,
+  ALL:countAll,
+  families:new Set(candidates.map(q=>q.family_id)).size,
+  unusedFamilies:new Set(candidates.filter(q=>!used.has(q.family_id)).map(q=>q.family_id)).size,
+  guaranteedPairs,
+  mode:useAB&&!(mode==='auto'&&countAll>0)?'ab':'any'
+ };
 }
 export function event(state, type, details, actor=state.settings.examiner) {
  state.audit.push({id:uid('ev'),at:now(),actor:actor||'Instructor',type,details:clone(details)});
@@ -289,8 +400,14 @@ export function replaceQuestion(state,id,slot,reason){
  const e=state.exams.find(x=>x.id===a.exam_id), active=activeAssignments(a),old=active.find(x=>x.slot===slot),other=active.find(x=>x.slot!==slot);
  assert(old&&old.exposed_at,'Only a revealed question can be replaced');
  const used=usedAssignments(state.attempts,e.id), families=new Set(used.map(x=>x.snapshot.family_id));
- let pool=eligible(qualityBank(state),e).filter(q=>q.question_group===old.snapshot.question_group&&q.family_id!==other.snapshot.family_id&&q.family_id!==old.snapshot.family_id&&(e.allow_reuse||!families.has(q.family_id))&&(e.allow_same_lecture||!q.lecture_ids.some(l=>other.snapshot.lecture_ids.includes(l))));
- assert(pool.length,'No valid replacement available');
+ let pool=eligible(qualityBank(state),e).filter(q=>{
+  if(q.family_id===other.snapshot.family_id||q.family_id===old.snapshot.family_id)return false;
+  if(!e.allow_reuse&&families.has(q.family_id))return false;
+  if(!e.allow_same_lecture&&q.lecture_ids.some(l=>other.snapshot.lecture_ids.includes(l)))return false;
+  if(e.pair_mode==='ab')return normalizeQuestionGroup(q.question_group)===normalizeQuestionGroup(old.snapshot.question_group);
+  return true;
+ });
+ assert(pool.length,'Không còn câu hỏi thay thế phù hợp.');
  const min=Math.min(...pool.map(q=>used.filter(x=>x.snapshot.family_id===q.family_id).length));pool=pool.filter(q=>used.filter(x=>x.snapshot.family_id===q.family_id).length===min);
  const q=pool[randomIndex(pool.length)];old.active=false;old.replaced_at=now();old.replacement_reason=reason;
  const next=assignment(q,slot,e.time_limit_seconds);next.exposed_at=now();a.assignments.push(next);a.status='IN_PROGRESS';a.visible_slot=slot;a.revision++;
@@ -346,7 +463,7 @@ export function publicProjection(attempt, lang='en') {
 }
 export function questionToRow(q){return [q.id,q.family_id,q.lecture_ids.join(';'),q.question_group,q.difficulty_band,q.prompt_en,q.prompt_vi||'',q.context||'',JSON.stringify(q.expected_key_points),JSON.stringify(q.rubric),JSON.stringify(q.source_refs),q.time_limit_seconds,q.integrated?'true':'false',JSON.stringify(q),q.context_vi||'',q.response_instructions||'',q.response_instructions_vi||'',q.optional_follow_up||'',q.optional_follow_up_vi||'',JSON.stringify(q.expected_key_points_vi||[]),q.title_en||'',q.title_vi||'',q.case_intro_en||'',q.case_intro_vi||'',q.task_en||'',q.task_vi||'',JSON.stringify(q.tables||[]),JSON.stringify(q.glossary||[])];}
 export const QUESTION_HEADERS=['id','family_id','lecture_ids','question_group','difficulty_band','prompt_en','prompt_vi','context','expected_key_points_json','rubric_json','source_refs_json','time_limit_seconds','integrated','full_question_json','context_vi','response_instructions','response_instructions_vi','optional_follow_up','optional_follow_up_vi','expected_key_points_vi_json','title_en','title_vi','case_intro_en','case_intro_vi','task_en','task_vi','tables_json','glossary_json'];
-export function blankQuestion(){return {id:uid('Q'),version:1,family_id:uid('F'),lecture_ids:[1],topic:'',learning_objective:'',question_group:'A',difficulty_band:'standard',prompt_en:'',prompt_vi:'',context:'',context_vi:'',response_instructions:'',response_instructions_vi:'',expected_key_points:[],expected_key_points_vi:[],acceptable_alternatives:['Equivalent correct reasoning with explicit assumptions is acceptable.'],common_misconceptions:[],optional_follow_up:'Can you explain your reasoning with one example?',optional_follow_up_vi:'',rubric:[{label:'Accuracy',max:2,expected:'',expected_vi:''},{label:'Reasoning',max:2,expected:'',expected_vi:''},{label:'Example / verification',max:1,expected:'',expected_vi:''}],max_score:5,time_limit_seconds:120,source_refs:[],review_status:'DRAFT',integrated:false,created_at:now(),updated_at:now()};}
+export function blankQuestion(){return {id:uid('Q'),version:1,family_id:uid('F'),lecture_ids:[1],topic:'',topic_vi:'',learning_objective:'',question_group:'ALL',difficulty_band:'standard',prompt_en:'',prompt_vi:'',context:'',context_vi:'',response_instructions:'',response_instructions_vi:'',expected_key_points:[],expected_key_points_vi:[],acceptable_alternatives:['Equivalent correct reasoning with explicit assumptions is acceptable.'],common_misconceptions:[],optional_follow_up:'Can you explain your reasoning with one example?',optional_follow_up_vi:'',rubric:[{label:'Accuracy',max:2,expected:'',expected_vi:''},{label:'Reasoning',max:2,expected:'',expected_vi:''},{label:'Example / verification',max:1,expected:'',expected_vi:''}],max_score:5,time_limit_seconds:120,source_refs:[],review_status:'DRAFT',integrated:false,created_at:now(),updated_at:now()};}
 export function parseBank(text,filename){
  let qs=[];
  if(filename.toLowerCase().endsWith('.json')) {const obj=JSON.parse(text);qs=Array.isArray(obj)?obj:obj.questions;assert(Array.isArray(qs),'JSON must contain a questions array');}
@@ -383,7 +500,7 @@ export function parseBankRows(rows,filename=''){
    return q;
   }
   const b=blankQuestion();
-  return {...b,id:at('id').trim()||`IMP-${crypto.randomUUID()}`,family_id:at('family_id').trim()||`F-${crypto.randomUUID()}`,lecture_ids:at('lecture_ids')?String(at('lecture_ids')).split(/[;,]/).map(n=>Number(String(n).trim())):b.lecture_ids,question_group:String(at('question_group')||b.question_group).trim().toUpperCase(),difficulty_band:String(at('difficulty_band')||'standard').trim().toLowerCase(),prompt_en:at('prompt_en'),prompt_vi:at('prompt_vi'),context:at('context'),context_vi:at('context_vi')||'',response_instructions:at('response_instructions')||'',response_instructions_vi:at('response_instructions_vi')||'',optional_follow_up:at('optional_follow_up')||'',optional_follow_up_vi:at('optional_follow_up_vi')||'',expected_key_points:JSON.parse(at('expected_key_points_json')||'[]'),expected_key_points_vi:JSON.parse(at('expected_key_points_vi_json')||'[]'),rubric:JSON.parse(at('rubric_json')||'[]'),source_refs:JSON.parse(at('source_refs_json')||'[]'),time_limit_seconds:Number(at('time_limit_seconds')||120),integrated:/^true$/i.test(String(at('integrated')).trim())};
+  return {...b,id:at('id').trim()||`IMP-${crypto.randomUUID()}`,family_id:at('family_id').trim()||`F-${crypto.randomUUID()}`,lecture_ids:at('lecture_ids')?parseLectureIds(at('lecture_ids')):b.lecture_ids,question_group:normalizeQuestionGroup(at('question_group')||b.question_group),difficulty_band:String(at('difficulty_band')||'standard').trim().toLowerCase(),prompt_en:at('prompt_en'),prompt_vi:at('prompt_vi'),context:at('context'),context_vi:at('context_vi')||'',response_instructions:at('response_instructions')||'',response_instructions_vi:at('response_instructions_vi')||'',optional_follow_up:at('optional_follow_up')||'',optional_follow_up_vi:at('optional_follow_up_vi')||'',expected_key_points:JSON.parse(at('expected_key_points_json')||'[]'),expected_key_points_vi:JSON.parse(at('expected_key_points_vi_json')||'[]'),rubric:JSON.parse(at('rubric_json')||'[]'),source_refs:JSON.parse(at('source_refs_json')||'[]'),time_limit_seconds:Number(at('time_limit_seconds')||120),integrated:/^true$/i.test(String(at('integrated')).trim())};
  });
  const errors=[],ids=new Set();
  const questions=qs.map((q,i)=>{q={...q,review_status:'DRAFT',version:Number(q.version)||1,updated_at:now()};validateQuestion(q).forEach(e=>errors.push(`Row ${i+1}: ${e}`));if(ids.has(q.id))errors.push(`Row ${i+1}: duplicate id ${q.id}`);ids.add(q.id);return q;});
@@ -453,8 +570,35 @@ export function mergeStudents(state,rows,{updateExisting=false,format='student-r
   else if(updateExisting){prior.full_name=incoming.full_name;prior.class_name=incoming.class_name;updated++;}
   else skipped++;
  }
- event(state,'STUDENTS_IMPORTED',{added,updated,skipped,format,filename});
+  event(state,'STUDENTS_IMPORTED',{added,updated,skipped,format,filename});
  return {added,updated,skipped};
+}
+export function parseBulkStudents(text,defaultClassName=''){
+ const cls=String(defaultClassName||'').trim();
+ const lines=String(text||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+ const rows=[];
+ const usedIds=new Set();
+ lines.forEach((line,idx)=>{
+  const parts=line.includes('\t')?line.split('\t'):line.includes(',')?line.split(','):line.includes(';')?line.split(';'):null;
+  let student_id='',full_name='',class_name=cls;
+  if(parts&&parts.length>=2){
+   const a=parts[0].trim(),b=parts[1].trim(),c=parts[2]?.trim();
+   // Accept either "ID, Name[, Class]" or "Name, ID[, Class]"
+   if(/^[A-Za-z0-9_.-]{2,32}$/.test(a)&&!/^\d+$/.test(b)){student_id=a;full_name=b;}
+   else if(/^[A-Za-z0-9_.-]{2,32}$/.test(b)&&!/^\d+$/.test(a)){student_id=b;full_name=a;}
+   else{student_id=a;full_name=b;}
+   if(c)class_name=c;
+  }else{
+   full_name=line;
+   let seq=idx+1;
+   do{student_id=`SV${String(seq).padStart(3,'0')}`;seq++;}while(usedIds.has(student_id));
+  }
+  if(!full_name)return;
+  if(!student_id){let seq=idx+1;do{student_id=`SV${String(seq).padStart(3,'0')}`;seq++;}while(usedIds.has(student_id));}
+  usedIds.add(student_id);
+  rows.push({student_id,full_name,class_name:class_name||'Lớp mặc định'});
+ });
+ return rows;
 }
 export function duplicateReport(questions){
  const exact=[],near=[],map=new Map();
@@ -491,7 +635,62 @@ export function validateBackup(b,mode){
   assert(Number.isInteger(a.revision)&&a.student_snapshot&&a.exam_snapshot,'Missing attempt snapshot/revision');
   assert(['PENDING','IN_PROGRESS','PAUSED','READY','COMPLETED','ABSENT'].includes(a.status),'Invalid attempt status');
   a.assignments.forEach(x=>{assert(validateQuestion(x.snapshot).length===0,'Invalid question snapshot');scoreTotal(x.scores,x.snapshot.rubric);assert([1,2].includes(x.slot)&&typeof x.active==='boolean'&&x.timer&&Number.isFinite(x.timer.remaining),'Invalid assignment');});
-  const active=activeAssignments(a);assert(active.length===0||(active.length===2&&active[0].slot===1&&active[1].slot===2&&active[0].snapshot.question_group==='A'&&active[1].snapshot.question_group==='B'&&active[0].snapshot.family_id!==active[1].snapshot.family_id),'Invalid active pair');
+  const active=activeAssignments(a);assert(active.length===0||(active.length===2&&active[0].slot===1&&active[1].slot===2&&active[0].snapshot.family_id!==active[1].snapshot.family_id),'Invalid active pair');
   if(a.status==='COMPLETED')assert(active.length===2&&active.every(x=>x.exposed_at&&scoreTotal(x.scores,x.snapshot.rubric)!==null),'Invalid completed grade');
  });return s;
 }
+export function quickQuestionFromText(text,{lecture=1,topic='',time=120,difficulty='standard',examiner='Giảng viên'}={}){
+ const prompt=String(text??'').trim();
+ assert(prompt.length>=2,'Vui lòng nhập nội dung câu hỏi.');
+ const q=blankQuestion();
+ const hasVi=/[ăâđêôơưáàảãạắằẳẵặấầẩẫậéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵ]/i.test(prompt);
+ q.prompt_vi=hasVi?prompt:'';
+ q.prompt_en=prompt;
+ q.lecture_ids=[Math.max(1,Number(lecture)||1)];
+ q.integrated=false;
+ q.topic_vi=String(topic??'').trim();
+ q.topic=q.topic_vi;
+ q.question_group='ALL';
+ q.difficulty_band=difficulty==='stretch'?'stretch':'standard';
+ q.time_limit_seconds=Math.max(30,Math.min(900,Number(time)||120));
+ q.review_status='APPROVED';
+ q.approved_by=examiner||'Giảng viên';
+ q.approved_at=now();
+ return q;
+}
+export function summarizeGrades(scores){
+ const valid=(Array.isArray(scores)?scores:[]).filter(n=>typeof n==='number'&&Number.isFinite(n));
+ const bins=[0,0,0,0,0];
+ for(const n of valid){bins[Math.min(4,Math.max(0,Math.floor(n/2)))]++;}
+ if(!valid.length)return {count:0,avg:null,min:null,max:null,passCount:0,passRate:0,bins};
+ const sum=valid.reduce((a,b)=>a+b,0);
+ const passCount=valid.filter(n=>n>=5).length;
+ return {
+  count:valid.length,
+  avg:sum/valid.length,
+  min:Math.min(...valid),
+  max:Math.max(...valid),
+  passCount,
+  passRate:Math.round((passCount/valid.length)*100),
+  bins
+ };
+}
+export function studentExamStatus(studentId,attempts,examId=''){
+ const list=(Array.isArray(attempts)?attempts:[])
+  .filter(a=>a.student_id===studentId&&(!examId||a.exam_id===examId))
+  .sort((a,b)=>(b.attempt_no||0)-(a.attempt_no||0));
+ if(!list.length)return {status:'PENDING',score:null,completedCount:0,attemptId:''};
+ const completed=list.filter(a=>a.status==='COMPLETED');
+ const latest=completed[0]||list[0];
+ let score=null;
+ if(latest.status==='COMPLETED'){
+  const xs=activeAssignments(latest);
+  if(xs.length===2){
+   const s1=scoreTotal(xs[0].scores,xs[0].snapshot.rubric);
+   const s2=scoreTotal(xs[1].scores,xs[1].snapshot.rubric);
+   if(s1!==null&&s2!==null)score=s1+s2;
+  }
+ }
+ return {status:latest.status,score,completedCount:completed.length,attemptId:latest.id};
+}
+
