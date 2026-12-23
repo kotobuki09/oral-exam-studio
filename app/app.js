@@ -1,5 +1,5 @@
 import * as C from './core.js';
-import {mode,read,transact,initialize,channel} from './db.js';
+import {mode,read,transact,initialize,channel,storageHealth} from './db.js';
 import {xlsxBytes,readXlsxRows} from './xlsx.js';
 import {casinoReadyPanel,casinoDraw} from './casino-roll.js';
 import {validateVietnamesePayload,installVietnameseBank,updateVietnameseBankContent,VIETNAMESE_BANK_SEED_FLAG,VIETNAMESE_BANK_REVISION_FLAG,LOADED_QUESTIONS_FLAG,isVietnameseSourceQuestion,validateStarterPayload,installStarterBank,purgeUntouchedStarterData,STARTER_BANK_FLAG,STARTER_BANK_KIND} from './course-bank.js';
@@ -7,7 +7,9 @@ import {assessmentImportIssues} from './assessment-quality.js';
 import {structuredQuestionIssues,autoAcceptStructuredQuestion} from './structured-quality.js';
 import {COURSE_ID,currentCourse,listCourses,addCourse,switchCourse,courseUrl,DEFAULT_COURSE,courseTopicsForMode,courseDisplayLabel} from './courses.js';
 import {speakQuestion,stopSpeech} from './speech.js';
+import {createBackup,verifyBackup,diffBackup,createRollbackSnapshot,backupSummary} from './backup.js';
 const COURSE=currentCourse();
+const APP_VERSION=(document.querySelector('meta[name="app-version"]')?.content||'').trim()||'unknown';
 const COURSE_META=courseDisplayLabel(COURSE,mode);
 const TOPICS=courseTopicsForMode(COURSE,mode);
 const $=s=>document.querySelector(s), h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -125,7 +127,7 @@ function render(){
    <div class="v6-top-context"><button class="ghost mobile-menu" data-act="toggle-menu" aria-label="Mở điều hướng" aria-controls="navigation" aria-expanded="${document.body.classList.contains('menu-open')}">${ico('menu')}</button><button class="v6-search-action" title="Tìm nhanh Ctrl+K" data-act="commands">${ico('search')}<span>Tìm nhanh</span><kbd>Ctrl K</kbd></button><span class="v6-top-crumb"><span>${h(COURSE_META.label)}</span><span class="v6-sep">/</span><strong>${h(navTitle)}</strong></span></div>
    <div class="v6-top-actions"><span class="v6-top-session">${h(e?.name||'Chưa chọn đợt thi')}</span>${btn(mode==='demo'?'Thoát dùng thử':'Dùng thử','mode',`title="${mode==='demo'?'Quay lại dữ liệu thật của Studio':'Chuyển Studio sang không gian dùng thử tách biệt'}"`,'v6-mode-switch'+(mode==='demo'?' is-demo':''))}<button type="button" class="sa-top-icon" data-act="projector" aria-label="Mở màn chiếu sinh viên" title="Mở màn chiếu sinh viên (Màn 2)">${ico('desktop')}</button><button type="button" class="v6-theme-toggle sa-top-icon" data-act="theme" aria-pressed="${getTheme()==='dark'}" aria-label="${getTheme()==='dark'?'Chuyển sang giao diện sáng':'Chuyển sang giao diện tối'}" title="${getTheme()==='dark'?'Chuyển sang giao diện sáng':'Chuyển sang giao diện tối'}">${ico(getTheme()==='dark'?'sun':'moon')}</button><span class="v6-user sa-top-avatar" title="Giảng viên">GV</span></div>
  </header>
- <main class="main" id="content" tabindex="-1">${({home:homeView,bank:bankView,students:studentsView,exam:examView,grades:gradesView,analytics:analyticsView,backup:backupView,templates:templatesView}[view])()}</main>`;
+ <main class="main" id="content" tabindex="-1">${updateNoticeHTML()}${({home:homeView,bank:bankView,students:studentsView,exam:examView,grades:gradesView,analytics:analyticsView,backup:backupView,templates:templatesView}[view])()}</main>`;
  app.querySelectorAll('[data-meter]').forEach(el=>el.classList.add(`mtr-${Math.max(0,Math.min(100,Math.round(Number(el.dataset.meter)||0)))}`));
   app.querySelectorAll('[data-meter-h]').forEach(el=>el.classList.add(`htr-${Math.max(0,Math.min(100,Math.round(Number(el.dataset.meterH)||0)))}`));
 
@@ -239,11 +241,16 @@ function v8HomeView(){
  const coverage=TOPICS.map((name,i)=>({no:i+1,name,count:C.qualityBank(S).filter(q=>q.lecture_ids.includes(i+1)).length}));
  const maxCoverage=Math.max(1,...coverage.map(c=>c.count));
  const nextLabel=!current?'Chọn sinh viên':!q1?'Rút câu đầu tiên':'Tiếp tục phòng thi';
+ const lastBackupAt=S.settings?.last_backup_export?new Date(S.settings.last_backup_export):null;
+ const lastBackupDay=lastBackupAt&&Number.isFinite(lastBackupAt.getTime())?Math.floor((Date.now()-lastBackupAt.getTime())/86400000):null;
+ const backupFresh=lastBackupDay!==null&&lastBackupDay<=7;
+ const backupLabel=lastBackupDay===null?'Chưa xuất':lastBackupDay<=0?'Hôm nay':`Cách đây ${lastBackupDay} ngày`;
  const readiness=[
   {label:'Học phần',val:COURSE_META.label,ok:true,act:'nav',extra:'data-view="bank"'},
   {label:'Ngân hàng đề',val:`${count} câu sẵn sàng`,ok:count>=2,act:'nav',extra:'data-view="bank"'},
   {label:'Danh sách lớp',val:`${students.length} sinh viên`,ok:students.length>0,act:'nav',extra:'data-view="students"'},
   {label:'Đợt thi',val:exam?exam.name:'Chưa tạo đợt thi',ok:Boolean(exam),act:'nav',extra:'data-view="exam"'},
+  {label:'Bản sao lưu',val:backupLabel,ok:backupFresh,act:'nav',extra:'data-view="backup"'},
   {label:'Màn hình SV (Màn 2)',val:'Trình chiếu độc lập',ok:true,act:'projector',extra:''}
  ];
  return `<div class="v8-dashboard">
@@ -521,9 +528,9 @@ function gradesView(){const scoped=S.attempts.filter(a=>!gradeExam||a.exam_id===
  `<section class="panel v12-table-panel"><div class="filterbar">${select('grade-exam',[['','T\u1ea5t c\u1ea3 \u0111\u1ee3t thi'],...S.exams.map(e=>[e.id,e.name])],gradeExam,'Lọc theo đợt thi')}${input('grade-search',gradeSearch,'T\u00ecm sinh vi\u00ean...','search','Tìm sinh viên trong bảng điểm')}</div><div class="tablewrap"><table class="v12-grades-table"><caption class="sr-only">Bảng điểm chi tiết các lượt thi vấn đáp</caption><thead><tr>${sortTh('sort-grades','student','Sinh vi\u00ean',gradeSort)}${sortTh('sort-grades','exam','\u0110\u1ee3t / L\u01b0\u1ee3t',gradeSort)}${sortTh('sort-grades','q1','C\u00e2u 1 /5',gradeSort)}${sortTh('sort-grades','q2','C\u00e2u 2 /5',gradeSort)}${sortTh('sort-grades','total','T\u1ed5ng /10',gradeSort)}${sortTh('sort-grades','status','Tr\u1ea1ng th\u00e1i',gradeSort)}<th scope="col"><span class="sr-only">Thao tác</span></th></tr></thead><tbody>${filtered.map(({r,a})=>{return `<tr><td><strong>${h(r[3])}</strong><br><small>${h(r[2])}<span class="v12-grade-class"> / ${h(r[1])}</span></small></td><td>${h(r[0])}<br><small>L\u01b0\u1ee3t ${r[4]}</small></td><td>${r[7]===''?'\u2014':r[7]}<br><small class="muted">${h(r[5])}</small></td><td>${r[10]===''?'\u2014':r[10]}<br><small class="muted">${h(r[8])}</small></td><td><span class="grade-total">${r[11]===''?'\u2014':r[11]} <small>/10</small></span></td><td>${tag(STATUS[r[12]],r[12]==='COMPLETED'?'green':'amber')}</td><td>${btn('Xem','open-attempt',`data-id="${h(a?.id)}"`,'small')}</td></tr>`;}).join('')}</tbody></table></div>${filtered.length?'':`<div class="empty"><p>${gradeSearch?`Không tìm thấy kết quả cho “${h(gradeSearch)}”.`:'Chưa có kết quả trong phạm vi này.'}</p>${gradeSearch||gradeExam?btn('Xóa bộ lọc','clear-grade-filters'):btn('Mở phòng thi','nav','data-view="exam"')}</div>`}</section>`;
 }
 function backupView(){return pagehead(V.backup,'Bản sao JSON là bản sao độc lập. Dữ liệu trình duyệt có thể bị xóa khi dọn dữ liệu trang.')+
- `<div class="v12-settings-grid"><section class="panel"><div class="v12-card-head"><h2>Sao lưu toàn bộ</h2></div><p>Bao gồm ngân hàng, lớp, đợt thi, câu đã rút, điểm và nhật ký.</p><div class="summaryrow"><span>Lần xuất gần nhất</span><strong class="tiny">${S.settings.last_backup_export?h(new Date(S.settings.last_backup_export).toLocaleString('vi-VN')):'Chưa xuất'}</strong></div><div class="btnrow">${btn('Tải bản sao JSON','export-backup','','primary')}${btn('Khôi phục từ bản sao','restore')}${btn('Làm trống dữ liệu','reset-workspace','','danger')}</div>${note('Việc xuất chỉ tạo file tải xuống; hãy kiểm tra file đã lưu thành công. Không gửi file chứa điểm và đáp án cho sinh viên.','warn')}</section>
+ `<div class="v12-settings-grid"><section class="panel"><div class="v12-card-head"><h2>Sao lưu toàn bộ</h2></div><p>Bao gồm ngân hàng, lớp, đợt thi, câu đã rút, điểm và nhật ký. Định dạng v2 có mã kiểm tra SHA-256; khi khôi phục, ứng dụng xem trước thay đổi, xác thực toàn bộ rồi tự động tạo bản sao hoàn tác trước khi áp dụng.</p><div class="summaryrow"><span>Lần xuất gần nhất</span><strong class="tiny">${S.settings.last_backup_export?h(new Date(S.settings.last_backup_export).toLocaleString('vi-VN')):'Chưa xuất'}</strong></div><div class="btnrow">${btn('Tải bản sao JSON','export-backup','','primary')}${btn('Khôi phục từ bản sao','restore')}${btn('Làm trống dữ liệu','reset-workspace','','danger')}</div>${note('Việc xuất chỉ tạo file tải xuống; hãy kiểm tra file đã lưu thành công. Không gửi file chứa điểm và đáp án cho sinh viên.','warn')}</section>
  <section class="panel"><div class="v12-card-head"><h2>Giảng viên & hiển thị</h2></div>${field('Tên người chấm',input('examiner',S.settings.examiner))}${field('Ngôn ngữ câu hỏi',select('settings-language',[['vi','Tiếng Việt'],['en','Tiếng Anh nếu có bản dịch']],S.settings.language))}${btn(V.save,'save-settings')}${COURSE_ID==='HSB3102E'?'<p class="tiny muted">Bộ 500 câu hiện có nội dung tiếng Việt; bản tiếng Anh chưa có trong nguồn.</p>':''}</section></div>
- <section class="panel"><div class="v12-card-head"><h2>Lưu trữ & giới hạn</h2></div><div class="v12-storage"><div><h3>Dữ liệu gắn với trình duyệt</h3><p>Dữ liệu được lưu theo địa chỉ truy cập hiện tại:</p><code>${h(location.origin)}</code><p class="tiny muted">Dùng cùng địa chỉ/cổng mỗi lần. Đổi máy hoặc trình duyệt cần khôi phục từ bản sao. Không dùng chế độ ẩn danh để thi thật.</p>${btn('Yêu cầu lưu trữ bền vững','persist','','small')}</div><div><h3>Trách nhiệm của giảng viên</h3><p>Màn hình trình chiếu chỉ dùng trong phòng thi có giám sát. Không chia sẻ ứng dụng cho sinh viên trên máy riêng: mã nguồn và ngân hàng chạy phía trình duyệt không phải bí mật.</p><p class="tiny muted">Nhật ký cục bộ hỗ trợ đối soát, không phải bằng chứng chống sửa tuyệt đối.</p></div></div></section>
+ <section class="panel"><div class="v12-card-head"><h2>Lưu trữ & giới hạn</h2></div><div class="v12-storage"><div><h3>Dữ liệu gắn với trình duyệt</h3><p>Dữ liệu được lưu theo địa chỉ truy cập hiện tại:</p><code>${h(location.origin)}</code><p class="tiny muted">Dùng cùng địa chỉ/cổng mỗi lần. Đổi máy hoặc trình duyệt cần khôi phục từ bản sao. Không dùng chế độ ẩn danh để thi thật.</p>${btn('Yêu cầu lưu trữ bền vững','persist','','small')}${btn('Kiểm tra lưu trữ','storage-health','','small')}</div><div><h3>Trách nhiệm của giảng viên</h3><p>Màn hình trình chiếu chỉ dùng trong phòng thi có giám sát. Không chia sẻ ứng dụng cho sinh viên trên máy riêng: mã nguồn và ngân hàng chạy phía trình duyệt không phải bí mật.</p><p class="tiny muted">Nhật ký cục bộ hỗ trợ đối soát, không phải bằng chứng chống sửa tuyệt đối.</p></div></div></section>
  <section class="panel"><div class="v12-card-head"><h2>Nhật ký thao tác</h2><span class="v12-audit-count">${S.audit.length} sự kiện</span>${btn('Xuất nhật ký','export-audit','','small')}</div><div class="tablewrap"><table class="v12-audit-table"><caption class="sr-only">Nhật ký 30 thao tác gần nhất trong hệ thống</caption><thead><tr><th scope="col">Thời gian</th><th scope="col">Người thực hiện</th><th scope="col">Thao tác</th><th scope="col">Tham chiếu</th></tr></thead><tbody>${S.audit.slice(-30).reverse().map(e=>`<tr><td>${h(new Date(e.at).toLocaleString('vi-VN'))}</td><td>${h(e.actor)}</td><td class="audit-item" title="${h(e.type)}">${h(auditLabel(e.type))}</td><td class="tiny">${h(e.details.attempt_id||e.details.id||e.details.question_count||'')}</td></tr>`).join('')}</tbody></table></div><p class="tiny muted">Hiển thị 30 thao tác gần nhất / ${S.audit.length} thao tác được lưu.</p></section>`;}
 /* Templates tab: downloadable sample files plus the two import entry points. */
 function templatesSampleStudents(){return [['student_id','full_name','class_name'],['00001','Nguyễn Văn An','LOP-A'],['00002','Trần Thị Bình','LOP-A'],['00003','Lê Minh Châu','LOP-B']];}
@@ -778,20 +785,35 @@ function importStudents(){pickFile('.csv,.xlsx',async file=>{
  modal('Xem trước nhập danh sách sinh viên',message,[btn('Nhập danh sách','confirm-import-students','','primary',p.errors.length>0||(!additions.length&&!changed.length))]);
  dialog.importStudents=p.students;dialog.importFile=file.name;dialog.importFormat=p.format;
  });}
-async function exportBackup(){const state=await read();const backup={kind:'HSB3102E_ORAL_BACKUP',schema_version:C.SCHEMA_VERSION,mode,exported_at:C.now(),state};
- download(`${COURSE_ID}_Backup_${mode}_${new Date().toISOString().replace(/[:.]/g,'-')}.json`,JSON.stringify(backup,null,2),'application/json');
- await write(s=>{s.settings.last_backup_export=C.now();C.event(s,'BACKUP_EXPORTED',{mode});},'\u0110\u00e3 t\u1ea1o file backup. H\u00e3y ki\u1ec3m tra th\u01b0 m\u1ee5c t\u1ea3i xu\u1ed1ng.');
+function backupDiffText(diff){
+ const labels=[['questions','Câu hỏi'],['students','Sinh viên'],['exams','Đợt thi'],['attempts','Lượt thi'],['audit','Nhật ký']];
+ return `<ul class="plainlist">${labels.map(([key,label])=>{const c=diff.summary.collections[key];return `<li>${label}: thêm ${c.added}, xóa ${c.removed}, sửa ${c.changed}, giữ nguyên ${c.unchanged}</li>`;}).join('')}</ul>`;
 }
-function restore(){pickFile('.json',async file=>{const b=JSON.parse(await file.text());C.validateBackup(b,mode);
- modal('Kh\u00f4i ph\u1ee5c to\u00e0n b\u1ed9 d\u1eef li\u1ec7u',`${note('Thao t\u00e1c n\u00e0y thay th\u1ebf kh\u00f4ng gian '+h(mode)+' hi\u1ec7n t\u1ea1i. T\u1ea3i backup hi\u1ec7n t\u1ea1i tr\u01b0\u1edbc khi kh\u00f4i ph\u1ee5c.','warn')}<p>${b.state.questions.length} c\u00e2u / ${b.state.students.length} sinh vi\u00ean / ${b.state.attempts.length} l\u01b0\u1ee3t thi / ${b.state.audit.length} nh\u1eadt k\u00fd.</p>${btn('1. T\u1ea3i backup hi\u1ec7n t\u1ea1i','pre-restore-backup')}<br><br>${field('2. G\u00f5 RESTORE \u0111\u1ec3 x\u00e1c nh\u1eadn',input('restore-word'))}<label class="checklabel"><input type="checkbox" id="restore-confirm">T\u00f4i \u0111\u00e3 l\u01b0u v\u00e0 ki\u1ec3m tra file backup hi\u1ec7n t\u1ea1i.</label>` ,[btn('Kh\u00f4i ph\u1ee5c','confirm-restore','','danger')]);dialog.backup=b;dialog.backedUp=false;
- });}
+async function exportBackup(){
+ const state=await read();
+ const backup=await createBackup(state,{mode,courseId:COURSE_ID,appVersion:APP_VERSION,exportedAt:C.now()});
+ download(`${COURSE_ID}_Backup_${mode}_${new Date().toISOString().replace(/[:.]/g,'-')}.json`,JSON.stringify(backup,null,2),'application/json');
+ await write(s=>{s.settings.last_backup_export=C.now();C.event(s,'BACKUP_EXPORTED',{mode,format:backup.schema_version,checksum:backup.checksum});},'Đã tạo file backup v2 có mã kiểm tra. Hãy kiểm tra thư mục tải xuống.');
+}
+function restore(){pickFile('.json',async file=>{
+ const raw=JSON.parse(await file.text());
+ const verifiedState=await verifyBackup(raw,{mode});
+ const summary=backupSummary(raw);
+ const current=await read();
+ const diff=diffBackup(current,verifiedState);
+ const c=summary.counts;
+ const checksumLine=summary.has_checksum
+  ?`Mã kiểm tra: <code>${h(summary.checksum.slice(0,23))}…</code> (${h(summary.checksum_algorithm||'sha256')})`
+  :'Bản sao phiên bản 1 không có mã kiểm tra; cấu trúc đã được xác thực và sẽ được nâng cấp khi xuất lại.';
+ modal('Khôi phục toàn bộ dữ liệu',`${note('Thao tác này thay thế không gian '+h(mode)+' hiện tại. Tải backup hiện tại trước khi khôi phục. Hệ thống sẽ tự động tạo và tải bản sao hoàn tác v2 ngay trước khi áp dụng.','warn')}<p>Định dạng ${h(summary.format)} · ${c.questions} câu / ${c.students} sinh viên / ${c.exams} đợt / ${c.attempts} lượt thi / ${c.audit} nhật ký.</p><p class="tiny muted">${checksumLine}</p><p><b>Xem trước thay đổi:</b></p>${backupDiffText(diff)}${diff.summary.hasChanges?'':note('Bản sao khớp với dữ liệu hiện tại.','ok')}${btn('1. Tải backup hiện tại','pre-restore-backup')}<br><br>${field('2. Gõ RESTORE để xác nhận',input('restore-word'))}<label class="checklabel"><input type="checkbox" id="restore-confirm">Tôi đã lưu và kiểm tra file backup hiện tại.</label>`,[btn('Khôi phục','confirm-restore','','danger')]);
+ dialog.backup=raw;dialog.backedUp=false;
+});}
 async function flushFeedback(){clearTimeout(feedbackTimer);const a=currentAttempt(),el=$('#feedback');if(!a||!el||a.status==='COMPLETED')return;
  const x=C.activeAssignments(a).find(x=>x.slot===a.visible_slot);if(x&&x.feedback!==el.value){const v=el.value;const ok=await write(s=>C.saveGrade(s,a.id,x.id,x.scores,v,a.revision),'');if(!ok)throw new Error('Feedback not saved; operation stopped');}}
 let _rollDTO=null; // override DTO to broadcast rolling phases with student/slot context
-let _lastServerSyncKey='';
 const sharedProjectorChannel=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('oral-exam-projector-sync'):null;
 const SHARED_PROJECTOR_STATE_KEY='oral-exam-projector-state';
-function skipProjectorRoll(){rollBusy=false;_rollDTO=null;_lastServerSyncKey='';publish();render();}
+function skipProjectorRoll(){rollBusy=false;_rollDTO=null;publish();render();}
 function publish(overrideDTO){
  if(overrideDTO!==undefined)_rollDTO=overrideDTO;
  const dto=_rollDTO||(rollBusy?{type:'rolling'}:C.publicProjection(currentAttempt(),S?.settings.language));
@@ -800,15 +822,6 @@ function publish(overrideDTO){
   if(sharedProjectorChannel)sharedProjectorChannel.postMessage(dto);
   if(dto.type==='question'){
    try{localStorage.setItem(SHARED_PROJECTOR_STATE_KEY,JSON.stringify(dto));}catch{}
-  }
-  const syncKey=`${dto.type}:${dto.question_id||''}:${dto.slot||''}:${dto.paused||false}:${dto.student_id||''}:${projectorToken||''}`;
-  if(syncKey!==_lastServerSyncKey){
-   _lastServerSyncKey=syncKey;
-   fetch('/api/projector-sync',{
-    method:'POST',
-    headers:{'content-type':'application/json'},
-    body:JSON.stringify({token:projectorToken,dto})
-   }).catch(()=>{});
   }
  }
 }
@@ -837,7 +850,7 @@ function projector(){
  if(!currentAttempt()?.assignments?.length&&currentExam()&&studentId){
   rollQuestions().catch(()=>{});
  }else{
-  _lastServerSyncKey='';publish();
+  publish();
  }
  if(!projectorWindow||projectorWindow.closed){
   // Popup blocked, or the window closed itself. Do not leave the instructor stuck:
@@ -856,6 +869,8 @@ function tick(){const a=S&&currentAttempt();if(!a)return;const x=C.activeAssignm
 setInterval(tick,500);
 async function action(act,el){
  if(act==='dismiss-error'){el.closest('.error-toast').classList.remove('is-open');return;}
+ if(act==='apply-update'){applyServiceWorkerUpdate();return;}
+ if(act==='dismiss-update'){dismissServiceWorkerUpdate();return;}
  if(act==='close'){dialog.close();return;}
  if(act==='theme'){toggleTheme();return;}
  if(act==='sort-students'){const col=el.dataset.col||'id';studentSort={col,dir:studentSort.col===col&&studentSort.dir==='ascending'?'descending':'ascending'};studentPage=0;render();return;}
@@ -1168,9 +1183,29 @@ async function action(act,el){
  if(act==='pre-restore-backup'){await exportBackup();dialog.backedUp=true;return;}
  if(act==='confirm-restore'){
   C.assert(dialog.backedUp&&$('#restore-confirm').checked&&$('#restore-word').value==='RESTORE','Download/verify the current backup and type RESTORE first.');
-  const b=dialog.backup;C.validateBackup(b,mode);if(await write(s=>{const next=C.clone(b.state);C.event(next,'BACKUP_RESTORED',{exported_at:b.exported_at,previous_revision:s.revision});return {replacementState:next};})){examId=S.exams[0]?.id||'';studentId='';attemptId='';remember();dialog.close();render();}return;
+  const b=dialog.backup;
+  const verified=await verifyBackup(b,{mode});
+  const current=await read();
+  const rollback=await createRollbackSnapshot(current,{mode,courseId:COURSE_ID,appVersion:APP_VERSION,reason:'trước khi khôi phục bản sao'});
+  download(`${COURSE_ID}_Rollback_BeforeRestore_${mode}_${new Date().toISOString().replace(/[:.]/g,'-')}.json`,JSON.stringify(rollback,null,2),'application/json');
+  if(await write(s=>{const next=C.clone(verified);C.event(next,'BACKUP_RESTORED',{exported_at:b.exported_at||null,format:b.schema_version,checksum:b.checksum||null,rollback_checksum:rollback.checksum,previous_revision:s.revision});return {replacementState:next};})){
+   examId=S.exams[0]?.id||'';studentId='';attemptId='';remember();dialog.close();render();
+  }
+  return;
  }
  if(act==='save-settings'){const name=$('#examiner').value.trim(),lang=$('#settings-language').value;C.assert(name,'Examiner name required');await write(s=>{s.settings.examiner=name;s.settings.language=lang;C.event(s,'SETTINGS_UPDATED',{language:lang});});return;}
+ if(act==='storage-health'){
+  const health=await storageHealth();
+  const pct=health.usage!==null&&health.quota?Math.round(100*health.usage/health.quota):null;
+  const fmt=n=>typeof n==='number'?`${(n/1048576).toFixed(1)} MB`:'không rõ';
+  const lines=[
+   `<p>Ước lượng dung lượng: <b>${health.has_estimate?'có hỗ trợ':'không hỗ trợ'}</b> · Lưu trữ bền vững: <b>${health.persisted===true?'đã cấp':health.persisted===false?'chưa cấp':'không rõ'}</b></p>`,
+   `<p>Đã dùng: <b>${fmt(health.usage)}</b> / <b>${fmt(health.quota)}</b>${pct!==null?` (${pct}%)`:''}</p>`,
+   health.errors.length?note(`Lỗi đọc thông tin lưu trữ: ${h(health.errors.join('; '))}`,'warn'):''
+  ].join('');
+  modal('Tình trạng lưu trữ trình duyệt',`${lines}${note('Đây là chẩn đoán cục bộ, không gửi dữ liệu đi đâu. Dù còn dung lượng, hãy luôn xuất bản sao lưu trước buổi thi.','ok')}`,[btn(V.close,'close')]);
+  return;
+ }
  if(act==='persist'){const granted=await navigator.storage?.persist?.();toast(granted?'Tr\u00ecnh duy\u1ec7t \u0111\u00e3 c\u1ea5p l\u01b0u tr\u1eef b\u1ec1n v\u1eefng. V\u1eabn c\u1ea7n backup.':'Tr\u00ecnh duy\u1ec7t ch\u01b0a c\u1ea5p l\u01b0u tr\u1eef b\u1ec1n v\u1eefng. H\u00e3y xu\u1ea5t backup th\u01b0\u1eddng xuy\u00ean.');return;}
  if(act==='export-audit'){download(`${COURSE_ID}_Audit_PRIVATE.json`,JSON.stringify(S.audit,null,2),'application/json');return;}
  if(act==='reset-workspace'){
@@ -1178,9 +1213,12 @@ async function action(act,el){
  }
  if(act==='confirm-reset-workspace'){
   C.assert(($('#reset-confirm-word')?.value||'').trim().toUpperCase()==='XOA','Vui lòng gõ chính xác XOA để xác nhận.');
+  const current=await read();
+  const rollback=await createRollbackSnapshot(current,{mode,courseId:COURSE_ID,appVersion:APP_VERSION,reason:'trước khi làm trống dữ liệu'});
+  download(`${COURSE_ID}_Rollback_BeforeReset_${mode}_${new Date().toISOString().replace(/[:.]/g,'-')}.json`,JSON.stringify(rollback,null,2),'application/json');
   const ok=await write(s=>{
    const next={schema_version:C.SCHEMA_VERSION,revision:s.revision||0,created_at:C.now(),updated_at:C.now(),settings:{examiner:s.settings?.examiner||'Giảng viên',last_backup_export:s.settings?.last_backup_export||null,language:s.settings?.language||'vi',course_id:COURSE_ID},questions:[],students:[],exams:[],attempts:[],audit:[]};
-   C.event(next,'WORKSPACE_CLEARED',{mode,course_id:COURSE_ID});
+   C.event(next,'WORKSPACE_CLEARED',{mode,course_id:COURSE_ID,rollback_checksum:rollback.checksum});
    return {replacementState:next};
   },'Đã làm trống dữ liệu.');
   if(ok){examId='';studentId='';attemptId='';selected.clear();remember();dialog.close();navigate('home');}
@@ -1326,7 +1364,7 @@ async function rollQuestions(){stopSpeech();
      result={id:first.snapshot.id,lecture:first.snapshot.lecture_ids[0],prompt:first.snapshot.prompt_vi||first.snapshot.task_vi||first.snapshot.prompt_en,case_intro:first.snapshot.case_intro_vi||first.snapshot.context_vi||''};
     });
     remember();
-    S=await read();_lastServerSyncKey='';publish(C.publicProjection(currentAttempt(),S?.settings.language));
+    S=await read();publish(C.publicProjection(currentAttempt(),S?.settings.language));
     return result;
    },
    finish:async()=>{
@@ -1335,7 +1373,7 @@ async function rollQuestions(){stopSpeech();
    }
   });
  }catch(error){toast(error.message,true);await refresh();}
- finally{rollBusy=false;_rollDTO=null;_lastServerSyncKey='';publish();}
+ finally{rollBusy=false;_rollDTO=null;publish();}
  // The question is on screen now: read it aloud automatically.
  if(!rollBusy&&currentAttempt()?.assignments?.length)await speakVisibleQuestion({automatic:true});
 }
@@ -1354,7 +1392,7 @@ async function revealSecondWithShow(){stopSpeech();
     const saved=await read();S=saved;const attempt=saved.attempts.find(x=>x.id===a.id);
     const second=C.activeAssignments(attempt).find(x=>x.slot===2);
     C.assert(second?.exposed_at,'Second question could not be revealed');
-    _lastServerSyncKey='';publish(C.publicProjection(attempt,S?.settings.language));
+    publish(C.publicProjection(attempt,S?.settings.language));
     return {id:second.snapshot.id,lecture:second.snapshot.lecture_ids[0],prompt:second.snapshot.prompt_vi||second.snapshot.task_vi||second.snapshot.prompt_en,case_intro:second.snapshot.case_intro_vi||second.snapshot.context_vi||''};
    },finish:async()=>{
     rollBusy=false;_rollDTO=null;
@@ -1362,7 +1400,7 @@ async function revealSecondWithShow(){stopSpeech();
    }
   });
  }catch(error){toast(error.message,true);await refresh();}
- finally{rollBusy=false;_rollDTO=null;_lastServerSyncKey='';publish();}
+ finally{rollBusy=false;_rollDTO=null;publish();}
  // Q2 is now on screen: read it aloud automatically.
  if(!rollBusy)await speakVisibleQuestion({automatic:true});
 }
@@ -1549,6 +1587,59 @@ async function seedRealRoster(){
  }catch(error){console.error('Real roster seed failed',error);}
 }
 
+/* ---------- service worker: explicit, exam-safe updates ----------
+ * sw.js never activates itself on install. A new worker waits until the operator
+ * confirms here, and this app refuses to swap versions while an attempt is live
+ * (IN_PROGRESS / READY / PAUSED). With no live attempt the banner offers "Cập nhật ngay";
+ * otherwise it explains the update will be available after the exam/closeout.
+ * Nothing is posted to the worker automatically. */
+const LIVE_ATTEMPT_STATUSES=['IN_PROGRESS','READY','PAUSED'];
+let waitingWorker=null,pendingReload=false,updateNoticeDismissed=false;
+function hasLiveAttempt(){return Boolean(S?.attempts?.some(a=>LIVE_ATTEMPT_STATUSES.includes(a.status)));}
+function updateNoticeState(){return waitingWorker&&!updateNoticeDismissed?(hasLiveAttempt()?'live':'ready'):'';}
+function updateNoticeHTML(){
+ const state=updateNoticeState();
+ if(!state)return '';
+ const message=state==='live'
+  ?'Đã có bản cập nhật mới. Bản cập nhật sẽ được áp dụng sau khi kết thúc hoặc đóng lượt thi đang mở.'
+  :'Đã có bản cập nhật mới cho Oral Exam Studio.';
+ const actions=state==='live'
+  ?btn('Đóng thông báo','dismiss-update')
+  :`${btn('Cập nhật ngay','apply-update','','primary')}${btn('Để sau','dismiss-update')}`;
+ return `<div class="note ${state==='live'?'warn':'ok'}" role="status" aria-live="polite" data-update-notice="${state}">${h(message)}<div class="btnrow">${actions}</div></div>`;
+}
+function dismissServiceWorkerUpdate(){updateNoticeDismissed=true;render();}
+function applyServiceWorkerUpdate(){
+ if(!waitingWorker||hasLiveAttempt())return; // never swap versions under a live attempt
+ pendingReload=true;
+ waitingWorker.postMessage({type:'SKIP_WAITING'});
+}
+function showUpdateNotice(worker){
+ waitingWorker=worker;
+ updateNoticeDismissed=false;
+ if(S)render();
+}
+function watchServiceWorker(registration){
+ if(registration.waiting)showUpdateNotice(registration.waiting);
+ registration.addEventListener('updatefound',()=>{
+  const installing=registration.installing;
+  if(!installing)return;
+  installing.addEventListener('statechange',()=>{
+   // Installed while an older worker controls the page = an update is waiting.
+   if(installing.state==='installed'&&navigator.serviceWorker.controller)showUpdateNotice(installing);
+  });
+ });
+}
+function registerServiceWorker(){
+ if(!('serviceWorker' in navigator))return;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{
+  if(!pendingReload)return;
+  pendingReload=false;
+  location.reload();
+ });
+ navigator.serviceWorker.register('./sw.js').then(watchServiceWorker).catch(()=>{});
+}
+
 async function boot(){
  document.title=`${COURSE_META.label} | Oral Exam Studio`;
  if(location.protocol==='file:'){$('#boot-message').textContent='Run a local HTTP server or visit the Netlify website, not file://.';return;}
@@ -1567,7 +1658,7 @@ async function boot(){
    const match=S.students.find(s=>s.class_name===currentExam()?.class_name)||S.students[0];
    studentId=match.student_id;attemptId='';remember();render();
   }
-  if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  registerServiceWorker();
  }catch(error){$('#boot-message').textContent='Không thể khởi tạo ngân hàng: '+error.message;console.error(error);}
 }
 boot();

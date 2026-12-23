@@ -166,11 +166,21 @@ export async function casinoDraw({studentName='',studentId='',slot=1,lock,finish
  function celebrate(){
   if(burstLaunched||skip||reduced||overlay.dataset.phase!=='revealed')return;
   burstLaunched=true;
-  // Two deterministic fans keep the center readable and never affect the draw.
-  for(let i=0;i<36;i++){
-   const particle=document.createElement('i');particle.className='c9-confetti-particle';particle.setAttribute('aria-hidden','true');
-   const side=i%2?-1:1;
-   for(const [key,value] of Object.entries({'--origin-x':`${side===1?4:96}%`,'--origin-y':`${48+i%4*5}%`,'--dx':`${side*(8+i%6*3)}vw`,'--dy':`${-100-i%9*24}px`,'--fall':`${70+i%5*24}px`,'--turn':`${side*(180+i*37)}deg`,'--delay':`${i%6*35}ms`,'--particle-color':`var(--c9-lane${i%3+1}-bright)`}))particle.style.setProperty(key,value);
+  // Two colorful side cannons plus a center star burst; never affect the draw.
+  for(let i=0;i<54;i++){
+   const particle=document.createElement('i');
+   particle.className='c9-confetti-particle'+(i%4===0?' is-star':'')+(i%7===0?' is-ribbon':'');
+   particle.setAttribute('aria-hidden','true');
+   let vars;
+   if(i<38){
+    const side=i%2?-1:1;
+    vars={'--origin-x':`${side===1?4:96}%`,'--origin-y':`${46+i%5*6}%`,'--dx':`${side*(8+i%6*4)}vw`,'--dy':`${-100-i%9*26}px`,'--fall':`${70+i%5*26}px`,'--turn':`${side*(180+i*37)}deg`,'--delay':`${i%6*34}ms`};
+   }else{
+    const k=i-38,ang=(Math.PI*2*k)/16;
+    vars={'--origin-x':'50%','--origin-y':`${42+(k%3)*4}%`,'--dx':`${(Math.cos(ang)*(6+Math.random()*16)).toFixed(1)}vw`,'--dy':`${-160-Math.random()*180}px`,'--fall':`${110+Math.random()*90}px`,'--turn':`${Math.round((Math.random()-0.5)*720)}deg`,'--delay':`${Math.round(Math.random()*120)}ms`};
+   }
+   vars['--particle-color']=`var(--c9-pop-${i%6+1})`;
+   for(const [key,value] of Object.entries(vars))particle.style.setProperty(key,value);
    confettiHost.append(particle);
   }
  }

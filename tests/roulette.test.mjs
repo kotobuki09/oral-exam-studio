@@ -3,7 +3,7 @@
  * directly and the browser module is checked at source level, like the other UI suites. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,existsSync} from 'node:fs';
 import * as R from '../app/roulette-core.js';
 
 const root=new URL('../',import.meta.url);
@@ -241,14 +241,22 @@ test('the app is installable: manifest pinned to both entries and shipped offlin
  const m=JSON.parse(manifest);
  assert.equal(m.display,'standalone');
  assert.equal(m.start_url,'./index.html');
- assert.ok(m.icons.some(ic=>ic.src==='assets/app-icon-512.png'),'a 512px icon exists');
+ assert.ok(m.icons.some(ic=>ic.src==='icon.svg'),'the shipped SVG app icon is referenced');
+ assert.ok(m.icons.some(ic=>ic.src==='assets/apple-touch-icon.png'),'the shipped touch PNG icon is referenced');
+ assert.ok(Array.isArray(m.shortcuts)&&m.shortcuts.length>0,'route shortcuts are declared');
+ // Every icon and shortcut target must resolve to a real shipped file, never a dead reference.
+ for(const icon of m.icons) assert.ok(existsSync(new URL(icon.src,root)),`icon ${icon.src} exists in the repository`);
+ for(const shortcut of m.shortcuts){
+  const target=String(shortcut.url||'').replace(/^\.\//,'').split('#')[0];
+  assert.ok(existsSync(new URL(target,root)),`shortcut target ${target} exists in the repository`);
+ }
  for(const html of [indexHtml,rouletteHtml,studioHtml]) assert.match(html,/rel="manifest" href="manifest\.webmanifest"/);
  assert.match(read('sw.js'),/'\.\/manifest\.webmanifest'/,'offline cache ships the manifest');
  assert.match(read('tools/build.mjs'),/'manifest\.webmanifest'/,'the build ships the manifest');
 });
 
-test('every HTML entry keeps the tts-token placeholder the build stamps',()=>{
- for(const html of [indexHtml,rouletteHtml,studioHtml]) assert.match(html,/name="tts-token"/,'build.mjs injects the token here');
+test('no HTML entry carries a client-readable TTS token meta',()=>{
+ for(const html of [indexHtml,rouletteHtml,studioHtml]) assert.ok(!/name="tts-token"/.test(html),'no tts-token meta is shipped');
 });
 
 test('no inline style attributes in generated markup — CSP style-src self drops them',()=>{

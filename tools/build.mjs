@@ -106,20 +106,14 @@ if(hasPrivateBank){
 const swPath=path.join(dist,'sw.js');
 await writeFile(swPath,stampServiceWorker(await readFile(swPath,'utf-8'),pkg.version));
 
-/* Inject the TTS client token into every page that can speak: the instructor console
- * (index.html) and the projection screen (projector.html). Both call the same proxy.
- * The token is a shared secret between this static client and the TTS function; it is
- * NOT a provider API key (those stay in Netlify env). It is read from APP_TTS_TOKEN at
- * build time and never committed: the source pages carry an empty placeholder.
- * When the variable is absent the meta tag stays empty and speech falls back to the
- * browser's own voice synthesis, so the app works with no server voice configured. */
-const ttsToken=process.env.APP_TTS_TOKEN||'';
-if(ttsToken&&ttsToken.length<16)throw Error('APP_TTS_TOKEN must be at least 16 characters');
+/* Stamp the runtime application version into each page for backup metadata and diagnostics.
+ * The source pages carry an empty placeholder; static production builds receive pkg.version. */
 for(const page of ['index.html','roulette.html','studio.html','projector.html']){
  const pagePath=path.join(dist,page);
  const html=await readFile(pagePath,'utf-8');
- if(!html.includes('<meta name="tts-token"'))throw Error(`${page} is missing the tts-token meta placeholder`);
- await writeFile(pagePath,html.replace(/<meta name="tts-token"[^>]*>/,`<meta name="tts-token" content="${ttsToken.replace(/"/g,'&quot;')}">`));
+ if(!html.includes('<meta name="app-version"'))throw Error(`${page} is missing the app-version meta placeholder`);
+ await writeFile(pagePath,html.replace(/<meta name="app-version"[^>]*>/, `<meta name="app-version" content="${pkg.version.replace(/"/g,'&quot;')}">`));
 }
-console.log(`TTS proxy: ${ttsToken?'token injected into index.html, roulette.html, studio.html and projector.html':'no token (browser voice fallback)'}`);
+
+/* No shared secret is injected into the pages: speech runs on the browser voice only. */
 console.log(`Oral Exam Studio v${pkg.version} Netlify build complete. Bank: ${questionCount} questions (${hasPrivateBank?'private HSB3102E profile':'public starter profile'}); demo roster is synthetic and no lecturer grades are shipped.`);

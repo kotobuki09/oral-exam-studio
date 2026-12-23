@@ -2,9 +2,9 @@
  * B1 / B2 / B4 — the security surface.
  *
  *  B1  The TTS proxy requires the shared secret in `x-app-token` and rejects a missing,
- *      empty or wrong token with 401 *before* any provider is called. The client
- *      (app/speech.js) sends it from runtime configuration and falls back to the
- *      browser voice when no token is configured.
+ *      empty or wrong token with 401 *before* any provider is called. The browser
+ *      client (app/speech.js) never reads that secret and never calls the proxy:
+ *      speech uses the browser's own voice synthesis only.
  *  B2  CSV injection: formula prefixes are neutralised even behind control characters,
  *      and CR/LF inside a cell cannot start a new spreadsheet row.
  *  B4  A strict CSP is present on both pages and in the deploy headers.
@@ -136,12 +136,13 @@ test('B1 · the function source checks the token before the first provider call'
 
 // ---------------------------------------------------------------- B1: the client
 
-test('B1 · speech.js sends x-app-token from runtime configuration, never a literal',()=>{
- assert.match(speechSource,/x-app-token/);
- assert.match(speechSource,/meta\[name="tts-token"\]/);
- assert.match(speechSource,/__TTS_TOKEN__/);
- // The header value must be the runtime token, not a literal.
- assert.match(speechSource,/'x-app-token':token/,'the header carries the resolved token');
+test('B1 · speech.js never reads a proxy token or calls the paid TTS proxy',()=>{
+ assert.ok(!speechSource.includes('x-app-token'),'the browser never sends the proxy credential');
+ assert.ok(!speechSource.includes('tts-token'),'no token meta is read');
+ assert.ok(!speechSource.includes('__TTS_TOKEN__'),'no window token is read');
+ assert.ok(!speechSource.includes('/.netlify/functions/tts'),'the browser never calls the paid proxy');
+ assert.ok(!/\bfetch\s*\(/.test(speechSource),'speech makes no network request');
+ assert.match(speechSource,/export function ttsToken\(\)\{return '';\}/,'ttsToken stays compatible and empty');
  // No secret is embedded: a secret literal is long and high-entropy (mixed case plus
  // digits, or a base64/hex blob). API identifiers such as SpeechSynthesisUtterance are
  // long but all-lowercase-after-the-first-letter words, so they are not secrets.
@@ -150,10 +151,11 @@ test('B1 · speech.js sends x-app-token from runtime configuration, never a lite
  assert.deepEqual(literals.filter(looksSecret),[],'no hardcoded secret literal in the client');
 });
 
-test('B1 · speech.js falls back to the browser voice when no token is configured',()=>{
- // The proxy must not be called at all without a token; the browser voice takes over.
- assert.match(speechSource,/if\(!token\)return browserVoice\(input,lang\)/);
- assert.match(speechSource,/browserVoice/);
+test('B1 · speech is browser-only: speakQuestion goes straight to the browser voice',()=>{
+ assert.match(speechSource,/return browserVoice\(input,lang\);/,'speakQuestion returns the browser voice');
+ assert.match(speechSource,/function browserVoice\(/);
+ assert.match(speechSource,/export function stopSpeech\(\)/);
+ assert.ok(!speechSource.includes('Audio('),'no remote audio stream is played');
 });
 
 // ---------------------------------------------------------------- B2: CSV injection

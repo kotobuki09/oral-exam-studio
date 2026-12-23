@@ -79,3 +79,44 @@ export async function initialize(bank){
   event(state,'INITIALIZED',{mode,question_count:state.questions.length});return {replacementState:state,value:true};
  });
 }
+/* Best-effort browser storage diagnostics for the backup/settings UI. Never
+ * prompts for permission (persist() is intentionally not called); it only
+ * reports API availability, estimate usage/quota, and persisted() status.
+ * Safe in Node or browsers without navigator.storage. */
+export async function storageHealth(storage=typeof navigator!=='undefined'?navigator.storage:undefined){
+ const api=storage??null;
+ const hasEstimate=typeof api?.estimate==='function';
+ const hasPersist=typeof api?.persist==='function';
+ const hasPersisted=typeof api?.persisted==='function';
+ const errors=[];
+ let estimate=null,persisted=null;
+ if(hasEstimate){
+  try{const value=await api.estimate();if(value&&typeof value==='object')estimate=value;}
+  catch(e){errors.push(e?.message??String(e));}
+ }
+ if(hasPersisted){
+  try{const value=await api.persisted();persisted=typeof value==='boolean'?value:null;}
+  catch(e){errors.push(e?.message??String(e));}
+ }
+ const usage=Number.isFinite(estimate?.usage)?estimate.usage:null;
+ const quota=Number.isFinite(estimate?.quota)?estimate.quota:null;
+ const usageDetails=estimate?.usageDetails&&typeof estimate.usageDetails==='object'&&!Array.isArray(estimate.usageDetails)?{...estimate.usageDetails}:null;
+ return {
+  supported:!!api,
+  has_estimate:hasEstimate,
+  has_persist:hasPersist,
+  has_persisted:hasPersisted,
+  estimate_available:hasEstimate,
+  persist_available:hasPersist,
+  usage,
+  quota,
+  usage_details:usageDetails,
+  persisted,
+  estimate:hasEstimate?{usage,quota,usage_details:usageDetails}:null,
+  persist:{available:hasPersist,persisted},
+  errors
+ };
+}
+/* Single import surface for data-layer operations; existing named exports stay
+ * intact for current callers and tests. */
+export const repository=Object.freeze({read,transact,initialize,closeDB});

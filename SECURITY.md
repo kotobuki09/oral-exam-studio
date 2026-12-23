@@ -14,7 +14,7 @@ Please include the affected version or commit, steps to reproduce, and any relev
 
 Reports concerning these areas are in scope:
 
-- Cross-site scripting (XSS) through imported questions.
-- CSV formula injection.
 - Answer leakage to the projector display.
-- Abuse of the token-gated text-to-speech (TTS) proxy.
+- Credentials or shared secrets exposed in client assets, pages, or builds.
+- Backup integrity failures, unsafe restore behavior, or service-worker update tampering.
+- Abuse of any optional, server-side token-gated endpoint if an operator deploys one separately (the default app uses browser speech and has no browser-callable paid TTS proxy).

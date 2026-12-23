@@ -4,6 +4,24 @@ All notable changes to Oral Exam Studio are documented here.
 
 This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Security
+
+- **Removed the default projector relay**: `/api/projector-sync` and its global, unauthenticated fallback state are gone. Studio, Roulette, and Projector sync over `BroadcastChannel` + `localStorage` within one browser profile and origin; the local server binds to `127.0.0.1` by default.
+- **Removed the client-readable TTS secret**: builds and the local server no longer inject `APP_TTS_TOKEN` into HTML. Speech uses the browser's `SpeechSynthesis` only by default; no browser path calls the paid TTS proxy.
+- **Staged service-worker updates**: a new worker waits instead of calling `skipWaiting()` on install. Operators confirm updates explicitly, and the app refuses to swap versions while an attempt is live. Installation fails as a whole rather than serving a partial offline cache.
+
+### Added
+
+- **Backup format v2**: SHA-256 content checksum, format/course/app metadata and counts; restore validates integrity, shows a dry-run diff, and creates/downloads an automatic rollback snapshot before applying. Legacy v1 backups remain restorable.
+- **Durability foundation**: repository seam and non-prompting `storageHealth()` diagnostics in `app/db.js`, with the storage-record redesign explicitly evidence-gated.
+- **Operator runbook and operations docs**: `docs/OPERATOR_RUNBOOK.md`, `docs/OPERATIONS.md`, `docs/ACCESSIBILITY.md`, and `docs/DECISIONS.md`.
+- **Accessibility layer**: visible focus rings, skip-link reveal, coarse-pointer target sizing, reduced-motion/forced-colors/high-contrast handling; honest manual verification checklist in `docs/ACCESSIBILITY.md`.
+- **Manifest integrity**: references only shipped icons and declares route shortcuts instead of dead 512px icon paths.
+- **Application version metadata** for backup metadata and diagnostics, stamped by the production build and local server.
+
+
 ## [2.0.0] - 2026-11-14
 
 ### Added

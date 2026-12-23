@@ -799,16 +799,23 @@ export function gradeRows(state,examId){
   return [a.exam_snapshot.name,a.student_snapshot.class_name,a.student_id,a.student_snapshot.full_name,a.attempt_no,one?.snapshot.id??'',one?.snapshot.lecture_ids.join(';')??'',s1??'',two?.snapshot.id??'',two?.snapshot.lecture_ids.join(';')??'',s2??'',total,a.status,xs.map(x=>x.feedback).filter(Boolean).join(' | '),a.completed_at??''];
  });return [h,...rows];
 }
-export function validateBackup(b,mode){
- assert(b&&typeof b==='object','Invalid backup');
- assert(b.kind==='HSB3102E_ORAL_BACKUP'&&b.schema_version===SCHEMA_VERSION,'Unsupported backup schema');
- assert(b.mode===mode,'Demo and real backups cannot be mixed');const s=b.state;assert(s&&typeof s==='object','Backup state missing');
+/* The backup envelope is versioned separately from the workspace record
+ * (SCHEMA_VERSION). Format 1 is the historical {kind, schema_version:1, mode, state}
+ * backup; format 2 adds metadata plus an async-verified state checksum. */
+const BACKUP_KIND='HSB3102E_ORAL_BACKUP';
+const BACKUP_FORMAT_V2=2;
+/* Shared workspace-state validation for legacy and v2 backups. backup.js calls this
+ * after its async checksum check, so both validation paths enforce the same rules. */
+export function validateBackupState(s){
+ assert(s&&typeof s==='object'&&!Array.isArray(s),'Backup state missing');
  for(const key of ['questions','students','exams','attempts','audit'])assert(Array.isArray(s[key]),`Backup missing ${key}`);
  assert(s.settings&&typeof s.settings.examiner==='string','Backup settings missing');
  for(const [key,id] of [['questions','id'],['students','student_id'],['exams','id'],['attempts','id']])assert(new Set(s[key].map(x=>x[id])).size===s[key].length,`Duplicate ${key} identifiers`);
  s.students.forEach(x=>assert(typeof x.student_id==='string'&&!!x.student_id.trim()&&typeof x.full_name==='string'&&!!x.full_name.trim()&&typeof x.class_name==='string'&&!!x.class_name.trim(),'Invalid student'));
  s.audit.forEach(x=>assert(x&&typeof x.type==='string'&&x.details&&typeof x.details==='object','Invalid audit record'));
- s.questions.forEach(q=>assert(validateQuestion(q,q.review_status==='APPROVED').length===0,`Invalid question ${q.id}`));s.exams.forEach(validateExam);
+ // A reference row that still needs conversion is kept in the workspace but is not drawable.
+ // It is a valid backup record; only actionable questions get approval-level wording checks.
+ s.questions.forEach(q=>assert(validateQuestion(q,q.review_status==='APPROVED'&&!q.conversion_required).length===0,`Invalid question ${q.id}`));s.exams.forEach(validateExam);
  s.attempts.forEach(a=>{
   assert(s.exams.some(e=>e.id===a.exam_id)&&s.students.some(x=>x.student_id===a.student_id),'Broken attempt reference');
   assert(Number.isInteger(a.revision)&&a.student_snapshot&&a.exam_snapshot,'Missing attempt snapshot/revision');
@@ -817,6 +824,16 @@ export function validateBackup(b,mode){
   const active=activeAssignments(a);assert(active.length===0||(active.length===2&&active[0].slot===1&&active[1].slot===2&&active[0].snapshot.family_id!==active[1].snapshot.family_id),'Invalid active pair');
   if(a.status==='COMPLETED')assert(active.length===2&&active.every(x=>x.exposed_at&&scoreTotal(x.scores,x.snapshot.rubric)!==null),'Invalid completed grade');
  });return s;
+}
+export function validateBackup(b,mode){
+ assert(b&&typeof b==='object'&&!Array.isArray(b),'Invalid backup');
+ assert(b.kind===BACKUP_KIND,'Unsupported backup schema');
+ const format=b.schema_version;
+ assert(format===SCHEMA_VERSION||format===BACKUP_FORMAT_V2,`Unsupported backup schema version ${format===undefined?'missing':format}; expected ${SCHEMA_VERSION} or ${BACKUP_FORMAT_V2}`);
+ assert(b.mode===mode,'Demo and real backups cannot be mixed');
+ // Checksums and v2-only metadata are verified asynchronously in backup.js; this
+ // synchronous gate preserves v1 compatibility and validates the shared state shape.
+ return validateBackupState(b.state);
 }
 export function quickQuestionFromText(text,{lecture=1,topic='',time=120,difficulty='standard',examiner='Giảng viên'}={}){
  const prompt=String(text??'').trim();

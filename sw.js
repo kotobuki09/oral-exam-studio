@@ -14,6 +14,7 @@ const FILES=[
  './app/shell.css',
  './app/app.js',
  './app/assessment-quality.js',
+ './app/backup.js',
  './app/casino-roll.js',
  './app/core.js',
  './app/course-bank.js',
@@ -32,7 +33,18 @@ const FILES=[
  './templates/questions_sample.json',
  './templates/students_sample.csv'
 ];
-self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>Promise.allSettled(FILES.map(file=>cache.add(file)))).then(()=>self.skipWaiting())));
+/* Install caches every core file or fails as a whole, so a partial cache can never be
+ * served offline. The new worker never calls skipWaiting() here: during an exam the
+ * running version stays in control until the operator confirms the update in the app,
+ * which posts {type:'SKIP_WAITING'} to the waiting worker. */
+self.addEventListener('install',event=>event.waitUntil(
+ caches.open(CACHE).then(cache=>Promise.all(FILES.map(file=>cache.add(file))))
+));
+/* Explicit update handshake only: the waiting worker activates when, and only when,
+ * the page tells it to. Nothing activates a new version automatically mid-exam. */
+self.addEventListener('message',event=>{
+ if(event.data&&event.data.type==='SKIP_WAITING')event.waitUntil(self.skipWaiting());
+});
 self.addEventListener('activate',event=>event.waitUntil(Promise.all([
  caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('hsb-oral-studio-')&&k!==CACHE).map(k=>caches.delete(k)))),
  self.clients.claim()

@@ -227,11 +227,6 @@ function syncToProjector(){
  };
  projSync?.postMessage(dto);
  try{localStorage.setItem(PROJ_STATE_KEY,JSON.stringify(dto));}catch{}
- fetch('/api/projector-sync',{
-  method:'POST',
-  headers:{'content-type':'application/json'},
-  body:JSON.stringify({token:'shared',dto})
- }).catch(()=>{});
 }
 if(projSync)projSync.onmessage=e=>{if(e.data?.type==='ready')syncToProjector();};
 
@@ -269,10 +264,7 @@ async function spin(){
    student_name:'Quay câu hỏi nhanh',student_id:'',preview:false
   };
   projSync?.postMessage(rollCue);
-  fetch('/api/projector-sync',{
-   method:'POST',headers:{'content-type':'application/json'},
-   body:JSON.stringify({token:'shared',dto:rollCue})
-  }).catch(()=>{});
+  try{localStorage.setItem(PROJ_STATE_KEY,JSON.stringify(rollCue));}catch{}
   // In-place reveal: reels roll inside the hero, the result never turns into a modal.
   const cardHost=hero.querySelector('.rq-card');
   const reelsHost=hero.querySelector('.rq-reel-host');

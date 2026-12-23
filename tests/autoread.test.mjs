@@ -59,9 +59,9 @@ test('auto-read: the toggle is styled and visible in forced-colors mode',()=>{
  assert.match(fc,/proj-toggle/,'remapped in forced-colors mode');
 });
 
-test('build: the TTS token reaches every page that can speak',()=>{
- // The projector speaks too, so it needs the same token as the instructor console.
- assert.match(build,/\['index\.html','roulette\.html','studio\.html','projector\.html'\]/,'all speaking pages are stamped');
- assert.match(build,/missing the tts-token meta placeholder/,'a missing placeholder fails the build');
- assert.match(html,/<meta name="tts-token"/,'projector.html carries the placeholder');
+test('build: no shared TTS token is stamped into any speaking page',()=>{
+ // Speech is browser-only now: the build must never inject a client-readable secret.
+ assert.ok(!build.includes('APP_TTS_TOKEN'),'the build no longer reads APP_TTS_TOKEN');
+ assert.ok(!build.includes('tts-token'),'no token placeholder is required or filled');
+ assert.ok(!/name="tts-token"/.test(html),'projector.html carries no token meta');
 });

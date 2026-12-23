@@ -18,7 +18,7 @@
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-2.0.0-2456C4.svg" alt="Version 2.0.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1e293b.svg" alt="License: MIT"></a>
   <a href="#architecture"><img src="https://img.shields.io/badge/dependencies-0%20runtime-16734b.svg" alt="Runtime Dependencies: 0"></a>
-  <a href="#verification--test-suite"><img src="https://img.shields.io/badge/tests-165%20passing-171717.svg" alt="Tests: 165 Passing"></a>
+  <a href="#verification--test-suite"><img src="https://img.shields.io/badge/tests-all%20passing-171717.svg" alt="Tests: All Passing"></a>
   <a href="#security--fairness-invariants"><img src="https://img.shields.io/badge/CSP-script--src%20'self'-172033.svg" alt="CSP: Strict Self"></a>
   <a href="docs/SELF_HOSTING.md"><img src="https://img.shields.io/badge/PWA-offline--first-262626.svg" alt="PWA: Offline First"></a>
 </p>
@@ -55,7 +55,7 @@ Most university oral examinations are still run with a paper roster, a spreadshe
 | **Question repeats & manual shuffling** | Non-repeating shuffled bag draw (`roulette-core.js`) & balanced A/B pair selection (`drawPair`) across different lectures and families. |
 | **Students peeking at instructor rubrics** | Strict architectural isolation: `projector.html` never imports `core.js`, `db.js`, or the bank—only sanitized answer-free DTOs via `publicProjection()`. Expected answers live exclusively inside instructor panels (`Chỉ giảng viên · Không hiện trên màn chiếu`). |
 | **Slow multi-dropdown grading under pressure** | **1-Click Rapid Grading** (`/5` per question or `/10` combined) backed by lossless `splitQuestionScore()` distribution into `2/2/1` rubrics. |
-| **Broken cross-window sync in modern browsers** | Triple-redundant sync (`BroadcastChannel` + `localStorage` + `/api/projector-sync`) resilient against Chrome Third-Party Storage Partitioning. |
+| **Broken cross-window sync in modern browsers** | Same-browser sync over `BroadcastChannel` + `localStorage` between Studio and the projector in one browser profile and origin—no network relay or server API required. |
 | **Fragile exam-room Wi-Fi & lock-in** | Zero runtime npm dependencies, IndexedDB atomic transactions, offline-first Service Worker (`sw.js`), and verifiable JSON/CSV/XLSX exports (answers optional). |
 
 ### Three Synchronized Surfaces
@@ -63,7 +63,7 @@ Most university oral examinations are still run with a paper roster, a spreadshe
 | Surface | Entry File | Role & Capabilities |
 | :--- | :--- | :--- |
 | **Instructor Studio (Home)** | [`index.html`](index.html) | **Full academic control center.** Manage multi-course question banks, student rosters, exam sessions, A/B draws, **1-click `/5` & `/10` rapid grading**, collapsible `2/2/1` rubric breakdown, instructor-only expected answer panels, analytics, templates, verifiable JSON backups, and synced Light/Dark theme. |
-| **One-Screen Roulette** | [`roulette.html`](roulette.html) | **Instant classroom draw.** Spin a 3-column selector (`Bài · Mức độ · Mã`) over a non-repeating shuffled bag, broadcasting question-free `rollCue` updates to Screen 2. Includes live search (`/`), cinema mode (`F`, hides instructor answers), countdown timer (`T`), TTS read-aloud (**OFF by default**), JSON/CSV/XLSX import, and **Dùng thử** mode. |
+| **One-Screen Roulette** | [`roulette.html`](roulette.html) | **Instant classroom draw.** Spin a 3-column selector (`Bài · Mức độ · Mã`) over a non-repeating shuffled bag, broadcasting question-free `rollCue` updates to Screen 2. Includes live search (`/`), cinema mode (`F`, hides instructor answers), countdown timer (`T`), browser speech read-aloud (**OFF by default**), JSON/CSV/XLSX import, and **Dùng thử** mode. |
 | **Student Stage Projector** | [`projector.html`](projector.html) | **Theme-synced editorial display (`#FFFFFF` / `#0A0A0A`).** Features the **Editorial Broadcast Draw Sequencer**, high-contrast answer-free question card, standalone **`↻ Rút câu mới`** draw trigger, **`Tự động đọc: TẮT`** (default OFF), and **`Giao diện: Sáng / Tối`** toggle synced across tabs. |
 
 ---
@@ -147,19 +147,17 @@ Instructors no longer need to click through three separate rubric dropdowns per 
 - **Lossless Rubric Distribution (`splitQuestionScore`)**: Every single-score input is losslessly distributed across the underlying `[2, 2, 1]` rubric criteria in `0.25` increments—preserving full compatibility with detailed exports, analytics, and the collapsible **Gợi ý tiêu chí & chấm chi tiết 2/2/1** drawer.
 - **Unconstrained Question 2 Access**: Open Question 2 (`Câu 2 / B` / `Mở Câu 2 →`) at any moment without being blocked by Question 1's grading state.
 
-### 2. Multi-Transport Real-Time Projector Sync
-Modern browsers enforce **Third-Party Storage Partitioning**, which isolates `BroadcastChannel` and `localStorage` when an instructor console runs inside an embedded preview or cross-context frame while `projector.html#screen-...` opens in a standalone projector tab:
-- **Triple-Redundant Sync**: Every draw, reveal, and timer action broadcasts simultaneously over:
-  1. Token-scoped `BroadcastChannel(screenToken)`
-  2. Shared `BroadcastChannel('oral-exam-projector-sync')` + `localStorage`
-  3. Low-latency `/api/projector-sync` (`GET`/`POST`) memory relay in `server.mjs`
+### 2. Same-Browser Real-Time Projector Sync
+Studio and the student projector sync within the **same browser profile and origin** (for example `http://localhost:3000/` and `http://localhost:3000/projector.html`):
+- **Same-Origin Sync**: Every draw, reveal, and timer action broadcasts over the token-scoped `BroadcastChannel(screenToken)` plus the shared `BroadcastChannel('oral-exam-projector-sync')` and same-origin `localStorage`, so sync works offline with no HTTP endpoint.
+- **No Network Relay by Default**: The former `/api/projector-sync` relay in `server.mjs` has been removed from the default product. Cross-browser, cross-profile, private-window, and cross-device projector sync is not part of the default product and requires a separate approved design (see [`docs/DECISIONS.md`](docs/DECISIONS.md), ADR-001).
 - **Zero Dead Waiting Screens**: `projector.html` boots immediately into a live, high-contrast **Question Stage Card** and includes a dedicated **`↻ Rút câu mới`** button in the top bar for standalone projector operation.
 
 ### 3. Editorial Broadcast Draw Sequencer & Theme Parity
 - **Calm, High-Fidelity Draw Sequencer (`projector.html`)**: Replaces casino marquee lights and confetti with a single neutral card divided into 3 vertical odometer columns (`01 · BÀI HỌC`, `02 · CHỦ ĐỀ`, `03 · MÃ CÂU HỎI`), a top `2px` progress bar, clickable early lock, `Space` skip, subtle monochrome hairline ripple pulse, and full `prefers-reduced-motion` support.
 - **Synced Light & Dark Themes**: Toggle between crisp Light (`#FFFFFF`) and Dark (`#0A0A0A`) across Instructor Studio, Roulette, and Projector seamlessly via shared `oral-studio-theme` storage sync.
 - **Question-Free Live `rollCue`**: When spinning on `roulette.html`, Screen 2 previews the live draw cadence using only `{ lecture_ids, topic_vi, question_id, values }`—never transmitting question text, expected answers, or rubrics.
-- **TTS Auto-Read Default OFF**: Projector text-to-speech starts explicitly **OFF** (`Tự động đọc: TẮT`) with autoplay gating so Chrome logs zero `AudioContext` warnings on load.
+- **Browser Speech Default, Auto-Read OFF**: Projector read-aloud uses the browser's built-in speech synthesis (`SpeechSynthesis`) and starts explicitly **OFF** (`Tự động đọc: TẮT`) with autoplay gating so Chrome logs zero `AudioContext` warnings on load. No TTS token or provider secret is shipped to the client.
 
 ### 4. Optional Answers & Strict Instructor-vs-Projector Separation
 - **Answers Optional on Import**: Import CSV, XLSX, or JSON question banks with **or without** expected answers / rubrics. Rows without answers are accepted cleanly and ready to draw immediately.
@@ -190,13 +188,13 @@ cd oral-exam-studio
 npm start
 ```
 
-Open **<http://localhost:3000/>** for **Home Studio** (override port via `PORT=8080 npm start`):
+Open **<http://localhost:3000/>** for **Home Studio** (override port via `PORT=8080 npm start`). By default the local server binds to the loopback interface (`127.0.0.1`) only, so only this machine can reach it. Open Studio and the projector in the **same browser profile**:
 - **Instructor Studio (Home)**: `http://localhost:3000/` (or `http://localhost:3000/?demo=1` for trial mode)
 - **One-Screen Roulette (Quick Spin / Trial)**: `http://localhost:3000/roulette.html?demo=1`
-- **Student Projector**: `http://localhost:3000/projector.html#screen-demo`
+- **Student Projector** (same-browser sync): `http://localhost:3000/projector.html#screen-demo`
 
 ```bash
-npm test          # Run all 165 unit, security, and integration tests (node:test)
+npm test          # Run the unit, security, and integration tests (node:test)
 npm run build     # Emit production static site into dist/ and stamp sw.js cache
 npm run verify    # Full gate: npm test + npm run build + public data safety audit
 ```
@@ -204,7 +202,7 @@ npm run verify    # Full gate: npm test + npm run build + public data safety aud
 > [!NOTE]
 > Always open the app over `http://` or `https://` (never `file://`), as IndexedDB, ES modules, and Service Workers require a standard origin.
 >
-> Projector auto-read (TTS) defaults to **OFF** (`Tự động đọc: TẮT`). Optional server-side TTS (`POST /.netlify/functions/tts`) uses `APP_TTS_TOKEN` and `ELEVENLABS_API_KEY` / `MISTRAL_API_KEY` from `.env` (see [`.env.example`](.env.example)). When unset, speech falls back cleanly to the browser's built-in `SpeechSynthesis` API.
+> Projector auto-read defaults to **OFF** (`Tự động đọc: TẮT`) and uses the browser's built-in `SpeechSynthesis` voices. No server-side TTS proxy, client-readable token, or provider key is part of the default product. See [`docs/OPERATIONS.md`](docs/OPERATIONS.md) and ADR-002 in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
 ---
 
@@ -217,7 +215,7 @@ npm run verify    # Full gate: npm test + npm run build + public data safety aud
 | **Roulette (`roulette.html`)** | `F` | Toggle distraction-free **Cinema Mode** (hides instructor answers) |
 | **Roulette (`roulette.html`)** | `T` | Start or toggle the 2-minute countdown timer |
 | **Projector (`projector.html`)** | `Space` | Skip active Editorial Draw Sequencer immediately to the question card |
-| **Projector (`projector.html`)** | `A` | Toggle auto-read TTS (**OFF** by default) |
+| **Projector (`projector.html`)** | `A` | Toggle browser-speech auto-read (**OFF** by default) |
 | **Studio (`index.html`)** | `Ctrl + K` / `⌘ + K` | Open the quick command palette (jump across views & tools) |
 | **Draw Sequencer / Modal** | `Esc` | Skip animation immediately without changing the committed draw |
 
@@ -239,7 +237,7 @@ npm run verify    # Full gate: npm test + npm run build + public data safety aud
 
 1. **Select Student**: Pick the next candidate from the class roster or click **Sinh viên tiếp →**.
 2. **Draw & Lock Pair**: Click **BẮT ĐẦU RÚT ĐỀ**. Both Question A and Question B are atomically selected and locked in IndexedDB **before** any animation frame runs.
-3. **Project & Present**: The student reads the question on `projector.html` (or listens via TTS / browser voice).
+3. **Project & Present**: The student reads the question on `projector.html` (or listens via the browser's speech synthesis).
 4. **Grade in 1 Click**: Click a single `/5` score for each question—or click a combined `/10` score to grade the entire attempt at once. Expand **Gợi ý tiêu chí & chấm chi tiết 2/2/1** only when granular criterion adjustments are needed.
 5. **Finalize & Advance**: Click **Chốt điểm & sang SV tiếp →** to lock the official `/10` score and automatically queue the next ungraded student.
 
@@ -264,7 +262,7 @@ See [`docs/ADDING_QUESTIONS.md`](docs/ADDING_QUESTIONS.md) for the complete sche
 index.html      ──▶ app/app.js        ──▶ app/core.js           (pure domain logic, 1-score split, CSV/XLSX)
                                       └─▶ app/db.js             (IndexedDB atomic transactions + revision lock)
 roulette.html   ──▶ app/roulette.js   ──▶ app/roulette-core.js  (non-repeating bag draw policy, rollCue sync)
-projector.html  ──▶ app/projector.js  ──▶ BroadcastChannel + /api/projector-sync (answer-free DTO only)
+projector.html  ──▶ app/projector.js  ──▶ BroadcastChannel + localStorage (same-browser, answer-free DTO only)
 ```
 
 ### Design System Tokens (`app/styles.css` → `app/shell.css`)
@@ -294,6 +292,8 @@ Neutral monochrome `shadcn`-inspired palette shared identically across Instructo
 - **Answer-Free Projector by Construction**: `projector.html` never imports `core.js`, `db.js`, or the question bank. `C.publicProjection()` strips `expected_key_points`, `rubric`, `common_misconceptions`, and instructor notes before broadcasting.
 - **CSV Formula-Injection Defense**: `C.safeCell()` neutralizes leading `=`, `+`, `-`, `@`, and control characters (`\u0000`–`\u001F`, `\u007F`, `\u0085`), and `C.toCSV()` strips bare `CR`/`LF` inside cells.
 - **Strict Content Security Policy**: Every HTML entry point and `_headers` enforces `default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'`.
+- **Loopback-Only Local Server**: `server.mjs` serves the static app on `127.0.0.1` by default. The default product ships no `/api/projector-sync` relay and no client-readable TTS secret.
+- **Backup v2 & Staged Updates**: JSON backups record a format version and content checksum, restore dry-runs before applying and takes a rollback snapshot, and service-worker updates wait for operator confirmation so a live exam is never swapped mid-session. See [`docs/OPERATIONS.md`](docs/OPERATIONS.md) and [`docs/OPERATOR_RUNBOOK.md`](docs/OPERATOR_RUNBOOK.md).
 
 ---
 
@@ -310,15 +310,19 @@ npm run verify
 | **Core & Draw Policy** | `tests/roulette.test.mjs` | Non-repeating bag cycle, pure draw rules, CSP-safe reel markup |
 | **Database & Concurrency** | `tests/db.test.mjs` | Atomic transactions, optimistic locking, revision conflicts |
 | **Dual-Screen & 1-Score Grading** | `tests/roadmap-phase2.test.mjs` | Heartbeat monitor, popup-blocker fallback, fullscreen sync, `splitQuestionScore` `/5` & `/10`, unconstrained Question 2 reveal |
-| **Security Surface** | `tests/security.test.mjs` | TTS token gate (`x-app-token`), CSV injection neutralization, strict CSP headers |
+| **Security Surface** | `tests/security.test.mjs` | CSV injection neutralization, strict CSP headers, request hardening checks |
 | **Student & Bank Importers** | `tests/student-import.test.mjs`, `tests/import-formats.test.mjs` | 3-column & 19-column CSV mapping, XLSX/JSON round-trip, optional answers, instructor-vs-projector separation, Editorial Broadcast Draw Sequencer & question-free `rollCue` |
 | **Templates & Auto-Read** | `tests/templates.test.mjs`, `tests/autoread.test.mjs` | Sample downloads, upload wiring, TTS default OFF & projector speech synthesis |
-| **Public Tree Audit** | `tools/check-public.mjs` | Ensures zero real student rosters, grades, private banks, or API keys exist in the repository (`165 / 165` tests + build + audit) |
+| **Public Tree Audit** | `tools/check-public.mjs` | Ensures zero real student rosters, grades, private banks, or API keys exist in the repository (run as part of `npm run verify`) |
 
 ---
 
 ## Documentation Index
 
+- [Operator Runbook (`docs/OPERATOR_RUNBOOK.md`)](docs/OPERATOR_RUNBOOK.md) — Prepare → Preflight → Live session → Recover → Close out
+- [Operations & Security Posture (`docs/OPERATIONS.md`)](docs/OPERATIONS.md) — local-first architecture, threat model, backup v2, staged updates
+- [Accessibility (`docs/ACCESSIBILITY.md`)](docs/ACCESSIBILITY.md) — WCAG 2.2 AA target, verification checklist, known gaps
+- [Architecture Decisions (`docs/DECISIONS.md`)](docs/DECISIONS.md) — ADRs for sync, browser speech, storage, backup v2, and staged updates
 - [Adding & Formatting Questions (`docs/ADDING_QUESTIONS.md`)](docs/ADDING_QUESTIONS.md)
 - [Architecture & Data Boundaries (`docs/ARCHITECTURE.md`)](docs/ARCHITECTURE.md)
 - [Privacy & Local-First Storage (`docs/PRIVACY.md`)](docs/PRIVACY.md)

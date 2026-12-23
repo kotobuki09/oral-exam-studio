@@ -1,15 +1,46 @@
 {
   "name": "Oral Exam Studio | Bàn thi vấn đáp",
   "short_name": "Oral Exam Studio",
-  "description": "Oral Exam Studio hỗ trợ giảng viên quản lý ngân hàng câu hỏi, tổ chức thi vấn đáp và trình chiếu câu hỏi rõ ràng cho sinh viên.",
+  "description": "Oral Exam Studio hỗ trợ giảng viên quản lý ngân hàng câu hỏi, tổ chức thi vấn đáp và trình chiếu câu hỏi rõ ràng cho sinh viên. Dữ liệu lưu cục bộ trong trình duyệt của giảng viên.",
   "lang": "vi",
+  "dir": "ltr",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f7f9f8",
-  "theme_color": "#f6f8fb",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
   "icons": [
-    {"src": "assets/app-icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "assets/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+    {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"},
+    {"src": "assets/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any"}
+  ],
+  "shortcuts": [
+    {
+      "name": "Phòng thi",
+      "short_name": "Phòng thi",
+      "description": "Mở phòng thi vấn đáp đang hoạt động",
+      "url": "./index.html#exam",
+      "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml"}]
+    },
+    {
+      "name": "Ngân hàng câu hỏi",
+      "short_name": "Câu hỏi",
+      "description": "Xem và nhập ngân hàng câu hỏi",
+      "url": "./index.html#bank",
+      "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml"}]
+    },
+    {
+      "name": "Quay câu hỏi",
+      "short_name": "Quay câu",
+      "description": "Mở bàn quay câu hỏi ngẫu nhiên",
+      "url": "./roulette.html",
+      "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml"}]
+    },
+    {
+      "name": "Màn chiếu sinh viên",
+      "short_name": "Màn chiếu",
+      "description": "Mở màn chiếu câu hỏi không kèm đáp án",
+      "url": "./projector.html",
+      "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml"}]
+    }
   ]
 }

@@ -127,7 +127,7 @@ if(typeof globalThis.BroadcastChannel==='undefined'){
  globalThis.BroadcastChannel=class{postMessage(){}close(){}addEventListener(){}removeEventListener(){}};
 }
 
-const {openDB,closeDB,read,transact,migrate,DB_VERSION,STORE,channel}=await import('../app/db.js');
+const {openDB,closeDB,read,transact,initialize,migrate,repository,storageHealth,DB_VERSION,STORE,channel}=await import('../app/db.js');
 const {SCHEMA_VERSION}=await import('../app/core.js');
 
 /** Drop both the fake's databases and the module's cached connection. */
@@ -267,4 +267,54 @@ test('C2 · the synchronous callback contract is preserved',async()=>{
  let sawState=null;
  await transact(state=>{sawState=state;return {value:state.revision};});
  assert.equal(sawState.revision,2);
+});
+
+test('C3 · repository seam exposes the existing data-layer operations',async()=>{
+ assert.ok(Object.isFrozen(repository));
+ assert.equal(repository.read,read);
+ assert.equal(repository.transact,transact);
+ assert.equal(repository.initialize,initialize);
+ assert.equal(repository.closeDB,closeDB);
+ await reset();
+ await seed({schema_version:SCHEMA_VERSION,revision:0,students:[],audit:[]});
+ assert.equal((await repository.read()).revision,1);
+ await repository.closeDB();
+});
+
+test('C3 · storageHealth reports availability, estimate and persisted without prompting',async()=>{
+ const missing=await storageHealth(undefined);
+ assert.equal(missing.supported,false);
+ assert.equal(missing.has_estimate,false);
+ assert.equal(missing.has_persist,false);
+ assert.equal(missing.usage,null);
+ assert.equal(missing.quota,null);
+ assert.equal(missing.persisted,null);
+ assert.deepEqual(missing.errors,[]);
+
+ let persistCalled=false;
+ const api={
+  async estimate(){return {usage:1234,quota:98765,usageDetails:{indexedDB:1000,caches:234}};},
+  async persisted(){return true;},
+  async persist(){persistCalled=true;return true;}
+ };
+ const healthy=await storageHealth(api);
+ assert.equal(healthy.supported,true);
+ assert.equal(healthy.has_estimate,true);
+ assert.equal(healthy.has_persist,true);
+ assert.equal(healthy.has_persisted,true);
+ assert.equal(healthy.usage,1234);
+ assert.equal(healthy.quota,98765);
+ assert.deepEqual(healthy.usage_details,{indexedDB:1000,caches:234});
+ assert.equal(healthy.persisted,true);
+ assert.equal(healthy.persist.available,true);
+ assert.equal(persistCalled,false,'storageHealth must never call persist()');
+
+ const failing=await storageHealth({
+  async estimate(){throw new Error('estimate failed');},
+  async persisted(){throw new Error('persisted failed');}
+ });
+ assert.equal(failing.supported,true);
+ assert.equal(failing.usage,null);
+ assert.equal(failing.persisted,null);
+ assert.deepEqual(failing.errors,['estimate failed','persisted failed']);
 });

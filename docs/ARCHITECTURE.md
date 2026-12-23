@@ -17,18 +17,21 @@ Oral Exam Studio is a local-first web application built with vanilla ES modules,
   - Question Bank inspector, Class Roster manager, Gradebook, Analytics, Templates, and Backup/Restore
 - **`app/roulette.js` & `app/roulette-core.js`** — One-screen classroom draw (`roulette.html`) with a non-repeating shuffled bag cycle, 3-reel physics animation, cinema mode, and countdown timer.
 - **`app/casino-roll.js`** — Choreographed 3-reel Question Draw Theatre (`Lecture · Topic · Question ID`) with procedural WebAudio synthesis and `prefers-reduced-motion` / `Esc` skip support.
-- **`app/projector.js`** — Student-facing dark-stage display (`projector.html`). Imports neither `core.js` nor `db.js`; receives answer-free question DTOs over `BroadcastChannel`, `localStorage`, and `/api/projector-sync`.
+- **`app/projector.js`** — Student-facing dark-stage display (`projector.html`). Imports neither `core.js` nor `db.js`; receives answer-free question DTOs over same-browser `BroadcastChannel` + `localStorage`.
+- **`app/speech.js`** — Read-aloud via the browser's built-in `SpeechSynthesis` voices; auto-read defaults OFF with explicit autoplay gating. No TTS token or provider key is shipped to the client.
 - **`app/xlsx.js`** — Dependency-free XLSX reader and writer.
-- **`server.mjs`** — Local HTTP server with static file serving, strict security headers, and `/api/projector-sync` real-time cross-context state relay.
-- **`sw.js`** — Offline-first Service Worker precaching static assets while bypassing `/api/` endpoints.
-- **`netlify/functions/tts.mjs`** — Optional token-gated (`x-app-token`) Text-to-Speech proxy with automatic browser voice fallback (`app/speech.js`).
+- **`server.mjs`** — Local static file server with strict security headers, bound to the loopback interface (`127.0.0.1`) by default. The default product exposes no `/api/projector-sync` relay and no API endpoints.
+- **`sw.js`** — Offline-first Service Worker precaching the app shell and using staged, operator-confirmed updates: a new version installs and waits instead of swapping assets under a live exam.
 
 ## Data-Flow & Security Boundary
 
 ```text
-[Instructor Studio (index.html)] ──(C.publicProjection whitelist)──▶ [BroadcastChannel / /api/projector-sync] ──▶ [Student Stage (projector.html)]
+[Instructor Studio (index.html)] ──(C.publicProjection whitelist)──▶ [BroadcastChannel + localStorage (same browser/origin)] ──▶ [Student Stage (projector.html)]
 ```
 
 1. **Authoritative Lock Before Animation**: Question pairs are committed to IndexedDB before any reel animation starts.
 2. **Answer-Free Projector**: `projector.html` never receives `expected_key_points`, `rubric`, `common_misconceptions`, or instructor feedback.
-3. **CSS Pipeline**: Edit `app/styles.css` and run `node tools/page-css.mjs` to generate `app/shell.css` (checked in CI via `node tools/page-css.mjs --check`).
+3. **Same-Browser Sync Only by Default**: Studio and Projector must share scheme, host, port, browser, and profile. There is no network relay by default; cross-device/paired mode is not a default feature and needs a separate approved design (see [DECISIONS.md](DECISIONS.md)).
+4. **Backup Format v2**: Backups carry an explicit format version and content checksum, restore dry-runs before applying, and an automatic rollback snapshot is taken before a restore is applied.
+5. **Browser Speech Default**: Read-aloud uses `SpeechSynthesis`; no server-side TTS proxy, client-readable token, or provider secret is part of the default build.
+6. **CSS Pipeline**: Edit `app/styles.css` and run `node tools/page-css.mjs` to generate `app/shell.css` (checked in CI via `node tools/page-css.mjs --check`). See [ACCESSIBILITY.md](ACCESSIBILITY.md) for the CSS accessibility layer and the generator constraint on comment-preceded rules.

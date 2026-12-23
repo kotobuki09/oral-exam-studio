@@ -7,7 +7,7 @@ const PROJ_SCENES=['DATA','QUALITY','MODELS','RELATIONS','NORMALIZE','SQL','ANAL
  *   - the question in Vietnamese and English, side by side
  *   - synthesized sound cues (spin, land, time-up)
  *   - a countdown timer kept in step with the instructor console
- *   - spoken question text (Vietnamese first, then English) when a token is available
+ *   - spoken question text (Vietnamese first, then English) through the browser voice
  *
  * It imports neither the question bank nor the database, and the DTO never carries
  * rubrics, key points or answers. Nothing here can reveal an answer.
@@ -405,11 +405,7 @@ function timeUp(){
 /* ---------- speech ---------- */
 // The projector reads the question itself so the candidate hears it on the big
 // screen. Vietnamese is read first, then English, matching the on-screen order.
-// A missing token simply means no server voice; we fall back to the browser voice.
-function ttsToken(){
- return (typeof window.__TTS_TOKEN__==='string'&&window.__TTS_TOKEN__)||
-  document.querySelector('meta[name="tts-token"]')?.content||'';
-}
+// Speech uses the browser voice only: no shared token, no server proxy call.
 function pickBrowserVoice(lang){
  try{
   const target=lang==='vi'?'vi':'en';
@@ -423,27 +419,6 @@ function speak(text,lang){
  if(!input)return Promise.resolve();
  const run=async()=>{
   if(!autoRead)return;
-  const tk=ttsToken();
-  if(tk){
-   try{
-    const res=await fetch('/.netlify/functions/tts',{
-     method:'POST',
-     headers:{'content-type':'application/json','x-app-token':tk},
-     body:JSON.stringify({input:input.slice(0,1300),lang}),
-    });
-    if(res.ok&&autoRead){
-     const url=URL.createObjectURL(await res.blob());
-     await new Promise(resolve=>{
-      const a=new Audio(url);
-      const done=()=>{URL.revokeObjectURL(url);resolve();};
-      a.onended=done;
-      a.onerror=done;
-      a.play().catch(done);
-     });
-     return;
-    }
-   }catch{/* fall through to the browser voice */}
-  }
   if(!autoRead||!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window))return;
   await new Promise(resolve=>{
    let settled=false;
@@ -652,7 +627,7 @@ function buildDrawValues(dto={}){
  return [c9pad(lecId),topic,qid];
 }
 
-/* ---------- CSP-safe Monochrome Editorial Ripple Pulse (theme-aware) ---------- */
+/* ---------- CSP-safe Colorful Aura & Sparkle Pulse (theme-aware) ---------- */
 const projCelebrate=(()=>{
  let canvas=null,cctx=null,rings=[],ticks=[],rafId=0,lastTs=0;
 
@@ -680,8 +655,8 @@ const projCelebrate=(()=>{
   const dark=document.documentElement.dataset.theme==='dark'||
    (document.documentElement.dataset.theme!=='light'&&window.matchMedia?.('(prefers-color-scheme: dark)').matches);
   return dark
-   ?{stroke:'rgba(250,250,250,0.22)',tick:'rgba(250,250,250,0.34)'}
-   :{stroke:'rgba(23,23,23,0.14)',tick:'rgba(23,23,23,0.26)'};
+   ?{colors:['rgba(103,232,249,.9)','rgba(196,181,253,.9)','rgba(251,123,184,.9)','rgba(253,230,138,.95)'],tick:'rgba(253,230,138,.9)'}
+   :{colors:['rgba(6,182,212,.7)','rgba(109,40,217,.7)','rgba(219,39,119,.7)','rgba(217,119,6,.75)'],tick:'rgba(217,119,6,.8)'};
  }
  function step(ts){
   const dt=lastTs?Math.min(0.05,(ts-lastTs)/1000):0.016;
@@ -744,19 +719,100 @@ const projCelebrate=(()=>{
   const pal=palette();
   const cx=w*0.5,cy=h*0.46;
   if(mode==='pop'){
-   rings.push({x:cx,y:cy,r0:18,r1:Math.min(w,h)*0.22,age:0,dur:0.46,color:pal.stroke,width:1,alpha:0.8});
+   rings.push({x:cx,y:cy,r0:18,r1:Math.min(w,h)*0.22,age:0,dur:0.46,color:pal.colors[0],width:1.4,alpha:0.85});
   }else{
-   rings.push({x:cx,y:cy,r0:24,r1:Math.min(w,h)*0.36,age:0,dur:0.68,color:pal.stroke,width:1.25,alpha:0.9});
-   rings.push({x:cx,y:cy,r0:10,r1:Math.min(w,h)*0.24,age:0,dur:0.52,color:pal.stroke,width:1,alpha:0.65});
-   for(let i=0;i<12;i++){
-    const ang=(Math.PI*2*i)/12;
-    ticks.push({x:cx,y:cy,ang,r0:36,r1:Math.min(w,h)*0.22,len:14,age:0,dur:0.56,color:pal.tick});
+   rings.push({x:cx,y:cy,r0:24,r1:Math.min(w,h)*0.36,age:0,dur:0.68,color:pal.colors[0],width:1.6,alpha:0.9});
+   rings.push({x:cx,y:cy,r0:10,r1:Math.min(w,h)*0.27,age:0,dur:0.56,color:pal.colors[2],width:1.25,alpha:0.75});
+   rings.push({x:cx,y:cy,r0:6,r1:Math.min(w,h)*0.18,age:0,dur:0.48,color:pal.colors[3],width:1,alpha:0.7});
+   for(let i=0;i<18;i++){
+    const ang=(Math.PI*2*i)/18;
+    ticks.push({x:cx,y:cy,ang,r0:36,r1:Math.min(w,h)*0.24,len:16,age:0,dur:0.58,color:pal.colors[i%pal.colors.length]});
    }
   }
   if(!rafId){lastTs=0;rafId=requestAnimationFrame(step);}
  }
  return{burst};
 })();
+
+function projCanAnimate(){
+ return !(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+}
+function paintUnderstage(next){
+ const deck=document.getElementById('proj-understage');
+ if(!deck)return;
+ const mapped=next==='question'?'revealed':next==='rolling'?'spinning':next==='paused'?'paused':'waiting';
+ if(deck.dataset.phase!==mapped)deck.dataset.phase=mapped;
+}
+let projConfettiTimer=0;
+function projConfettiBit(host,spec){
+ const bit=document.createElement('i');
+ bit.className=`proj-confetti-bit${spec.star?' is-star':''}${spec.round?' is-round':''}`;
+ for(const [key,value] of Object.entries(spec.vars))bit.style.setProperty(key,value);
+ host.append(bit);
+ return bit;
+}
+function projConfettiBurst(){
+ if(!projCanAnimate())return;
+ const host=document.querySelector('.proj-confetti-layer');
+ if(!host)return;
+ clearTimeout(projConfettiTimer);
+ for(let i=0;i<62;i++){
+  const star=i%6===0,round=i%5===0;
+  let ox,oy,dx,dy;
+  if(i<42){
+   const left=i%2===0;
+   ox=left?2+Math.random()*10:88+Math.random()*10;
+   oy=66+Math.random()*20;
+   dx=(left?1:-1)*(8+Math.random()*36);
+   dy=-(22+Math.random()*44);
+  }else{
+   ox=18+Math.random()*64;
+   oy=36+Math.random()*22;
+   dx=(Math.random()-0.5)*44;
+   dy=-(12+Math.random()*46);
+  }
+  projConfettiBit(host,{
+   star,round,
+   vars:{
+    '--ox':`${ox.toFixed(1)}%`,'--oy':`${oy.toFixed(1)}%`,
+    '--dx':`${dx.toFixed(1)}vw`,'--dy':`${dy.toFixed(1)}vh`,
+    '--rot':`${Math.round((Math.random()-0.5)*900)}deg`,
+    '--delay':`${Math.round(Math.random()*260)}ms`,
+    '--dur':`${Math.round(1350+Math.random()*850)}ms`,
+    '--size':`${(star?13:7+Math.random()*7).toFixed(1)}px`
+   }
+  });
+ }
+ projConfettiTimer=setTimeout(()=>{if(host.isConnected)host.innerHTML='';},2900);
+}
+function projSparkBurst(target){
+ if(!projCanAnimate()||!target)return;
+ const host=document.querySelector('.proj-confetti-layer');
+ if(!host)return;
+ const rect=target.getBoundingClientRect();
+ const ox=Math.max(4,Math.min(96,((rect.left+rect.width/2)/Math.max(1,window.innerWidth))*100));
+ const oy=Math.max(4,Math.min(96,((rect.top+rect.height/2)/Math.max(1,window.innerHeight))*100));
+ const bits=[];
+ for(let i=0;i<14;i++){
+  const ang=(Math.PI*2*i)/14+(Math.random()-0.5)*0.4;
+  const dx=Math.cos(ang)*(5+Math.random()*10);
+  const dy=Math.sin(ang)*(6+Math.random()*12)-4;
+  const bit=projConfettiBit(host,{
+   star:i%4===0,round:i%3===0,
+   vars:{
+    '--ox':`${ox.toFixed(1)}%`,'--oy':`${oy.toFixed(1)}%`,
+    '--dx':`${dx.toFixed(1)}vw`,'--dy':`${dy.toFixed(1)}vh`,
+    '--rot':`${Math.round((Math.random()-0.5)*540)}deg`,
+    '--delay':`${Math.round(Math.random()*90)}ms`,
+    '--dur':`${Math.round(700+Math.random()*360)}ms`,
+    '--size':`${(6+Math.random()*5).toFixed(1)}px`
+   }
+  });
+  bit.classList.add('proj-spark-bit');
+  bits.push(bit);
+ }
+ setTimeout(()=>{for(const bit of bits){if(bit.isConnected)bit.remove();}},1250);
+}
 
 /** Call when the instructor presses "skip" (or when the channel delivers {type:'skip'}). */
 function c9Skip(){
@@ -1509,8 +1565,11 @@ function c9BuildScreen(dto, questionBody, isJustRevealed=false){
   {idx:2,num:'03',label:'Mã câu hỏi',val:isQuestion?h(qid):'—',idleSub:'Mã định danh đề',stopLabel:'Chốt mã câu hỏi'}
  ];
 
+ const revealBadge=dto.preview?'CÂU MẪU SẴN SÀNG':slot===2?'CÂU 02 ĐÃ MỞ NIÊM PHONG':'CÂU 01 ĐÃ SẴN SÀNG';
  return `<div class="c9-overlay proj-roll ${isQuestion?'is-question-screen':'is-draw-screen'} ${isJustRevealed?'is-just-revealed':''}" data-phase="${isQuestion?'revealed':'locking'}" ${isQuestion?'':'data-locks="0" data-active-col="0"'} role="status" aria-live="polite">
   <div class="c9-ambience" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="proj-confetti-layer" aria-hidden="true"></div>
+  <div class="c9-reveal-rays" aria-hidden="true"></div>
   <div class="c9-stage">
    <div class="c9-stage-top">
     <div class="c9-stage-identity">
@@ -1553,6 +1612,7 @@ function c9BuildScreen(dto, questionBody, isJustRevealed=false){
    </div>
    <div class="c9-stage-footer"><span>${dto.preview?'Câu mẫu · Không phải đề thi thật':'Cặp câu chỉ được rút một lần'}</span><span>${dto.preview?'Mở từ cửa sổ giảng viên để nhận câu thi':'Không rút lại · Không hiển thị đáp án'}</span></div>
   </div>
+  ${isQuestion?`<div class="c9-pop-badge" aria-hidden="true"><span>✦</span><strong>${revealBadge}</strong><span>✦</span></div>`:''}
  </div>`;
 }
 
@@ -1660,7 +1720,7 @@ async function runCasinoOnProjector(dto){
   if(i===2&&stageEl)stageEl.dataset.finale='landed';
   c9Sound(i===2?'win':'land');
   windows[i].classList.add('c9-flash');setTimeout(()=>windows[i].classList.remove('c9-flash'),420);
-  if(i===1&&!c9SkipFlag&&!reduced)projCelebrate.burst('pop');
+  if(!c9SkipFlag&&!reduced){projCelebrate.burst('pop');projSparkBurst(windows[i]);}
  }
  function celebrate(){
   if(burstLaunched||c9SkipFlag||reduced)return;
@@ -1816,6 +1876,7 @@ function render(){
   const meta=$('meta');
   const prevPhase=phase;
   phase=p.type==='rolling'?'rolling':(p.type==='question'?'question':'waiting');
+  paintUnderstage(phase==='question'&&p.paused?'paused':phase);
 
   if(meta){
    meta.textContent=p.type==='question'
@@ -1840,6 +1901,7 @@ function render(){
    paint(c9BuildScreen(p, renderQuestion(p), isNewQuestion));
    if(isNewQuestion){
     markJustRevealed();
+    projConfettiBurst();
     if(!forceCelebrate){
      arenaLighting.setState('revealed');
      projCelebrate.burst('full');
@@ -1879,21 +1941,25 @@ function startProjectorPreview(targetQuestion=null){
  });
 }
 
-async function drawDirectOnProjector(){
+/* The projector's draw-new control runs a local preview on this screen only. There is
+ * no server relay: the instructor console is the single source of the live question
+ * and delivers it over BroadcastChannel or the shared localStorage key. */
+function localDrawDTO(){
  try{
-  const res=await fetch(`/api/projector-sync?token=${encodeURIComponent(token)}`,{
-   method:'POST',
-   headers:{'content-type':'application/json'},
-   body:JSON.stringify({action:'draw',token})
-  });
-  if(res.ok){
-   const data=await res.json();
-   if(data?.dto?.type==='question'){
-    startProjectorPreview(data.dto);
-    return;
-   }
+  const raw=localStorage.getItem(SHARED_STATE_KEY);
+  if(raw){
+   const parsed=sanitizeProjectorDTO(JSON.parse(raw));
+   if(parsed&&parsed.type==='question')return parsed;
   }
  }catch{}
+ return PREVIEW_QUESTION;
+}
+function drawDirectOnProjector(){
+ const data={dto:localDrawDTO()}; // local preview; no server round-trip
+ if(data?.dto?.type==='question'){
+  startProjectorPreview(data.dto);
+  return;
+ }
  startProjectorPreview();
 }
 
@@ -1926,30 +1992,10 @@ window.addEventListener('storage',e=>{
  if(e.key===SHARED_STATE_KEY&&e.newValue){
   try{
    const d=JSON.parse(e.newValue);
-   if(d&&d.type==='question')handleIncomingDTO(d);
+   if(d&&['question','rolling'].includes(d.type))handleIncomingDTO(d);
   }catch{}
  }
 });
-
-let syncInFlight=false;
-async function syncFromServer(){
- if(syncInFlight)return;
- syncInFlight=true;
- try{
-  const res=await fetch(`/api/projector-sync?token=${encodeURIComponent(token)}`,{cache:'no-store'});
-  if(res.ok){
-   const data=await res.json();
-   if(data?.dto&&(data.dto.type==='question'||data.dto.type==='rolling')){
-    handleIncomingDTO(data.dto);
-   }
-  }
- }catch{}finally{
-  hasRenderedOnce=true;
-  syncInFlight=false;
- }
-}
-syncFromServer();
-setInterval(syncFromServer,450);
 
 // Unlock audio on the first user gesture (browsers block autoplay otherwise).
 document.addEventListener('pointerdown',unlockAudio,{once:true});
