@@ -28,11 +28,19 @@ const PREVIEW_QUESTION={
  ],glossary:[],sql:'SELECT p.ProductID, p.ProductName\nFROM Products AS p\nWHERE NOT EXISTS (\n  SELECT 1\n  FROM OrderItems AS oi\n  WHERE oi.ProductID = p.ProductID\n);',time:{remaining:120,end_at:null},paused:false,student_name:'Cả lớp',student_id:''
 };
 
+const PROJECTOR_ALLOWED_KEYS=['type','preview','phase','values','slot','total_slots','question_id','lecture_ids','source_bank','question_group','difficulty_label','question_form','topic_vi','integrated','title_en','title_vi','case_intro_en','case_intro_vi','task_en','task_vi','tables','glossary','prompt','prompt_en','prompt_vi','context','context_vi','instructions','instructions_vi','table','sql','diagram','time','paused','student_name','student_id','attempt_no'];
+function sanitizeProjectorDTO(d){
+ if(!d||typeof d!=='object')return null;
+ const out={};
+ for(const k of PROJECTOR_ALLOWED_KEYS){if(Object.prototype.hasOwnProperty.call(d,k))out[k]=d[k];}
+ return out;
+}
+
 let payload=(()=>{
  try{
   const raw=localStorage.getItem(SHARED_STATE_KEY);
   if(raw){
-   const parsed=JSON.parse(raw);
+   const parsed=sanitizeProjectorDTO(JSON.parse(raw));
    if(parsed&&parsed.type==='question')return parsed;
   }
  }catch{}
@@ -1725,7 +1733,7 @@ if(drawBtn)drawBtn.onclick=drawDirectOnProjector;
 function handleIncomingDTO(d){
  if(d?.type==='skip'){c9Skip();return;}
  if(!d||!['question','rolling'].includes(d.type))return;
- payload=d;
+ payload=sanitizeProjectorDTO(d);
  render();
 }
 if(channel){

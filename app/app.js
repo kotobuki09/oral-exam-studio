@@ -294,7 +294,9 @@ function bankQuestionRow(q){
  const diffText=q.difficulty_label||(q.difficulty_band==='stretch'?'Nâng cao':'Cơ bản');
  const statusText=q.review_status==='APPROVED'?'Sẵn sàng':q.review_status==='ARCHIVED'?'Lưu trữ':'Nháp';
  const metaParts=[`<span class="v3-q-number">${h(q.id)}</span>`,h(lecText),...(qGroup==='A'||qGroup==='B'?[`Nhóm ${h(qGroup)}`]:[]),h(diffText)];
- return `<article class="v3-question-row"><div class="v3-row-check"><input type="checkbox" data-select-q="${h(q.id)}" ${selected.has(q.id)?'checked':''} aria-label="Chọn ${h(q.id)}"></div><div class="v3-row-content"><div class="v3-row-labels">${metaParts.join('<span class="v3-meta-sep" aria-hidden="true">·</span>')}<span class="v3-row-status ${q.review_status==='APPROVED'?'is-approved':''}">${h(statusText)}</span></div><strong lang="${q.prompt_vi?.trim()?"vi":"en"}">${h(isVietnameseSourceQuestion(q)?q.prompt_vi:(q.title_vi||q.prompt_vi||q.prompt_en||q.reference_mcq?.question||'[Cần chuyển sang câu vấn đáp]'))}</strong>${isVietnameseSourceQuestion(q)?'':q.task_vi?`<p lang="vi" class="tiny muted">${h(q.task_vi)}</p>`:''}<div class="v3-row-footer">${[...(q.topic_vi||q.topic?[h(q.topic_vi||q.topic)]:[]),...(q.question_form?[h(q.question_form)]:[]),`${q.time_limit_seconds} giây`].join('<span class="v3-meta-sep" aria-hidden="true">·</span>')}</div></div><div class="v3-row-action">${btn('Chỉnh sửa','edit-question',`data-id="${h(q.id)}"`,'small ghost')}</div></article>`;
+ const ansItems=C.questionAnswers(q);
+ const ansBlock=ansItems.length?`<details class="v12-bank-answer"><summary>Xem đáp án kỳ vọng (chỉ giảng viên)</summary><div class="v12-bank-answer-body">${ansItems.length===1?`<p>${h(ansItems[0].vi||ansItems[0].en)}${ansItems[0].en&&ansItems[0].vi?`<br><span class="muted" lang="en">${h(ansItems[0].en)}</span>`:''}</p>`:`<ul>${ansItems.map(a=>`<li>${h(a.vi||a.en)}${a.en&&a.vi?`<br><span class="muted" lang="en">${h(a.en)}</span>`:''}</li>`).join('')}</ul>`}</div></details>`:'';
+ return `<article class="v3-question-row"><div class="v3-row-check"><input type="checkbox" data-select-q="${h(q.id)}" ${selected.has(q.id)?'checked':''} aria-label="Chọn ${h(q.id)}"></div><div class="v3-row-content"><div class="v3-row-labels">${metaParts.join('<span class="v3-meta-sep" aria-hidden="true">·</span>')}<span class="v3-row-status ${q.review_status==='APPROVED'?'is-approved':''}">${h(statusText)}</span>${ansItems.length?'<span class="v12-answer-badge">Có đáp án</span>':''}</div><strong lang="${q.prompt_vi?.trim()?"vi":"en"}">${h(isVietnameseSourceQuestion(q)?q.prompt_vi:(q.title_vi||q.prompt_vi||q.prompt_en||q.reference_mcq?.question||'[Cần chuyển sang câu vấn đáp]'))}</strong>${isVietnameseSourceQuestion(q)?'':q.task_vi?`<p lang="vi" class="tiny muted">${h(q.task_vi)}</p>`:''}${ansBlock}<div class="v3-row-footer">${[...(q.topic_vi||q.topic?[h(q.topic_vi||q.topic)]:[]),...(q.question_form?[h(q.question_form)]:[]),`${q.time_limit_seconds} giây`].join('<span class="v3-meta-sep" aria-hidden="true">·</span>')}</div></div><div class="v3-row-action">${btn('Chỉnh sửa','edit-question',`data-id="${h(q.id)}"`,'small ghost')}</div></article>`;
 }
 function bankView(){
  const qs=filteredQuestions(), modeGroup=filter.groupBy||'lecture';
@@ -374,7 +376,7 @@ async function speakVisibleQuestion({automatic=false}={}){
  const x=a&&C.activeAssignments(a).find(q=>q.slot===a.visible_slot&&q.exposed_at);
  if(!x)return 'none';
  const pref=S.settings.language||'en';
- const prompt=pref==='vi'&&x.snapshot.prompt_vi?x.snapshot.prompt_vi:x.snapshot.prompt_en;
+ const prompt=pref==='vi'&&x.snapshot.prompt_vi?x.snapshot.prompt_vi:(x.snapshot.prompt_en||x.snapshot.prompt_vi||'');
  if(!prompt)return 'none';
  const lang=/[ăâđêôơưáàảãạắằẳẵặấầẩẫậéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵ]/i.test(prompt)?'vi':'en';
  try{
@@ -482,7 +484,7 @@ function examView(){
  const replacedNote=replaced.length?`<div class="v8-replaced-info">${ico('info')} Đã đổi từ câu <strong>${h(replaced.map(r=>r.snapshot.id).join(', '))}</strong> (${h(replaced.map(r=>r.replacement_reason||'Không có lý do').join('; '))})</div>`:'';
  top+=`<div class="c9-assigned-band"><span>Đã khóa đề · Câu ${x.slot} · <strong>${h(q.id)}</strong></span><small>Bài ${h((q.lecture_ids||[]).join(', '))} · ${xs[1]?.exposed_at?'Đã mở cả 2 câu':'Bấm Câu 2 để mở ngay khi cần'}</small></div>`;
  top+=`<div class="exam-progress"><div class="exam-phase ${xs[0].exposed_at?'is-done':'is-current'}"><span class="phase-index">01</span><span class="phase-label">Câu 1 ${s1!==null?`(${s1}/5)`:''}</span></div><div class="exam-phase ${xs[1].exposed_at?'is-current':''}"><span class="phase-index">02</span><span class="phase-label">Câu 2 ${s2!==null?`(${s2}/5)`:''}</span></div></div><div class="examgrid"><div class="exam-question-shell"><section class="questionhero"><div class="panelheader"><div class="slotnav">${xs.map(y=>{const yScore=C.scoreTotal(y.scores,y.snapshot.rubric),yg=C.normalizeQuestionGroup(y.snapshot.question_group);return btn(`Câu ${y.slot}${yg==='A'||yg==='B'?' / '+yg:''}${yScore!==null?` (${yScore}/5)`:''}`,'slot',`data-slot="${y.slot}"`,y.slot===x.slot?'selected':'',false);}).join('')}</div><div><div class="timer-caption">Thời gian trả lời</div><span class="timer" id="timer-value">02:00</span></div></div><div class="progressline">${h(q.id)} \u00b7 Bài ${q.lecture_ids.join(' / ')}${C.normalizeQuestionGroup(q.question_group)==='ALL'?'':` \u00b7 Nhóm ${h(C.normalizeQuestionGroup(q.question_group))}`}</div>${replacedNote}${contentQuestion(q,S.settings.language)}</section><div class="panel v12-answer-controls"><div class="btnrow">${done ? `<span class="tag green">Đã chốt điểm</span>` : x.timer.end_at===null  ? btn(`${ico('play')} Bắt đầu trả lời`,'timer','data-action="start"','primary')  : btn(`Tạm dừng`,'timer','data-action="pause"')}${btn('Đọc lại câu hỏi','speak-question','','ghost',done)}${btn('Đổi câu có lý do','replace','','',done)}${x.slot===2?btn('← Quay lại Câu 1','slot','data-slot="1"','ghost'):btn('Sang Câu 2 →','slot','data-slot="2"','ghost')}<span class="tiny muted">Hết giờ không tự trừ điểm. Đồng hồ chỉ để giữ nhịp.</span></div></div>
- <details class="panel answerpanel"><summary>${ico('shield')} \u0110\u00e1p \u00e1n & g\u1ee3i m\u1edf \u00b7 ch\u1ec9 gi\u1ea3ng vi\u00ean</summary><div class="answer-content">${isVietnameseSourceQuestion(q)?note('Nguồn không kèm đáp án mẫu hoặc rubric chi tiết. Hãy đối chiếu kiến thức môn học khi chấm.','warn'):''}<ul class="plainlist">${(q.expected_key_points||[]).map((k,i)=>{const vi=q.expected_key_points_vi?.[i];return `<li>${vi?`<span class="bi-vi-text" lang="vi">${h(vi)}</span><br><span lang="en">${h(k)}</span>`:`<span lang="en">${h(k)}</span>`}</li>`;}).join('')}</ul>${q.common_misconceptions?.length?note('<b>Ng\u1ed9 nh\u1eadn:</b> '+q.common_misconceptions.map(h).join('; '),'warn'):''}<p class="tiny"><b>Gợi mở:</b> ${q.optional_follow_up_vi?`<span class="bi-vi-text" lang="vi">${h(q.optional_follow_up_vi)}</span><br><span lang="en">${h(q.optional_follow_up)}</span>`:`<span lang="en">${h(q.optional_follow_up)}</span>`}</p><p class="tiny muted">${h(q.acceptable_alternatives?.join(' '))}</p><details><summary>Ngu\u1ed3n & phi\u00ean b\u1ea3n</summary><p class="tiny">${h(q.source_refs.map(r=>typeof r==='string'?r:`${r.file} - ${r.location}`).join('; '))} \u00b7 v${q.version}</p></details></div></details></div>
+ ${(()=>{const ansItems=C.questionAnswers(q);const fVi=String(q.optional_follow_up_vi||'').trim(),fEn=String(q.optional_follow_up||'').trim(),fDup=fVi&&fEn&&fVi===fEn;const alts=Array.isArray(q.acceptable_alternatives)?q.acceptable_alternatives.filter(Boolean):[];const refs=Array.isArray(q.source_refs)?q.source_refs:[];const mistakes=Array.isArray(q.common_misconceptions)?q.common_misconceptions.filter(Boolean):[];return `<details class="panel answerpanel" open><summary>${ico('shield')} Đáp án kỳ vọng &amp; gợi mở <span class="v12-answer-badge">Chỉ giảng viên · Không hiện trên màn chiếu</span></summary><div class="answer-content">${ansItems.length?(ansItems.length===1?`<p class="v12-answer-single">${ansItems[0].vi?`<span class="bi-vi-text" lang="vi">${h(ansItems[0].vi)}</span>`:''}${ansItems[0].en?`${ansItems[0].vi?'<br>':''}<span lang="en">${h(ansItems[0].en)}</span>`:''}</p>`:`<ul class="plainlist">${ansItems.map(a=>`<li>${a.vi?`<span class="bi-vi-text" lang="vi">${h(a.vi)}</span>`:''}${a.en?`${a.vi?'<br>':''}<span lang="en">${h(a.en)}</span>`:''}</li>`).join('')}</ul>`):`<p class="tiny muted">Câu hỏi này chưa kèm đáp án kỳ vọng. Giảng viên vẫn chấm bình thường hoặc có thể bổ sung trong Ngân hàng câu hỏi.</p>`}${mistakes.length?note('<b>Ngộ nhận:</b> '+mistakes.map(h).join('; '),'warn'):''}${fVi||fEn?`<p class="tiny"><b>Gợi mở:</b> ${fVi?`<span class="bi-vi-text" lang="vi">${h(fVi)}</span>`:''}${fEn&&!fDup?`${fVi?' · ':''}<span lang="en">${h(fEn)}</span>`:''}</p>`:''}${alts.length?`<p class="tiny muted">${h(alts.join(' '))}</p>`:''}${refs.length?`<details><summary>Nguồn &amp; phiên bản</summary><p class="tiny">${h(refs.map(r=>typeof r==='string'?r:`${r.file} - ${r.location}`).join('; '))} · v${q.version}</p></details>`:''}</div></details>`;})()}</div>
  <section class="panel examgrade"><div class="panelheader"><h2>Ch\u1ea5m \u0111i\u1ec3m nhanh (1 \u0111\u1ea7u \u0111i\u1ec3m)</h2>${tag(done?'\u0110\u00e3 ch\u1ed1t':'T\u1ef1 l\u01b0u nh\u00e1p',done?'green':'')}</div>
  <div class="v12-single-grade-box">
   <div class="v12-grade-box-head"><label for="single-score-pick">Điểm Câu ${x.slot} (thang 5)</label><strong class="v12-grade-pill">${total??'—'} <small>/ 5</small></strong></div>
@@ -602,6 +604,7 @@ function questionModal(id){
  ${q.title_en&&q.tables?.length?`<details class="v4-editor-preview"><summary>Xem trước đề sinh viên</summary>${structuredExamHTML(q)}</details>`:''}
  <div class="formgrid">
   <div class="full">${field('Nội dung câu hỏi',`<textarea id="q-main-prompt" rows="4" placeholder="Nhập câu hỏi bằng tiếng Việt hoặc tiếng Anh...">${h(primaryPrompt)}</textarea>`,'Chỉ cần 1 ô này là đủ để lưu và rút đề ngay.')}</div>
+  <div class="full">${field('Đáp án kỳ vọng / Gợi ý trả lời (chỉ giảng viên — tùy chọn)',`<textarea id="q-answer" rows="3" placeholder="Có thể bỏ trống nếu không kèm đáp án. Mỗi dòng một ý chính.">${h(C.questionAnswers(q).map(a=>a.vi||a.en).join('\n'))}</textarea>`,'Chỉ hiển thị trên màn hình giảng viên; không bao giờ hiện trên màn chiếu sinh viên.')}</div>
   <div class="full">${field('Gắn vào bài học (tùy chọn — chọn 1 hoặc nhiều)',lecOptions)}</div>
   ${field('Chủ đề / Tag (tùy chọn)',input('q-topic',q.topic_vi||q.topic||'','VD: Chương 1, SQL, Khởi động'))}
   ${field('Thời gian trả lời (giây)',input('q-time',q.time_limit_seconds||120,'120','number'))}
@@ -613,8 +616,8 @@ function questionModal(id){
    <div class="full">${field('Câu hỏi tiếng Anh (EN)',`<textarea id="q-prompt" rows="3">${h(q.prompt_en)}</textarea>`)}</div>
    <div class="full">${field('Bản dịch tiếng Việt (VI)',`<textarea id="q-vi" rows="3">${h(q.prompt_vi)}</textarea>`)}</div>
    ${field('Mã họ câu hỏi (family_id)',input('q-family',q.family_id),'Để tự động nếu không cần ghép cặp.')}
-   <div class="full">${field('Tiêu đề EN',input('q-title-en',q.title_en||q.topic||''))}</div>
-   <div class="full">${field('Tiêu đề VI',input('q-title-vi',q.title_vi||q.topic_vi||''))}</div>
+   <div class="full">${field('Tiêu đề EN',input('q-title-en',q.title_en||''))}</div>
+   <div class="full">${field('Tiêu đề VI',input('q-title-vi',q.title_vi||''))}</div>
    <div class="full">${field('Tình huống đầy đủ (EN)',`<textarea id="q-case-en" rows="3">${h(q.case_intro_en||'')}</textarea>`)}</div>
    <div class="full">${field('Tình huống đầy đủ (VI)',`<textarea id="q-case-vi" rows="3">${h(q.case_intro_vi||'')}</textarea>`)}</div>
    <div class="full">${field('Câu hỏi cụ thể (EN)',`<textarea id="q-task-en" rows="2">${h(q.task_en||'')}</textarea>`)}</div>
@@ -665,9 +668,24 @@ function collectQuestion(){
  q.response_instructions_vi=$('#q-instr-vi')?.value.trim()??'';
  const prevRubric=Array.isArray(q.rubric)&&q.rubric.length===3?q.rubric:[{},{},{}];
  const prevVi=prevRubric.map(r=>r.expected_vi||'');
- q.rubric=[0,1,2].map(i=>({label:['Accuracy','Reasoning','Example / verification'][i],max:[2,2,1][i],expected:($(`#q-rubric-${i}`)?.value||'').trim(),expected_vi:($(`#q-rubric-vi-${i}`)?.value||prevVi[i]||'').trim()}));
- q.expected_key_points=q.rubric.map(r=>r.expected).filter(Boolean);
- q.expected_key_points_vi=q.rubric.map(r=>r.expected_vi).filter(Boolean);
+ const rubricInputs=[0,1,2].map(i=>({label:['Accuracy','Reasoning','Example / verification'][i],max:[2,2,1][i],expected:($(`#q-rubric-${i}`)?.value||'').trim(),expected_vi:($(`#q-rubric-vi-${i}`)?.value||prevVi[i]||'').trim()}));
+ const hasRubricContent=rubricInputs.some(r=>r.expected||r.expected_vi);
+ q.rubric=hasRubricContent?rubricInputs:(Array.isArray(q.rubric)&&q.rubric.length===3?q.rubric:[]);
+ const answerLines=($('#q-answer')?.value||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+ const origAnswerText=C.questionAnswers(dialog.question).map(a=>a.vi||a.en).join('\n').trim();
+ if(answerLines.join('\n').trim()!==origAnswerText){
+  if(answerLines.length){
+   const hasViAns=answerLines.some(l=>/[ăâđêôơưáàảãạắằẳẵặấầẩẫậéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵ]/i.test(l));
+   if(hasViAns){q.expected_key_points_vi=answerLines;q.expected_key_points=answerLines;}
+   else{q.expected_key_points=answerLines;q.expected_key_points_vi=[];}
+  }else{
+   q.expected_key_points=[];
+   q.expected_key_points_vi=[];
+  }
+ }else if(!answerLines.length&&hasRubricContent){
+  q.expected_key_points=rubricInputs.map(r=>r.expected).filter(Boolean);
+  q.expected_key_points_vi=rubricInputs.map(r=>r.expected_vi).filter(Boolean);
+ }
  q.title_en=$('#q-title-en')?.value.trim()||'';
  q.title_vi=$('#q-title-vi')?.value.trim()||'';
  q.case_intro_en=$('#q-case-en')?.value.trim()||'';
@@ -728,10 +746,11 @@ function importBank(){
     ...(COURSE_ID==='HSB3102E'?structuredQuestionIssues(q):[])
    ].map(x=>'Câu '+(i+1)+' ('+q.id+'): '+x))
   ];
-  const body=`<p><b>${parsed.questions.length}</b> câu · ${collisions.length} mã đã tồn tại · ${problems.length} góp ý</p>`+
-   note('Câu nhập vào dùng được ngay để rút đề, không cần duyệt lại. Các góp ý bên dưới chỉ để giảng viên đọc lại, không chặn nhập.','ok')+
+  const withAnswer=parsed.questions.filter(q=>C.questionAnswers(q).length>0).length;
+  const body=`<p><b>${parsed.questions.length}</b> câu (<b>${withAnswer}</b> câu có đáp án) · ${collisions.length} mã đã tồn tại · ${problems.length} góp ý</p>`+
+   note('Câu nhập vào dùng được ngay để rút đề, không cần duyệt lại. Đáp án là tùy chọn — có hay không đều nạp được và chỉ hiện trên màn hình giảng viên.','ok')+
    `<div class="importerrors">${problems.slice(0,30).map(h).join('<br>')}${problems.length>30?'<p>... và '+(problems.length-30)+' góp ý khác.</p>':''}</div>`+
-   `<div class="tablewrap"><table><caption>10 câu đầu trong file</caption><thead><tr><th>ID</th><th>Câu hỏi (English)</th></tr></thead><tbody>${parsed.questions.slice(0,10).map(q=>`<tr><td>${h(q.id)}</td><td>${h(q.prompt_en||q.reference_mcq?.question||'')}</td></tr>`).join('')}</tbody></table></div>`+
+   `<div class="tablewrap"><table><caption>10 câu đầu trong file</caption><thead><tr><th>ID</th><th>Chủ đề</th><th>Nội dung câu hỏi</th><th>Đáp án (GV)</th></tr></thead><tbody>${parsed.questions.slice(0,10).map(q=>{const ans=C.questionAnswers(q);const ansText=ans.length?(ans[0].vi||ans[0].en):'';return `<tr><td>${h(q.id)}</td><td>${h(q.topic_vi||q.topic||'—')}</td><td>${h(q.prompt_vi||q.prompt_en||q.reference_mcq?.question||'')}</td><td>${ansText?h(ansText.length>72?ansText.slice(0,71)+'…':ansText):'<span class="muted">—</span>'}</td></tr>`;}).join('')}</tbody></table></div>`+
    (collisions.length?'<label class="checklabel"><input type="checkbox" id="import-overwrite"> Thay thế các câu trùng mã bằng phiên bản mới (giữ nguyên câu và điểm của lần thi trước). Nếu không chọn, bỏ qua mã đã có.</label>':'');
   modal('Xem trước ngân hàng câu hỏi',body,
    [btn('Nhập ngân hàng','confirm-import-bank','','primary')]);

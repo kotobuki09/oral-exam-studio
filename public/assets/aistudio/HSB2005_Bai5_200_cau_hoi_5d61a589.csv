@@ -1,0 +1,201 @@
+﻿ID,Chủ đề,STT chủ đề,Câu hỏi,Đáp án kỳ vọng
+1,Nguyên lý và ứng dụng truyền thông,1,Truyền thông máy tính là gì?,"Quá trình trao đổi dữ liệu, thông tin hoặc chỉ dẫn giữa các thiết bị."
+2,Nguyên lý và ứng dụng truyền thông,2,Nêu năm thành phần của một hệ thống truyền thông máy tính theo bài giảng.,"Thiết bị gửi, thiết bị truyền thông phía gửi, kênh truyền, thiết bị truyền thông phía nhận, thiết bị nhận."
+3,Nguyên lý và ứng dụng truyền thông,3,Thiết bị gửi có chức năng gì trong hệ thống truyền thông?,Khởi tạo và gửi dữ liệu hoặc thông tin.
+4,Nguyên lý và ứng dụng truyền thông,4,Thiết bị nhận có chức năng gì trong hệ thống truyền thông?,Tiếp nhận dữ liệu hoặc thông tin được truyền đến.
+5,Nguyên lý và ứng dụng truyền thông,5,Kênh truyền thông là gì?,Đường hoặc môi trường mà tín hiệu truyền qua.
+6,Nguyên lý và ứng dụng truyền thông,6,Thiết bị truyền thông phía gửi có vai trò gì?,Kết nối thiết bị gửi với kênh truyền và hỗ trợ đưa tín hiệu lên kênh.
+7,Nguyên lý và ứng dụng truyền thông,7,Tin nhắn tức thời khác thư điện tử như thế nào về cách tương tác?,Tin nhắn tức thời hướng tới trao đổi nhanh theo phiên; email thường hỗ trợ trao đổi không đồng bộ.
+8,Nguyên lý và ứng dụng truyền thông,8,Hội nghị truyền hình truyền những loại dữ liệu nào?,"Hình ảnh, âm thanh và có thể cả nội dung chia sẻ hoặc văn bản."
+9,Nguyên lý và ứng dụng truyền thông,9,Thư thoại (voicemail) là gì?,Tin nhắn thoại được ghi và lưu dưới dạng số để nghe lại.
+10,Nguyên lý và ứng dụng truyền thông,10,FTP có mục đích chính là gì?,Truyền tệp giữa các máy tính qua mạng.
+11,Nguyên lý và ứng dụng truyền thông,11,Tại sao mạng máy tính giúp tiết kiệm chi phí thiết bị trong văn phòng?,Nhiều máy có thể dùng chung tài nguyên như máy in và máy chủ.
+12,Nguyên lý và ứng dụng truyền thông,12,Tại sao Google Classroom là ví dụ về ứng dụng truyền thông máy tính?,"Cho phép trao đổi tài liệu, bài tập và phản hồi qua mạng."
+13,Nguyên lý và ứng dụng truyền thông,13,Điểm truy cập Internet công cộng (hotspot) cung cấp dịch vụ gì?,Cho phép thiết bị kết nối mạng không dây để truy cập Internet.
+14,Nguyên lý và ứng dụng truyền thông,14,Dịch vụ web (web service) giúp các ứng dụng giao tiếp như thế nào?,Cung cấp giao diện và quy tắc trao đổi dữ liệu qua mạng.
+15,Nguyên lý và ứng dụng truyền thông,15,Tại sao nhắn tin hình ảnh cần truyền nhiều loại dữ liệu hơn tin nhắn văn bản?,"Có thể chứa ảnh, âm thanh, video bên cạnh văn bản."
+16,Nguyên lý và ứng dụng truyền thông,16,"Khi hai người chỉnh sửa chung tài liệu trên đám mây, mạng có vai trò gì?",Truyền các thay đổi và đồng bộ nội dung giữa thiết bị và dịch vụ.
+17,Nguyên lý và ứng dụng truyền thông,17,"Khi laptop gửi tài liệu đến máy in Wi-Fi, hãy xác định thiết bị gửi, nhận và phương tiện truyền dẫn không dây.","Laptop, máy in và sóng vô tuyến."
+18,Nguyên lý và ứng dụng truyền thông,18,Một lớp học trực tuyến có hình ảnh nhưng không có âm thanh. Có thể kết luận toàn bộ hệ thống truyền thông đã ngừng hoạt động không?,"Không; luồng hình ảnh vẫn hoạt động, cần kiểm tra riêng luồng âm thanh."
+19,Nguyên lý và ứng dụng truyền thông,19,Một nhân viên gửi email khi người nhận đang ngoại tuyến. Vì sao người nhận vẫn có thể đọc sau đó?,Máy chủ thư có thể lưu thư để người nhận truy cập sau.
+20,Nguyên lý và ứng dụng truyền thông,20,Một nhóm cần cùng chỉnh sửa báo cáo thay vì gửi nhiều bản qua email. Nên dùng loại ứng dụng nào và vì sao?,Ứng dụng cộng tác đám mây để chia sẻ và đồng bộ phiên bản.
+21,Phân loại mạng,1,Mạng máy tính (computer network) là gì?,Tập hợp thiết bị kết nối qua hạ tầng truyền thông để trao đổi dữ liệu và chia sẻ tài nguyên.
+22,Phân loại mạng,2,PAN là viết tắt của gì và phục vụ phạm vi nào?,"Personal Area Network; phạm vi cá nhân, thường vài mét."
+23,Phân loại mạng,3,LAN là viết tắt của gì và phục vụ phạm vi nào?,Local Area Network; khu vực cục bộ như nhà hoặc văn phòng.
+24,Phân loại mạng,4,WLAN là gì?,Wireless Local Area Network; mạng cục bộ không dây.
+25,Phân loại mạng,5,MAN là viết tắt của gì?,Metropolitan Area Network; mạng phạm vi đô thị.
+26,Phân loại mạng,6,WAN là viết tắt của gì?,Wide Area Network; mạng diện rộng.
+27,Phân loại mạng,7,Internet được xếp vào loại mạng nào nếu xét phạm vi địa lý?,"WAN, ở quy mô toàn cầu."
+28,Phân loại mạng,8,Intranet là gì?,Mạng nội bộ sử dụng công nghệ Internet phục vụ tổ chức.
+29,Phân loại mạng,9,Extranet là gì?,Hệ thống mở rộng quyền truy cập có kiểm soát cho đối tác bên ngoài.
+30,Phân loại mạng,10,Mạng gia đình có thể chia sẻ những tài nguyên nào?,"Internet, máy in, tệp và các thiết bị hoặc dịch vụ nội bộ."
+31,Phân loại mạng,11,LAN và WLAN khác nhau ở điểm nào?,WLAN là LAN sử dụng kết nối không dây; LAN có thể có dây hoặc không dây.
+32,Phân loại mạng,12,PAN và LAN khác nhau về đối tượng phục vụ như thế nào?,PAN phục vụ thiết bị cá nhân; LAN phục vụ nhóm thiết bị trong khu vực cục bộ.
+33,Phân loại mạng,13,MAN và WAN khác nhau về phạm vi điển hình như thế nào?,"MAN thường ở quy mô đô thị; WAN có thể nối nhiều vùng, quốc gia."
+34,Phân loại mạng,14,Intranet và extranet khác nhau về quyền truy cập như thế nào?,Intranet hướng tới người nội bộ; extranet cấp quyền giới hạn cho đối tác bên ngoài.
+35,Phân loại mạng,15,Tại sao một LAN không nhất thiết phải có Internet?,Thiết bị nội bộ vẫn có thể trao đổi dữ liệu trực tiếp qua mạng cục bộ.
+36,Phân loại mạng,16,Tại sao không thể xác định loại PAN hay WAN chỉ bằng tốc độ truyền?,Phân loại này chủ yếu dựa trên phạm vi và mục đích mạng.
+37,Phân loại mạng,17,Điện thoại kết nối đồng hồ và tai nghe Bluetooth trong vài mét thuộc loại mạng nào?,PAN.
+38,Phân loại mạng,18,Một ngân hàng nối các chi nhánh Hà Nội và Đà Nẵng thuộc loại mạng nào?,WAN.
+39,Phân loại mạng,19,Một hệ thống nối nhiều LAN của các cơ quan trong cùng thành phố thuộc loại mạng nào theo phân loại bài giảng?,MAN.
+40,Phân loại mạng,20,Nhà cung cấp cần xem tồn kho được phép nhưng không xem hồ sơ nhân sự của công ty. Nên dùng intranet hay extranet cho nhà cung cấp?,Extranet với quyền truy cập giới hạn.
+41,Kiến trúc và cấu trúc liên kết,1,Mô hình Client–Server là gì?,Máy khách yêu cầu dịch vụ; máy chủ xử lý và cung cấp dịch vụ.
+42,Kiến trúc và cấu trúc liên kết,2,Client có vai trò gì?,Khởi tạo yêu cầu sử dụng tài nguyên hoặc dịch vụ.
+43,Kiến trúc và cấu trúc liên kết,3,Server có vai trò gì?,Tiếp nhận yêu cầu và cung cấp tài nguyên hoặc dịch vụ.
+44,Kiến trúc và cấu trúc liên kết,4,Mạng ngang hàng P2P là gì?,Mạng trong đó các peer có thể trực tiếp cung cấp và sử dụng tài nguyên của nhau.
+45,Kiến trúc và cấu trúc liên kết,5,Network topology là gì?,Cách bố trí các nút và liên kết trong mạng.
+46,Kiến trúc và cấu trúc liên kết,6,Bus topology có cấu trúc như thế nào?,Các thiết bị kết nối với một đường truyền chính dùng chung.
+47,Kiến trúc và cấu trúc liên kết,7,Ring topology có cấu trúc như thế nào?,Các nút kết nối thành vòng khép kín.
+48,Kiến trúc và cấu trúc liên kết,8,Star topology có cấu trúc như thế nào?,Các nút kết nối riêng với một thiết bị trung tâm.
+49,Kiến trúc và cấu trúc liên kết,9,Thiết bị trung tâm phổ biến của mạng hình sao Ethernet hiện đại là gì?,Switch.
+50,Kiến trúc và cấu trúc liên kết,10,Mạng P2P trên Internet có thể dùng để làm gì?,Trao đổi tệp hoặc tài nguyên trực tiếp giữa các peer.
+51,Kiến trúc và cấu trúc liên kết,11,Client–Server và P2P khác nhau về phân chia vai trò như thế nào?,Client–Server phân biệt bên cung cấp và yêu cầu; peer có thể đảm nhiệm cả hai vai trò.
+52,Kiến trúc và cấu trúc liên kết,12,Tại sao Client–Server thuận lợi cho quản lý tài khoản tập trung?,Máy chủ có thể quản lý xác thực và quyền truy cập chung.
+53,Kiến trúc và cấu trúc liên kết,13,Tại sao P2P có thể khó quản lý quyền truy cập hơn hệ thống tập trung?,Tài nguyên và quyền có thể phân tán ở nhiều peer.
+54,Kiến trúc và cấu trúc liên kết,14,Tại sao mạng bus truyền thống dễ bị ảnh hưởng khi đường trục hỏng?,Các nút phụ thuộc vào đường truyền chung.
+55,Kiến trúc và cấu trúc liên kết,15,Tại sao mạng vòng đơn có thể bị gián đoạn khi một liên kết bị đứt?,Đường đi khép kín bị phá vỡ nếu không có cơ chế dự phòng.
+56,Kiến trúc và cấu trúc liên kết,16,Tại sao mạng hình sao dễ bổ sung máy tính?,Có thể kết nối thêm một nút vào cổng trung tâm còn trống.
+57,Kiến trúc và cấu trúc liên kết,17,"Trong mạng hình sao, hỏng một dây nối máy tính thường ảnh hưởng đến những thiết bị nào?","Chủ yếu máy tính dùng dây đó, nếu trung tâm và các liên kết khác vẫn tốt."
+58,Kiến trúc và cấu trúc liên kết,18,"Trong mạng hình sao không dự phòng, hỏng switch trung tâm gây hậu quả gì?",Các nút mất liên lạc qua switch đó.
+59,Kiến trúc và cấu trúc liên kết,19,Tại sao mạng hình sao cần nhiều dây riêng hơn mạng bus truyền thống?,Mỗi nút có một liên kết riêng về trung tâm.
+60,Kiến trúc và cấu trúc liên kết,20,Kiến trúc Client–Server và topology hình sao có loại trừ nhau không?,"Không; một khái niệm mô tả vai trò dịch vụ, một khái niệm mô tả liên kết."
+61,Kiến trúc và cấu trúc liên kết,21,Sinh viên mở trình duyệt để tải bài giảng từ máy chủ trường. Xác định client và server.,Trình duyệt là client; hệ thống cung cấp bài giảng là server.
+62,Kiến trúc và cấu trúc liên kết,22,Ba laptop chia sẻ tệp trực tiếp với nhau không qua máy chủ tệp trung tâm. Đây là mô hình gì?,P2P.
+63,Kiến trúc và cấu trúc liên kết,23,Phòng máy có 30 máy nối riêng vào một switch. Xác định topology.,Star topology.
+64,Kiến trúc và cấu trúc liên kết,24,Văn phòng cần thêm máy thường xuyên và muốn lỗi dây của một máy ít ảnh hưởng máy khác. Chọn bus hay star?,"Star, vì các liên kết riêng và dễ mở rộng."
+65,Kiến trúc và cấu trúc liên kết,25,Một hệ thống quản lý điểm cần quyền truy cập và dữ liệu tập trung. Chọn Client–Server hay P2P và giải thích.,"Client–Server, thuận lợi quản lý dữ liệu và quyền tập trung."
+66,Giao thức và tiêu chuẩn,1,Giao thức truyền thông là gì?,Tập hợp quy tắc để các thiết bị trao đổi dữ liệu.
+67,Giao thức và tiêu chuẩn,2,TCP/IP là gì?,Bộ giao thức nền tảng của truyền thông Internet.
+68,Giao thức và tiêu chuẩn,3,IP có vai trò cơ bản gì?,Định địa chỉ và hỗ trợ chuyển gói tin giữa các mạng.
+69,Giao thức và tiêu chuẩn,4,TCP có vai trò cơ bản gì?,"Cung cấp luồng dữ liệu tin cậy, có thứ tự giữa các đầu cuối."
+70,Giao thức và tiêu chuẩn,5,Gói tin (packet) là gì?,"Đơn vị dữ liệu được truyền qua mạng, kèm thông tin điều khiển phù hợp."
+71,Giao thức và tiêu chuẩn,6,IEEE 802.11 liên quan đến công nghệ nào?,"Mạng LAN không dây, nền tảng của Wi-Fi."
+72,Giao thức và tiêu chuẩn,7,Ethernet là công nghệ gì?,Nhóm công nghệ mạng cục bộ có dây phổ biến.
+73,Giao thức và tiêu chuẩn,8,Token Ring kiểm soát quyền truyền bằng cơ chế gì?,Chuyển token; nút có quyền giữ token mới được truyền theo quy tắc.
+74,Giao thức và tiêu chuẩn,9,Bluetooth sử dụng loại tín hiệu nào?,Sóng vô tuyến tầm ngắn.
+75,Giao thức và tiêu chuẩn,10,IrDA sử dụng loại tín hiệu nào?,Ánh sáng hồng ngoại.
+76,Giao thức và tiêu chuẩn,11,RFID là gì?,"Nhận dạng bằng tần số vô tuyến, dùng thẻ và thiết bị đọc."
+77,Giao thức và tiêu chuẩn,12,WAP trong bài giảng là gì?,"Wireless Application Protocol, giao thức lịch sử hỗ trợ truy cập dịch vụ Internet trên thiết bị di động."
+78,Giao thức và tiêu chuẩn,13,Phần mềm truyền thông có chức năng gì?,"Thiết lập kết nối, quản lý truyền dữ liệu và cung cấp giao diện giao tiếp."
+79,Giao thức và tiêu chuẩn,14,Tại sao các thiết bị cần tuân theo tiêu chuẩn truyền thông chung?,Để có thể tương tác và hiểu quy tắc trao đổi dữ liệu.
+80,Giao thức và tiêu chuẩn,15,TCP và IP khác nhau về nhiệm vụ như thế nào?,IP chuyển gói theo địa chỉ; TCP hỗ trợ truyền luồng dữ liệu tin cậy và có thứ tự.
+81,Giao thức và tiêu chuẩn,16,Tại sao dữ liệu lớn thường được chia thành nhiều đơn vị khi truyền qua mạng?,"Để phù hợp giới hạn truyền dẫn và hỗ trợ chuyển tiếp, quản lý dữ liệu."
+82,Giao thức và tiêu chuẩn,17,Ethernet dùng chung đường truyền kiểu cũ khác Ethernet switch full-duplex hiện đại về xung đột như thế nào?,Mạng dùng chung có thể xảy ra xung đột; liên kết full-duplex chuyển mạch không dùng cơ chế tranh chấp đó.
+83,Giao thức và tiêu chuẩn,18,Bluetooth và IrDA khác nhau về phương tiện truyền dẫn như thế nào?,Bluetooth dùng sóng vô tuyến; IrDA dùng hồng ngoại.
+84,Giao thức và tiêu chuẩn,19,RFID và GPS khác nhau về mục đích chính như thế nào?,RFID nhận dạng thẻ; GPS xác định vị trí máy thu.
+85,Giao thức và tiêu chuẩn,20,Tại sao Wi-Fi và TCP/IP không phải hai công nghệ thay thế trực tiếp cho nhau?,Wi-Fi cung cấp liên kết không dây; TCP/IP phục vụ giao tiếp mạng và vận chuyển dữ liệu.
+86,Giao thức và tiêu chuẩn,21,Kho hàng cần đọc mã nhận dạng từ thẻ bằng sóng vô tuyến. Công nghệ nào phù hợp?,RFID.
+87,Giao thức và tiêu chuẩn,22,Tai nghe cần kết nối không dây tầm gần với điện thoại. Công nghệ phổ biến nào phù hợp?,Bluetooth.
+88,Giao thức và tiêu chuẩn,23,Hai thiết bị hỗ trợ IrDA nhưng bị vật chắn kín giữa bộ phát và bộ thu. Điều gì có thể xảy ra?,Liên kết hồng ngoại có thể gián đoạn do đường quang bị chắn.
+89,Giao thức và tiêu chuẩn,24,Máy tính nối Ethernet và điện thoại nối Wi-Fi có thể truy cập cùng máy chủ IP không?,"Có, nếu hạ tầng mạng và cấu hình cho phép; hai loại liên kết đều có thể mang IP."
+90,Giao thức và tiêu chuẩn,25,"Một ứng dụng cần nhận dữ liệu đúng thứ tự và tin cậy. Trong TCP/IP, giao thức vận chuyển nào đáp ứng đặc tính này?",TCP.
+91,Thiết bị mạng,1,NIC là viết tắt của gì?,"Network Interface Card, giao diện mạng của thiết bị."
+92,Thiết bị mạng,2,Card mạng có chức năng gì?,Cho phép thiết bị kết nối và trao đổi dữ liệu với mạng.
+93,Thiết bị mạng,3,Router là gì?,Thiết bị chuyển tiếp gói tin giữa các mạng.
+94,Thiết bị mạng,4,Wireless Access Point là gì?,Thiết bị cung cấp truy cập không dây vào mạng.
+95,Thiết bị mạng,5,Hub Ethernet có chức năng gì?,Kết nối các nút và lặp tín hiệu nhận được ra các cổng khác.
+96,Thiết bị mạng,6,Switch Ethernet có chức năng gì?,Chuyển tiếp frame trong LAN dựa trên thông tin địa chỉ MAC.
+97,Thiết bị mạng,7,Dial-up modem có chức năng chuyển đổi tín hiệu gì?,Chuyển đổi giữa tín hiệu số và tín hiệu tương tự phù hợp đường điện thoại.
+98,Thiết bị mạng,8,Cable modem sử dụng hạ tầng nào?,Mạng truyền hình cáp.
+99,Thiết bị mạng,9,DSL modem sử dụng hạ tầng nào?,Đường dây điện thoại bằng đồng phù hợp DSL.
+100,Thiết bị mạng,10,Wireless modem cung cấp khả năng gì?,"Kết nối dữ liệu qua mạng không dây, chẳng hạn mạng di động."
+101,Thiết bị mạng,11,PSTN là gì?,"Public Switched Telephone Network, mạng điện thoại chuyển mạch công cộng."
+102,Thiết bị mạng,12,Dial-up line là loại kết nối gì?,Kết nối tạm thời được thiết lập qua đường điện thoại.
+103,Thiết bị mạng,13,Router và switch khác nhau về chức năng chính như thế nào?,Router nối các mạng IP; switch Ethernet chuyển frame trong LAN.
+104,Thiết bị mạng,14,Access Point và router khác nhau về chức năng chính như thế nào?,AP cung cấp truy cập Wi-Fi; router chuyển tiếp giữa các mạng.
+105,Thiết bị mạng,15,Hub và switch khác nhau về cách chuyển tiếp dữ liệu như thế nào?,Hub lặp tín hiệu ra các cổng khác; switch có thể chuyển frame tới cổng đích đã biết.
+106,Thiết bị mạng,16,Tại sao một thiết bị Wi-Fi gia đình thường được gọi là router dù có nhiều chức năng?,"Thiết bị tích hợp định tuyến, AP và thường cả switch."
+107,Thiết bị mạng,17,Tại sao card mạng không thể thay thế hoàn toàn router?,Card mạng kết nối một thiết bị; router chuyển tiếp giữa các mạng.
+108,Thiết bị mạng,18,Dial-up và đường kết nối luôn bật khác nhau về cách thiết lập phiên như thế nào?,Dial-up phải quay số thiết lập phiên; đường luôn bật duy trì khả năng kết nối.
+109,Thiết bị mạng,19,Tại sao có tín hiệu Wi-Fi mạnh chưa chắc có Internet?,Wi-Fi chỉ chứng minh liên kết cục bộ; đường WAN hoặc dịch vụ có thể lỗi.
+110,Thiết bị mạng,20,Modem và router khác nhau về nhiệm vụ chính như thế nào?,Modem thích ứng tín hiệu với hạ tầng truy cập; router chuyển tiếp gói giữa mạng.
+111,Thiết bị mạng,21,Văn phòng có Ethernet nhưng muốn bổ sung Wi-Fi. Cần thiết bị chuyên dụng nào?,Wireless Access Point.
+112,Thiết bị mạng,22,Phòng máy cần nối nhiều máy có dây trong cùng LAN. Nên dùng hub hay switch hiện đại?,"Switch, vì chuyển tiếp có chọn lọc và hỗ trợ liên kết riêng."
+113,Thiết bị mạng,23,Laptop không có cổng Ethernet nhưng cần kết nối mạng dây. Cần bổ sung gì?,Bộ chuyển đổi hoặc card giao diện Ethernet tương thích.
+114,Thiết bị mạng,24,Gia đình vẫn in được qua Wi-Fi nhưng không mở được website bên ngoài. Phần nào nên kiểm tra thêm?,"Router, đường WAN, DNS hoặc dịch vụ Internet; LAN vẫn có thể hoạt động."
+115,Thiết bị mạng,25,Công ty có hai mạng IP riêng cần trao đổi dữ liệu. Thiết bị nào đảm nhiệm chuyển tiếp giữa chúng?,Router hoặc thiết bị có chức năng định tuyến.
+116,Phương tiện truyền dẫn,1,Phương tiện truyền dẫn vật lý là gì?,"Vật liệu hữu hình mang tín hiệu, chẳng hạn dây hoặc cáp."
+117,Phương tiện truyền dẫn,2,Phương tiện truyền dẫn không dây là gì?,Môi trường truyền tín hiệu không cần cáp nối giữa hai đầu.
+118,Phương tiện truyền dẫn,3,Cáp xoắn đôi có cấu tạo cơ bản như thế nào?,Các cặp dây dẫn được xoắn với nhau.
+119,Phương tiện truyền dẫn,4,Cáp đồng trục thường được dùng trong hệ thống nào?,Truyền hình cáp và một số hệ thống truyền tín hiệu RF.
+120,Phương tiện truyền dẫn,5,Cáp quang truyền dữ liệu bằng loại tín hiệu nào?,Ánh sáng trong sợi quang.
+121,Phương tiện truyền dẫn,6,Băng thông theo nghĩa năng lực truyền dữ liệu là gì?,Khả năng truyền dữ liệu của kênh trong một đơn vị thời gian.
+122,Phương tiện truyền dẫn,7,Sóng vi ba thuộc loại truyền dẫn nào?,Truyền dẫn không dây bằng sóng điện từ.
+123,Phương tiện truyền dẫn,8,Trạm vi ba mặt đất thường cần điều kiện đường truyền gì?,Đường ngắm phù hợp giữa các anten.
+124,Phương tiện truyền dẫn,9,Vệ tinh truyền thông có chức năng cơ bản gì?,Nhận và chuyển tiếp tín hiệu giữa các vùng hoặc trạm mặt đất.
+125,Phương tiện truyền dẫn,10,Broadcast radio là gì?,Phát tín hiệu vô tuyến từ nguồn đến nhiều máy thu.
+126,Phương tiện truyền dẫn,11,Cellular radio là gì?,Truyền thông vô tuyến di động tổ chức vùng phủ thành các cell.
+127,Phương tiện truyền dẫn,12,Mạng đường dây điện trong gia đình tận dụng hạ tầng nào?,Dây điện hiện có để mang tín hiệu dữ liệu bằng thiết bị phù hợp.
+128,Phương tiện truyền dẫn,13,Tại sao các dây trong cáp xoắn đôi được xoắn?,Giúp giảm ảnh hưởng nhiễu và xuyên âm.
+129,Phương tiện truyền dẫn,14,Tại sao cáp quang ít chịu nhiễu điện từ hơn cáp đồng?,Dữ liệu được mang bằng ánh sáng thay vì tín hiệu điện trong lõi kim loại.
+130,Phương tiện truyền dẫn,15,Tại sao cáp quang phù hợp với đường trục khoảng cách lớn?,Có khả năng hỗ trợ dung lượng cao và suy hao thấp.
+131,Phương tiện truyền dẫn,16,Cáp quang và VLC khác nhau về môi trường truyền ánh sáng như thế nào?,Cáp quang dẫn ánh sáng trong sợi; VLC truyền ánh sáng qua không gian.
+132,Phương tiện truyền dẫn,17,Tại sao mạng không dây hữu ích ở nơi khó lắp cáp?,Giảm nhu cầu kéo dây tới từng thiết bị và hỗ trợ di chuyển.
+133,Phương tiện truyền dẫn,18,Tại sao vật cản có thể ảnh hưởng liên kết vi ba đường ngắm?,Vật cản có thể làm suy hao hoặc chặn đường truyền trực tiếp.
+134,Phương tiện truyền dẫn,19,Băng thông danh nghĩa và thông lượng thực tế khác nhau như thế nào?,Băng thông là năng lực danh nghĩa; thông lượng là lượng dữ liệu thực truyền được mỗi giây.
+135,Phương tiện truyền dẫn,20,Tại sao độ trễ không đồng nghĩa với tốc độ truyền dữ liệu?,Độ trễ đo thời gian chờ; tốc độ đo lượng dữ liệu trên đơn vị thời gian.
+136,Phương tiện truyền dẫn,21,Hai tòa nhà cần đường truyền dung lượng cao và ít nhiễu điện từ. Chọn cáp đồng hay cáp quang?,Cáp quang phù hợp hơn với các yêu cầu đó.
+137,Phương tiện truyền dẫn,22,Một phòng họp cần người dùng di chuyển tự do với laptop. Chọn kết nối dây cố định hay Wi-Fi?,Wi-Fi phù hợp với nhu cầu di chuyển.
+138,Phương tiện truyền dẫn,23,"Đường truyền 100 Mbps lý tưởng truyền 100 megabit dữ liệu trong bao lâu, bỏ qua mọi overhead?",1 giây.
+139,Phương tiện truyền dẫn,24,Một mạng có tốc độ tải cao nhưng phản hồi hội nghị truyền hình chậm. Chỉ số nào cần kiểm tra ngoài thông lượng?,"Độ trễ, jitter và mất gói."
+140,Phương tiện truyền dẫn,25,Hai anten vi ba có vật chắn mới xuất hiện giữa đường ngắm. Nêu một hậu quả có thể xảy ra.,Suy giảm chất lượng tín hiệu hoặc mất liên kết.
+141,GPS và truyền thông di động,1,GPS là viết tắt của gì?,Global Positioning System.
+142,GPS và truyền thông di động,2,GPS có chức năng chính gì?,Xác định vị trí và cung cấp thông tin thời gian từ tín hiệu vệ tinh.
+143,GPS và truyền thông di động,3,Vệ tinh GPS phát những thông tin cơ bản nào?,Thông tin thời gian và dữ liệu quỹ đạo.
+144,GPS và truyền thông di động,4,Máy thu GPS thông thường nhận hay gửi yêu cầu trực tiếp tới vệ tinh để định vị?,"Nhận tín hiệu phát một chiều, không gửi yêu cầu định vị lên vệ tinh."
+145,GPS và truyền thông di động,5,Thông thường cần ít nhất bao nhiêu vệ tinh để xác định vị trí 3D và hiệu chỉnh sai lệch đồng hồ máy thu?,Bốn vệ tinh.
+146,GPS và truyền thông di động,6,Cell trong mạng di động là gì?,Một vùng phủ sóng được phục vụ bởi hạ tầng trạm gốc.
+147,GPS và truyền thông di động,7,Trạm gốc di động có vai trò gì?,Cung cấp liên kết vô tuyến giữa thiết bị di động và mạng.
+148,GPS và truyền thông di động,8,4G và 5G thuộc nhóm công nghệ nào?,Các thế hệ mạng truyền thông di động.
+149,GPS và truyền thông di động,9,Phát thanh FM thông thường là truyền thông một chiều hay hai chiều?,Một chiều từ đài phát đến máy thu.
+150,GPS và truyền thông di động,10,Mạng di động hỗ trợ truyền thông hai chiều như thế nào?,Thiết bị có thể gửi dữ liệu lên và nhận dữ liệu xuống qua mạng.
+151,GPS và truyền thông di động,11,Tại sao GPS cần thông tin thời gian chính xác?,Để ước lượng khoảng cách từ thời gian truyền tín hiệu.
+152,GPS và truyền thông di động,12,GPS và Internet khác nhau về vai trò trong ứng dụng bản đồ như thế nào?,GPS hỗ trợ định vị; Internet có thể tải bản đồ và thông tin bổ trợ.
+153,GPS và truyền thông di động,13,Tại sao GPS có thể hoạt động kém trong nhà?,Tín hiệu vệ tinh có thể bị suy hao hoặc che khuất.
+154,GPS và truyền thông di động,14,Broadcast radio và cellular radio khác nhau về tổ chức vùng phủ như thế nào?,Broadcast phát tới nhiều máy thu; cellular chia vùng phủ thành các cell.
+155,GPS và truyền thông di động,15,Tại sao mạng di động có thể tái sử dụng tần số?,Các cell được quy hoạch để tái sử dụng tài nguyên phổ trong điều kiện kiểm soát nhiễu.
+156,GPS và truyền thông di động,16,Tại sao mạng di động cần chuyển giao kết nối khi người dùng di chuyển?,Để duy trì dịch vụ khi thiết bị chuyển giữa các vùng phủ.
+157,GPS và truyền thông di động,17,Điện thoại không có Internet nhưng nhận đủ tín hiệu GPS. Có thể định vị không?,"Có, nếu điều kiện thu và tính toán vị trí đáp ứng yêu cầu."
+158,GPS và truyền thông di động,18,Ứng dụng biết vị trí GPS nhưng không tải được bản đồ trực tuyến. Điều này có mâu thuẫn không?,Không; định vị và tải bản đồ là hai chức năng khác nhau.
+159,GPS và truyền thông di động,19,Một người nghe đài FM muốn gửi phản hồi trực tiếp qua máy thu FM thông thường. Có thực hiện được không?,Không qua chức năng thu FM thông thường; cần kênh liên lạc ngược riêng.
+160,GPS và truyền thông di động,20,Sân vận động đông người có sóng di động mạnh nhưng dữ liệu chậm. Nêu một nguyên nhân liên quan tài nguyên mạng.,Nhiều người cùng chia sẻ tài nguyên vô tuyến hoặc hạ tầng bị quá tải.
+161,Wi-Fi 7 và truyền thông quang,1,OWC là viết tắt của gì?,"Optical Wireless Communications, truyền thông quang không dây."
+162,Wi-Fi 7 và truyền thông quang,2,VLC là viết tắt của gì?,"Visible Light Communication, truyền thông ánh sáng nhìn thấy."
+163,Wi-Fi 7 và truyền thông quang,3,VLC sử dụng loại nguồn phát phổ biến nào?,Đèn LED có khả năng điều chế ánh sáng.
+164,Wi-Fi 7 và truyền thông quang,4,LiFi là công nghệ thuộc nhóm truyền thông nào?,"Truyền thông quang không dây, hướng tới kết nối mạng bằng ánh sáng."
+165,Wi-Fi 7 và truyền thông quang,5,FSO là viết tắt của gì?,"Free-Space Optical communication, truyền thông quang qua không gian tự do."
+166,Wi-Fi 7 và truyền thông quang,6,OWC có thể sử dụng những vùng phổ ánh sáng nào theo bài giảng?,"Hồng ngoại, ánh sáng nhìn thấy và tử ngoại."
+167,Wi-Fi 7 và truyền thông quang,7,Wi-Fi 7 thuộc nhóm tiêu chuẩn mạng nào?,"IEEE 802.11, cụ thể là 802.11be."
+168,Wi-Fi 7 và truyền thông quang,8,MLO trong Wi-Fi 7 là viết tắt của gì?,Multi-Link Operation.
+169,Wi-Fi 7 và truyền thông quang,9,Độ rộng kênh tối đa được giới thiệu cho Wi-Fi 7 trong bài giảng là bao nhiêu?,320 MHz trong điều kiện hỗ trợ phù hợp.
+170,Wi-Fi 7 và truyền thông quang,10,Tốc độ tối đa lý thuyết Wi-Fi 7 được nêu trong bài giảng là khoảng bao nhiêu?,"46 Gbps, không phải tốc độ thực tế được đảm bảo."
+171,Wi-Fi 7 và truyền thông quang,11,Tại sao VLC có thể truyền dữ liệu mà người dùng không nhận thấy đèn nhấp nháy?,Ánh sáng được điều chế đủ nhanh và phù hợp với cảm nhận thị giác.
+172,Wi-Fi 7 và truyền thông quang,12,VLC và Wi-Fi khác nhau về loại tín hiệu truyền dẫn như thế nào?,VLC dùng ánh sáng nhìn thấy; Wi-Fi dùng sóng vô tuyến.
+173,Wi-Fi 7 và truyền thông quang,13,Tại sao OWC ít chịu nhiễu điện từ RF?,Liên kết quang sử dụng vùng phổ quang thay vì tín hiệu RF.
+174,Wi-Fi 7 và truyền thông quang,14,Tại sao vật cản là một thách thức của liên kết VLC trực tiếp?,Vật cản có thể chặn ánh sáng đến bộ thu.
+175,Wi-Fi 7 và truyền thông quang,15,Tại sao thời tiết có thể ảnh hưởng liên kết FSO ngoài trời?,"Sương mù, mưa hoặc bụi có thể gây suy hao và tán xạ ánh sáng."
+176,Wi-Fi 7 và truyền thông quang,16,Tại sao MLO có thể cải thiện độ ổn định kết nối?,Thiết bị tương thích có thể khai thác nhiều liên kết thay vì chỉ phụ thuộc một liên kết.
+177,Wi-Fi 7 và truyền thông quang,17,Tại sao kênh 320 MHz không luôn khả dụng cho mọi thiết bị Wi-Fi 7?,"Phụ thuộc hỗ trợ thiết bị, phổ tần và quy định địa phương."
+178,Wi-Fi 7 và truyền thông quang,18,Tại sao tốc độ Wi-Fi 7 lý thuyết không phải tốc độ Internet được đảm bảo?,"Còn phụ thuộc cấu hình, nhiễu, thiết bị và đường truyền Internet."
+179,Wi-Fi 7 và truyền thông quang,19,Tại sao VLC có thể hữu ích trong hệ thống chiếu sáng thông minh?,Nguồn sáng có thể đồng thời phục vụ chiếu sáng và truyền dữ liệu.
+180,Wi-Fi 7 và truyền thông quang,20,Tại sao không nên khẳng định VLC luôn an toàn tuyệt đối?,Tín hiệu có thể rò rỉ hoặc bị thu trong vùng phủ; vẫn cần bảo mật hệ thống.
+181,Wi-Fi 7 và truyền thông quang,21,Một đèn VLC bị che nhưng thiết bị có Wi-Fi dự phòng. Nêu lợi ích của thiết kế hai đường truyền.,Có thể duy trì hoặc khôi phục dịch vụ qua đường RF độc lập.
+182,Wi-Fi 7 và truyền thông quang,22,"VLC gián đoạn ở 0 ms, Wi-Fi kết nối ở 120 ms và ứng dụng nhận dữ liệu hợp lệ ở 240 ms. Thời gian phục hồi ứng dụng là bao nhiêu?",240 ms.
+183,Wi-Fi 7 và truyền thông quang,23,Hai router Wi-Fi 7 được quảng cáo cùng tốc độ. Nêu hai chỉ số cần đo để so sánh trải nghiệm thực tế.,Thông lượng và độ trễ ứng dụng trong điều kiện tương đương.
+184,Wi-Fi 7 và truyền thông quang,24,Một phòng cần truyền dữ liệu bằng đèn LED và hạn chế sử dụng RF. Công nghệ nào trong bài phù hợp?,VLC hoặc LiFi nếu cần chức năng mạng phù hợp.
+185,Wi-Fi 7 và truyền thông quang,25,Một liên kết quang ngoài trời thường bị sương mù làm suy giảm. Nêu một hướng tăng tính sẵn sàng của dịch vụ.,"Bổ sung đường truyền dự phòng độc lập, chẳng hạn RF hoặc cáp."
+186,API và ứng dụng AI,1,API là gì trong bối cảnh ứng dụng trao đổi dữ liệu?,Giao diện quy định cách phần mềm yêu cầu và trao đổi dữ liệu hoặc chức năng.
+187,API và ứng dụng AI,2,HTTP GET thường được sử dụng với mục đích gì?,Yêu cầu đọc hoặc lấy tài nguyên.
+188,API và ứng dụng AI,3,JSON là gì?,Định dạng văn bản có cấu trúc dùng trao đổi dữ liệu.
+189,API và ứng dụng AI,4,Timeout trong yêu cầu mạng là gì?,Hết thời gian chờ phản hồi theo giới hạn đã đặt.
+190,API và ứng dụng AI,5,Ba trường thông tin cần ghi khi lấy nhiệt độ từ API thời tiết trong Lab 5 là gì?,"Giá trị nhiệt độ, đơn vị và thời điểm dữ liệu."
+191,API và ứng dụng AI,6,Tại sao cần ghi đơn vị khi lấy nhiệt độ từ API?,"Để diễn giải đúng giá trị, chẳng hạn độ C hay độ F."
+192,API và ứng dụng AI,7,Tại sao cần ghi thời điểm của dữ liệu thời tiết?,Để đánh giá độ mới và tránh nhầm dữ liệu cũ với hiện tại.
+193,API và ứng dụng AI,8,Tại sao kết nối Wi-Fi không chứng minh API đã phản hồi?,Liên kết mạng và giao dịch ứng dụng là hai trạng thái khác nhau.
+194,API và ứng dụng AI,9,Tại sao AI Agent không nên tự đoán giá trị khi API không phản hồi?,Không có bằng chứng nguồn; có thể tạo thông tin sai.
+195,API và ứng dụng AI,10,Tại sao phải phân biệt dữ liệu mô phỏng và dữ liệu thật trong bài thực hành?,Để không trình bày kết quả giả lập như quan sát thực tế.
+196,API và ứng dụng AI,11,Tại sao cần lưu URL nguồn khi sử dụng dữ liệu API?,Để truy xuất nguồn và kiểm tra lại dữ liệu.
+197,API và ứng dụng AI,12,"Một API trả nhiệt độ 20,1 nhưng thiếu đơn vị. Agent nên làm gì?",Báo thiếu đơn vị hoặc xác minh từ nguồn trước khi diễn giải.
+198,API và ứng dụng AI,13,API timeout nhưng agent có dữ liệu từ hôm qua. Agent nên trình bày thế nào?,Báo chưa có dữ liệu mới; nếu dùng dữ liệu cũ phải ghi rõ thời điểm.
+199,API và ứng dụng AI,14,"Sinh viên dùng mẫu giả lập 20,1 °C lúc 09:00 ngày 21/12 khi mất mạng. Cần ghi nhãn gì?","Dữ liệu mô phỏng, kèm thời điểm mẫu; không gọi là thời tiết thực tế."
+200,API và ứng dụng AI,15,Sinh viên tự mở API bằng trình duyệt rồi chép JSON vào skill. Có thể khẳng định agent đã tự gọi API không?,Không; đây là thao tác đọc thủ công và cung cấp dữ liệu cho skill.

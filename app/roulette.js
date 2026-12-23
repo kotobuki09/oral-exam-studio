@@ -62,6 +62,25 @@ function questionHTML(q){
  const support=(context||facts||sql||glossary)?`<section class="v12-source-support"><h3>Dữ kiện hỗ trợ</h3>${context}${facts?`<div class="v12-source-tables">${facts}</div>`:''}${sql}${glossary}</section>`:'';
  return `<article class="v12-source-question${support?' has-support':''}">${meta}${focus}${support}</article>`;
 }
+/* Instructor-only answer panel. Rendered solely in the roulette instructor screen,
+ * hidden automatically in cinema mode (body.rq-cinema), and never included in the
+ * projector DTO sent to projector.html. */
+function instructorAnswerHTML(q){
+ const answers=C.questionAnswers(q);
+ const followVi=String(q.optional_follow_up_vi||'').trim();
+ const followEn=String(q.optional_follow_up||'').trim();
+ const followDup=followVi&&followEn&&followVi===followEn;
+ const mistakes=Array.isArray(q.common_misconceptions)?q.common_misconceptions.map(x=>String(x??'').trim()).filter(Boolean):[];
+ if(!answers.length&&!followVi&&!followEn&&!mistakes.length)return '';
+ const body=answers.length===1
+  ?`<p class="rq-answer-text">${answers[0].vi?`<span lang="vi">${inlineCode(answers[0].vi)}</span>`:''}${answers[0].en?`${answers[0].vi?'<br>':''}<span class="rq-answer-en" lang="en">${inlineCode(answers[0].en)}</span>`:''}</p>`
+  :answers.length>1
+   ?`<ul class="rq-answer-list">${answers.map(a=>`<li>${a.vi?`<span lang="vi">${inlineCode(a.vi)}</span>`:''}${a.en?`${a.vi?'<br>':''}<span class="rq-answer-en" lang="en">${inlineCode(a.en)}</span>`:''}</li>`).join('')}</ul>`
+   :'';
+ const follow=(followVi||followEn)?`<p class="rq-answer-follow"><b>Gợi mở:</b> ${followVi?`<span lang="vi">${h(followVi)}</span>`:''}${followEn&&!followDup?`${followVi?' · ':''}<span lang="en">${h(followEn)}</span>`:''}</p>`:'';
+ const warn=mistakes.length?`<p class="rq-answer-note"><b>Ngộ nhận thường gặp:</b> ${mistakes.map(h).join('; ')}</p>`:'';
+ return `<details class="rq-answer-panel" open><summary><span class="rq-answer-title">Đáp án kỳ vọng</span><span class="v12-answer-badge">Chỉ giảng viên · Không hiện trên màn chiếu</span></summary><div class="rq-answer-body">${body}${follow}${warn}</div></details>`;
+}
 
 /* ---------- optional draw sounds ----------
  * Shares the 'hsb-draw-sound-optin' localStorage key with the exam-day theatre so the
@@ -311,7 +330,7 @@ function render(){
   <main id="content" class="rq-main" tabindex="-1">
    <section class="rq-hero${q?' has-question':''}" aria-label="Câu hỏi đang xem">
     <div class="rq-reel-host">${landedReels(values)}</div>
-    <div class="rq-card${justDrawn?' is-just-drawn':''}" aria-live="polite">${q?questionHTML(q):`
+    <div class="rq-card${justDrawn?' is-just-drawn':''}" aria-live="polite">${q?`${questionHTML(q)}${instructorAnswerHTML(q)}`:`
      <div class="rq-empty">
       <span class="rq-empty-kicker">${usable.length?`${usable.length.toLocaleString('vi-VN')} câu trong ngân hàng`:'Ngân hàng trống'}</span>
       <h2>${usable.length?'Bấm quay để mở một câu hỏi ngẫu nhiên':'Nạp ngân hàng để bắt đầu quay'}</h2>
@@ -382,7 +401,7 @@ function render(){
 /* The parsers assert in English; the few messages a wrong file can produce are mapped so
  * the instructor sees what to fix without reading the code. */
 const IMPORT_ERROR_VI={
- 'Question header not found':'File CSV/Excel không có dòng tiêu đề chuẩn — hãy giữ nguyên dòng tiêu đề của tệp mẫu.',
+ 'Question header not found':'Không tìm thấy dòng tiêu đề câu hỏi (chấp nhận: Câu hỏi, Nội dung, prompt_vi, prompt_en, id, ID).',
  'JSON must contain a questions array':'File JSON cần có mảng "questions".',
  'Import contains no questions':'File không chứa câu hỏi nào.',
  'Bảng câu hỏi trống':'File không có dòng dữ liệu nào.'
@@ -516,10 +535,11 @@ function importBank(){
   const fresh=parsed.questions.filter(q=>!existing.has(q.id));
   const valid=fresh.filter(q=>C.validateQuestion(q,false).length===0);
   const invalid=fresh.length-valid.length;
-  const body=`<p><b>${parsed.questions.length}</b> câu trong file · <b>${valid.length}</b> câu mới sẽ nạp · <b>${parsed.questions.length-valid.length}</b> bỏ qua (mã đã có hoặc lỗi cấu trúc)</p>`
-   +`<p class="tiny muted">Mã đã tồn tại không bị ghi đè — ngân hàng cũ giữ nguyên.</p>`
+  const withAnswer=parsed.questions.filter(q=>C.questionAnswers(q).length>0).length;
+  const body=`<p><b>${parsed.questions.length}</b> câu trong file (<b>${withAnswer}</b> câu có đáp án) · <b>${valid.length}</b> câu mới sẽ nạp · <b>${parsed.questions.length-valid.length}</b> bỏ qua (mã đã có hoặc lỗi cấu trúc)</p>`
+   +`<p class="tiny muted">Mã đã tồn tại không bị ghi đè — ngân hàng cũ giữ nguyên. Đáp án là tùy chọn (có hay không đều nạp được và chỉ hiện cho giảng viên).</p>`
    +(invalid||parsed.errors.length?`<div class="importerrors">${[...parsed.errors.slice(0,8),invalid?`${invalid} câu mới bị bỏ vì thiếu cấu trúc bắt buộc (id, bài học, nhóm, nội dung).`:''].filter(Boolean).map(h).join('<br>')}</div>`:'')
-   +`<div class="tablewrap"><table><caption>10 câu đầu sẽ nạp</caption><thead><tr><th>Mã</th><th>Nội dung</th></tr></thead><tbody>${valid.slice(0,10).map(x=>`<tr><td>${h(x.id)}</td><td>${h(excerpt(x,90))}</td></tr>`).join('')}</tbody></table></div>`;
+   +`<div class="tablewrap"><table><caption>10 câu đầu sẽ nạp</caption><thead><tr><th>Mã</th><th>Chủ đề</th><th>Nội dung</th><th>Đáp án (GV)</th></tr></thead><tbody>${valid.slice(0,10).map(x=>{const ans=C.questionAnswers(x);const ansText=ans.length?(ans[0].vi||ans[0].en):'';return `<tr><td>${h(x.id)}</td><td>${h(x.topic_vi||x.topic||'—')}</td><td>${h(excerpt(x,90))}</td><td>${ansText?h(ansText.length>72?ansText.slice(0,71)+'…':ansText):'<span class="muted">—</span>'}</td></tr>`;}).join('')}</tbody></table></div>`;
   modal('Xem trước ngân hàng nạp vào',body,[`<button type="button" class="rq-btn rq-btn-primary" data-act="confirm-import-bank" ${valid.length?'':'disabled'}>Nạp ${valid.length} câu mới</button>`]);
   dialog.importQuestions=valid;dialog.importFile=file.name;
  });

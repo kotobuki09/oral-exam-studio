@@ -31,8 +31,25 @@ export function randomIndex(n, get = a => crypto.getRandomValues(a)) {
  return a[0] % n;
 }
 export function normalize(s) { return String(s ?? '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim(); }
+function detectCSVDelimiter(text){
+ const counts={',':0,';':0,'\t':0};
+ let quoted=false;
+ for(let i=0;i<text.length;i++){
+  const c=text[i];
+  if(quoted){
+   if(c==='"'&&text[i+1]==='"')i++;
+   else if(c==='"')quoted=false;
+  }else if(c==='"')quoted=true;
+  else if(c==='\n'||c==='\r'){if(counts[',']||counts[';']||counts['\t'])break;}
+  else if(c in counts)counts[c]++;
+ }
+ if(counts[';']>counts[',']&&counts[';']>=counts['\t'])return ';';
+ if(counts['\t']>counts[',']&&counts['\t']>counts[';'])return '\t';
+ return ',';
+}
 export function parseCSV(input) {
  const text = String(input).replace(/^\uFEFF/, ''); const rows = [];
+ const sep = detectCSVDelimiter(text);
  let row=[], cell='', quoted=false, afterQuote=false;
  for (let i=0; i<text.length; i++) {
   const c=text[i];
@@ -40,7 +57,7 @@ export function parseCSV(input) {
    if(c==='"' && text[i+1]==='"'){ cell+='"'; i++; }
    else if(c==='"'){quoted=false;afterQuote=true;} else cell+=c;
   } else if(c==='"' && !cell && !afterQuote) quoted=true;
-  else if(c===','){row.push(cell);cell='';afterQuote=false;}
+  else if(c===sep){row.push(cell);cell='';afterQuote=false;}
   else if(c==='\n'||c==='\r') {
    if(c==='\r' && text[i+1]==='\n')i++;
    row.push(cell); if(row.some(v=>v.trim()))rows.push(row);
@@ -154,6 +171,30 @@ export function groupQuestionsBy(questions,mode='lecture',topics=courseTopics())
  }
  return groups;
 }
+export function questionAnswers(q){
+ if(!q||typeof q!=='object')return [];
+ const viList=Array.isArray(q.expected_key_points_vi)?q.expected_key_points_vi.map(v=>String(v??'').trim()).filter(Boolean):[];
+ const enList=Array.isArray(q.expected_key_points)?q.expected_key_points.map(v=>String(v??'').trim()).filter(Boolean):[];
+ const items=[];
+ const seen=new Set();
+ const pushPair=(vi,en)=>{
+  const v=String(vi??'').trim();
+  const e=String(en??'').trim();
+  if(!v&&!e)return;
+  const dedupEn=(v&&e&&v===e)?'':e;
+  const key=(v||dedupEn).toLowerCase();
+  if(seen.has(key))return;
+  seen.add(key);
+  items.push({vi:v,en:dedupEn});
+ };
+ const maxLen=Math.max(viList.length,enList.length);
+ if(maxLen>0){
+  for(let i=0;i<maxLen;i++)pushPair(viList[i]||'',enList[i]||'');
+ }else if(Array.isArray(q.rubric)&&q.rubric.length){
+  for(const r of q.rubric)pushPair(r?.expected_vi||'',r?.expected||'');
+ }
+ return items;
+}
 export function validateQuestion(q, forApproval=false) {
  const errors=[]; const check=(b,m)=>{if(!b)errors.push(m);};
  if(!q || typeof q!=='object' || Array.isArray(q))return ['Question must be an object'];
@@ -166,22 +207,19 @@ export function validateQuestion(q, forApproval=false) {
  check(Number.isInteger(q.version)&&q.version>=1,'Invalid question version');
  check(typeof q.prompt_en==='string','prompt_en must be text');
  check(Number.isFinite(q.time_limit_seconds)&&q.time_limit_seconds>=30&&q.time_limit_seconds<=900,'time_limit_seconds must be 30-900');
- if(forApproval)check(typeof q.prompt_en==='string'&&q.prompt_en.trim().length>=12,'An oral question is required');
+ if(forApproval)check((typeof q.prompt_en==='string'&&q.prompt_en.trim().length>=6)||(typeof q.prompt_vi==='string'&&q.prompt_vi.trim().length>=6),'An oral question is required');
  // A rubric is optional. When one is present it must be the 2/2/1 shape the grader uses,
  // because scoring reads its maxima; a question with no rubric is graded out of the
  // default 2/2/1 and still draws.
  if(Array.isArray(q.rubric)&&q.rubric.length)
   check(q.rubric.length===3&&q.rubric.every((r,i)=>r&&typeof r.expected==='string'&&r.max===[2,2,1][i]),'Rubric must contain the 2/2/1 criteria');
  check(q.max_score===5,'max_score must be 5');
- for(const key of ['prompt_vi','context','context_vi','optional_sql','optional_follow_up','optional_follow_up_vi','response_instructions','response_instructions_vi','topic','learning_objective'])
+ for(const key of ['prompt_vi','context','context_vi','optional_sql','optional_follow_up','optional_follow_up_vi','response_instructions','response_instructions_vi','topic','topic_vi','learning_objective'])
   check(q[key]===undefined || q[key]===null || typeof q[key]==='string',key+' must be text');
  for(const key of ['expected_key_points','expected_key_points_vi','acceptable_alternatives','common_misconceptions'])
   check(q[key]===undefined || (Array.isArray(q[key])&&q[key].every(v=>typeof v==='string')),key+' must be a text array');
- check(Array.isArray(q.expected_key_points)&&q.expected_key_points.every(v=>typeof v==='string'),'expected_key_points must be a text array');
- // Vietnamese rubric text is optional, but when present it must line up with the English criteria.
+ // Vietnamese rubric text is optional and may be provided with or without English equivalents.
  if(Array.isArray(q.rubric))check(q.rubric.every(r=>r?.expected_vi===undefined||r?.expected_vi===null||typeof r.expected_vi==='string'),'rubric expected_vi must be text');
- if(Array.isArray(q.expected_key_points_vi)&&q.expected_key_points_vi.length)
-  check(q.expected_key_points_vi.length===q.expected_key_points?.length,'expected_key_points_vi must match the number of English key points');
  check(Array.isArray(q.source_refs)&&q.source_refs.every(v=>typeof v==='string'||(v&&typeof v==='object'&&typeof v.file==='string'&&typeof v.location==='string')),'source_refs must contain text or file/location references');
  if(q.table)check(Array.isArray(q.table.headers)&&Array.isArray(q.table.rows)&&q.table.rows.every(r=>Array.isArray(r)&&r.length===q.table.headers.length&&r.every(v=>v===null||['string','number','boolean'].includes(typeof v))),'table must have headers and equal-width primitive rows');
  if(q.reference_mcq)check(typeof q.reference_mcq.question==='string'&&Array.isArray(q.reference_mcq.answers)&&q.reference_mcq.answers.every(a=>typeof a==='string')&&typeof q.reference_mcq.correct==='string','Invalid MCQ reference');
@@ -469,30 +507,128 @@ export function parseBank(text,filename){
  if(filename.toLowerCase().endsWith('.json')) {const obj=JSON.parse(text);qs=Array.isArray(obj)?obj:obj.questions;assert(Array.isArray(qs),'JSON must contain a questions array');}
  else return parseBankRows(parseCSV(text),filename);
  const errors=[],ids=new Set();
- qs=qs.map((q,i)=>{q={...q,review_status:'DRAFT',version:Number(q.version)||1,updated_at:now()};validateQuestion(q).forEach(e=>errors.push(`Row ${i+1}: ${e}`));if(ids.has(q.id))errors.push(`Row ${i+1}: duplicate id ${q.id}`);ids.add(q.id);return q;});
+ qs=qs.map((raw,i)=>{
+  const q=(raw&&typeof raw==='object'&&!Array.isArray(raw))?{...raw}:raw;
+  if(q&&typeof q==='object'&&!Array.isArray(q)){
+   const hasPrompt=(typeof q.prompt_vi==='string'&&q.prompt_vi.trim().length>0)||(typeof q.prompt_en==='string'&&q.prompt_en.trim().length>0);
+   if(hasPrompt){
+    if(typeof q.id!=='string'||!q.id.trim())q.id=`IMP-${crypto.randomUUID()}`;
+    if(typeof q.family_id!=='string'||!q.family_id.trim())q.family_id=`F-${q.id}`;
+    if(!Array.isArray(q.lecture_ids)||!q.lecture_ids.length)q.lecture_ids=[1];
+    q.question_group=normalizeQuestionGroup(q.question_group||'ALL');
+    q.difficulty_band=q.difficulty_band==='stretch'?'stretch':'standard';
+    if(typeof q.prompt_en!=='string'||!q.prompt_en.trim())q.prompt_en=q.prompt_vi||'';
+    if(!Array.isArray(q.expected_key_points))q.expected_key_points=typeof q.expected_answer==='string'&&q.expected_answer.trim()?[q.expected_answer.trim()]:[];
+    if(!Array.isArray(q.expected_key_points_vi))q.expected_key_points_vi=typeof q.expected_answer_vi==='string'&&q.expected_answer_vi.trim()?[q.expected_answer_vi.trim()]:[];
+    if(!Number.isFinite(q.time_limit_seconds))q.time_limit_seconds=120;
+    if(q.max_score===undefined)q.max_score=5;
+    if(typeof q.integrated!=='boolean')q.integrated=false;
+    if(!Array.isArray(q.source_refs))q.source_refs=[{file:filename||'import.json',location:`Item ${i+1}`}];
+   }
+   q.review_status='DRAFT';
+   q.version=Number(q.version)||1;
+   q.updated_at=now();
+  }
+  validateQuestion(q).forEach(e=>errors.push(`Row ${i+1}: ${e}`));
+  if(q&&typeof q==='object'){if(ids.has(q.id))errors.push(`Row ${i+1}: duplicate id ${q.id}`);ids.add(q.id);}
+  return q;
+ });
  assert(qs.length>0,'Import contains no questions');return {questions:qs,errors};
 }
-/** Accept a spreadsheet or CSV table that uses the exported question columns. */
+const foldHeader=s=>String(s??'').replace(/^\uFEFF/,'').normalize('NFKC').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const SAFE_JSON_PARSE=(raw,fallback)=>{if(!raw)return fallback;try{return JSON.parse(raw);}catch{return fallback;}};
+const BANK_HEADER_ALIASES={
+ id:['id','ma','ma cau','ma cau hoi','question id','qid'],
+ family_id:['family id','family','ma nhom','nhom goc'],
+ lecture_ids:['lecture ids','lecture','lesson','bai','bai hoc','chuong','so bai'],
+ question_group:['question group','group','nhom','nhom cau hoi','phan'],
+ difficulty_band:['difficulty band','difficulty','muc do','do kho','level'],
+ topic_vi:['chu de','topic vi','chu de bai','linh vuc','category','muc'],
+ topic:['topic','topic en'],
+ topic_order:['stt chu de','stt','thu tu','so thu tu','order','index','no'],
+ prompt_vi:['cau hoi','cau hoi vi','noi dung','noi dung cau hoi','de bai','prompt vi','question vi','ten cau hoi'],
+ prompt_en:['prompt en','question en','prompt','question','cau hoi en','cau hoi tieng anh'],
+ context_vi:['context vi','tinh huong','ngu canh','boi canh'],
+ context:['context','context en','scenario'],
+ response_instructions_vi:['response instructions vi','huong dan tra loi','cach tra loi','yeu cau'],
+ response_instructions:['response instructions','instructions'],
+ optional_follow_up_vi:['optional follow up vi','cau hoi phu','goi y hoi phu'],
+ optional_follow_up:['optional follow up','follow up'],
+ expected_answer_vi:['dap an ky vong','dap an','dap an goi y','goi y tra loi','y chinh','noi dung tra loi','expected answer vi','answer vi'],
+ expected_answer_en:['expected answer','expected answer en','answer','sample answer','model answer','key answer'],
+ expected_key_points_json:['expected key points json','expected key points','key points'],
+ expected_key_points_vi_json:['expected key points vi json','expected key points vi','y chinh vi'],
+ rubric_json:['rubric json','rubric'],
+ source_refs_json:['source refs json','source refs','nguon','source'],
+ time_limit_seconds:['time limit seconds','time limit','thoi gian','giay','seconds','duration'],
+ integrated:['integrated','tich hop'],
+ full_question_json:['full question json'],
+ title_en:['title en'],title_vi:['title vi','tieu de'],
+ case_intro_en:['case intro en'],case_intro_vi:['case intro vi'],
+ task_en:['task en'],task_vi:['task vi'],
+ tables_json:['tables json'],glossary_json:['glossary json']
+};
+function findHeaderIndex(headers,field){
+ const exact=headers.indexOf(field);
+ if(exact>=0)return exact;
+ const folded=headers.map(foldHeader);
+ const aliases=BANK_HEADER_ALIASES[field]||[foldHeader(field)];
+ for(const a of aliases){
+  const idx=folded.indexOf(a);
+  if(idx>=0)return idx;
+ }
+ return -1;
+}
+function isQuestionHeaderRow(row){
+ const folded=row.map(foldHeader);
+ if(folded.includes('question text'))return true;
+ if(row.includes('id')||folded.includes('id'))return true;
+ const promptAliases=[...BANK_HEADER_ALIASES.prompt_vi,...BANK_HEADER_ALIASES.prompt_en];
+ return folded.some(c=>promptAliases.includes(c));
+}
+function parseDifficulty(raw){
+ const v=foldHeader(raw);
+ return /^(stretch|hard|advanced|kho|nang cao|van dung cao|cao)$/.test(v)?'stretch':'standard';
+}
+function parseKeyPointsField(raw,fallbackText=''){
+ const s=String(raw??'').trim();
+ if(s){
+  if(s.startsWith('[')){
+   const parsed=SAFE_JSON_PARSE(s,null);
+   if(Array.isArray(parsed))return parsed.map(x=>String(x??'').trim()).filter(Boolean);
+  }
+  return [s];
+ }
+ const fb=String(fallbackText??'').trim();
+ return fb?[fb]:[];
+}
+/** Accept a spreadsheet or CSV table using either exported template columns, Blooket format, or simple Vietnamese/English headers. */
 export function parseBankRows(rows,filename=''){
  assert(Array.isArray(rows)&&rows.length>0,'Bảng câu hỏi trống');
- const headerAt=rows.findIndex(row=>row.some(c=>normalize(c)==='question text')||row.includes('id'));
- assert(headerAt>=0,'Question header not found');const headers=rows[headerAt], norm=headers.map(normalize);
+ const headerAt=rows.findIndex(isQuestionHeaderRow);
+ assert(headerAt>=0,'Question header not found');
+ const headers=rows[headerAt], norm=headers.map(normalize);
  const blo=norm.includes('question text');
- const qs=rows.slice(headerAt+1).map((r,i)=>{
-  const at=key=>r[headers.indexOf(key)]??'';
-  if(blo){const b=blankQuestion(),p=r[norm.indexOf('question text')]||'';
-   return {...b,id:`BLK-${crypto.randomUUID()}`,topic:'Blooket reference',prompt_en:'',conversion_required:true,reference_mcq:{question:p,answers:r.slice(2,6),correct:r[r.length-1]},source_refs:[{file:filename,location:`CSV data row ${i+1}`}],context:'Convert this multiple-choice reference into an oral question before approval.'};}
-  if(at('full_question_json')){
-   const q=JSON.parse(at('full_question_json'));
+ const idxMap={};
+ for(const k of Object.keys(BANK_HEADER_ALIASES))idxMap[k]=findHeaderIndex(headers,k);
+ const hasExactKey=key=>headers.includes(key);
+ const qs=rows.slice(headerAt+1).filter(r=>Array.isArray(r)&&r.some(v=>String(v??'').trim()!=='')).map((r,i)=>{
+  const rawCell=key=>{const idx=idxMap[key]??headers.indexOf(key);return idx>=0?r[idx]:undefined;};
+  const at=key=>String(rawCell(key)??'');
+  const trim=key=>at(key).trim();
+  if(blo){const b=blankQuestion(),p=String(r[norm.indexOf('question text')]??'');
+   return {...b,id:`BLK-${crypto.randomUUID()}`,topic:'Blooket reference',prompt_en:'',conversion_required:true,reference_mcq:{question:p,answers:r.slice(2,6).map(x=>String(x??'')),correct:String(r[r.length-1]??'')},source_refs:[{file:filename,location:`CSV data row ${i+1}`}],context:'Convert this multiple-choice reference into an oral question before approval.'};}
+  if(trim('full_question_json')){
+   const q=JSON.parse(trim('full_question_json'));
    const fields=['title_en','title_vi','case_intro_en','case_intro_vi','task_en','task_vi'];
    let rewritten=false;
    for(const key of fields){
-    if(headers.includes(key)&&String(at(key)).trim()&&String(at(key))!==String(q[key]||'')){
-     q[key]=String(at(key)).trim();if(key.startsWith('case_intro')||key.startsWith('task_'))rewritten=true;
+    if(hasExactKey(key)&&trim(key)&&trim(key)!==String(q[key]||'')){
+     q[key]=trim(key);if(key.startsWith('case_intro')||key.startsWith('task_'))rewritten=true;
     }
    }
-   if(headers.includes('tables_json')&&String(at('tables_json')).trim())q.tables=JSON.parse(at('tables_json'));
-   if(headers.includes('glossary_json')&&String(at('glossary_json')).trim())q.glossary=JSON.parse(at('glossary_json'));
+   if(hasExactKey('tables_json')&&trim('tables_json'))q.tables=JSON.parse(trim('tables_json'));
+   if(hasExactKey('glossary_json')&&trim('glossary_json'))q.glossary=JSON.parse(trim('glossary_json'));
    if(rewritten&&q.case_intro_en&&q.task_en&&q.case_intro_vi&&q.task_vi){
     q.prompt_en=q.case_intro_en+'\n\n'+q.task_en;
     q.prompt_vi=q.case_intro_vi+'\n\n'+q.task_vi;
@@ -500,7 +636,50 @@ export function parseBankRows(rows,filename=''){
    return q;
   }
   const b=blankQuestion();
-  return {...b,id:at('id').trim()||`IMP-${crypto.randomUUID()}`,family_id:at('family_id').trim()||`F-${crypto.randomUUID()}`,lecture_ids:at('lecture_ids')?parseLectureIds(at('lecture_ids')):b.lecture_ids,question_group:normalizeQuestionGroup(at('question_group')||b.question_group),difficulty_band:String(at('difficulty_band')||'standard').trim().toLowerCase(),prompt_en:at('prompt_en'),prompt_vi:at('prompt_vi'),context:at('context'),context_vi:at('context_vi')||'',response_instructions:at('response_instructions')||'',response_instructions_vi:at('response_instructions_vi')||'',optional_follow_up:at('optional_follow_up')||'',optional_follow_up_vi:at('optional_follow_up_vi')||'',expected_key_points:JSON.parse(at('expected_key_points_json')||'[]'),expected_key_points_vi:JSON.parse(at('expected_key_points_vi_json')||'[]'),rubric:JSON.parse(at('rubric_json')||'[]'),source_refs:JSON.parse(at('source_refs_json')||'[]'),time_limit_seconds:Number(at('time_limit_seconds')||120),integrated:/^true$/i.test(String(at('integrated')).trim())};
+  const promptViRaw=trim('prompt_vi');
+  const promptEnRaw=trim('prompt_en');
+  const promptVi=promptViRaw;
+  // Populate prompt_en with prompt_vi when a Vietnamese-only CSV is imported so every view and validation check works seamlessly.
+  const promptEn=promptEnRaw||promptViRaw;
+  const topicVi=trim('topic_vi');
+  const topicEn=trim('topic');
+  const topicOrder=trim('topic_order');
+  const kpEn=parseKeyPointsField(trim('expected_key_points_json'),trim('expected_answer_en'));
+  const kpVi=parseKeyPointsField(trim('expected_key_points_vi_json'),trim('expected_answer_vi'));
+  const finalKpEn=kpEn.length?kpEn:kpVi;
+  const finalKpVi=kpVi.length?kpVi:(kpEn.length&&promptViRaw&&!promptEnRaw?kpEn:[]);
+  const rawRubric=SAFE_JSON_PARSE(trim('rubric_json'),[]);
+  const rubric=Array.isArray(rawRubric)?rawRubric:[];
+  const rawSources=SAFE_JSON_PARSE(trim('source_refs_json'),null);
+  const defaultRef={file:filename||'import.csv',location:`Dòng ${headerAt+i+2}${topicOrder?` · STT ${topicOrder}`:''}`};
+  const sourceRefs=Array.isArray(rawSources)&&rawSources.length?rawSources:(trim('source_refs_json')?[{file:filename||'import.csv',location:trim('source_refs_json')}]:[defaultRef]);
+  const rawTime=Number(trim('time_limit_seconds'));
+  const timeLimit=Number.isFinite(rawTime)&&rawTime>=30&&rawTime<=900?Math.round(rawTime):120;
+  const idVal=trim('id')||`IMP-${crypto.randomUUID()}`;
+  return {
+   ...b,
+   id:idVal,
+   family_id:trim('family_id')||`F-${idVal}`,
+   lecture_ids:trim('lecture_ids')?parseLectureIds(trim('lecture_ids')):b.lecture_ids,
+   question_group:normalizeQuestionGroup(trim('question_group')||b.question_group),
+   difficulty_band:trim('difficulty_band')?parseDifficulty(trim('difficulty_band')):'standard',
+   topic:topicEn||topicVi,
+   topic_vi:topicVi||topicEn,
+   prompt_en:promptEn,
+   prompt_vi:promptVi,
+   context:trim('context'),
+   context_vi:trim('context_vi'),
+   response_instructions:trim('response_instructions'),
+   response_instructions_vi:trim('response_instructions_vi'),
+   optional_follow_up:trim('optional_follow_up'),
+   optional_follow_up_vi:trim('optional_follow_up_vi'),
+   expected_key_points:finalKpEn,
+   expected_key_points_vi:finalKpVi,
+   rubric,
+   source_refs:sourceRefs,
+   time_limit_seconds:timeLimit,
+   integrated:/^(true|1|yes|co|có)$/i.test(trim('integrated'))
+  };
  });
  const errors=[],ids=new Set();
  const questions=qs.map((q,i)=>{q={...q,review_status:'DRAFT',version:Number(q.version)||1,updated_at:now()};validateQuestion(q).forEach(e=>errors.push(`Row ${i+1}: ${e}`));if(ids.has(q.id))errors.push(`Row ${i+1}: duplicate id ${q.id}`);ids.add(q.id);return q;});

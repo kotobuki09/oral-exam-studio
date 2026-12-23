@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {deflateRawSync} from 'node:zlib';
 import * as C from '../app/core.js';
+import {usableQuestions} from '../app/roulette-core.js';
 import {readXlsxRows} from '../app/xlsx.js';
 
 function zip(files){
@@ -79,3 +80,144 @@ test('Import wiring accepts .xlsx for rosters and questions and exposes the temp
  assert(js.includes("btn('Tải mẫu nhập','question-template')"));
  assert(js.includes("act==='question-template-xlsx'"));
 });
+test('Vietnamese simple CSV (ID, Chủ đề, STT chủ đề, Câu hỏi, Đáp án kỳ vọng) imports cleanly with zero errors',()=>{
+ const csv='\uFEFFID,Chủ đề,STT chủ đề,Câu hỏi,Đáp án kỳ vọng\r\n'
+  +'1,Nguyên lý và ứng dụng truyền thông,1,Truyền thông máy tính là gì?,"Quá trình trao đổi dữ liệu, thông tin hoặc chỉ dẫn giữa các thiết bị."\r\n'
+  +'2,Phân loại mạng,1,LAN là viết tắt của gì?,"Local Area Network; khu vực cục bộ như nhà hoặc văn phòng."\r\n'
+  +'3,API và ứng dụng AI,1,"Một API trả nhiệt độ 20,1 nhưng thiếu đơn vị. Agent nên làm gì?",Báo thiếu đơn vị hoặc xác minh từ nguồn trước khi diễn giải.\r\n';
+ const parsed=C.parseBank(csv,'HSB2005_Bai5.csv');
+ assert.equal(parsed.questions.length,3);
+ assert.equal(parsed.errors.length,0);
+ for(const q of parsed.questions){
+  assert.deepEqual(C.validateQuestion(q,false),[]);
+  assert.deepEqual(C.validateQuestion(q,true),[]);
+  assert.ok(q.prompt_vi.length>5);
+  assert.ok(q.prompt_en.length>5);
+  assert.equal(q.expected_key_points_vi.length,1);
+  assert.equal(q.expected_key_points.length,1);
+  assert.deepEqual(q.lecture_ids,[1]);
+ }
+ assert.equal(parsed.questions[0].topic_vi,'Nguyên lý và ứng dụng truyền thông');
+ assert.equal(parsed.questions[0].source_refs[0].location,'Dòng 2 · STT 1');
+ assert.equal(usableQuestions({questions:parsed.questions}).length,3);
+ const groups=C.groupQuestionsBy(parsed.questions,'topic');
+ assert.equal(groups.length,3);
+});
+test('Semicolon-delimited Vietnamese CSV and numeric Excel cells parse cleanly',()=>{
+ const semi='\uFEFFMã;Chủ đề;Nội dung;Đáp án;Mức độ;Thời gian\r\n'
+  +'101;Bảo mật;Xác thực hai yếu tố là gì?;Dùng hai yếu tố độc lập;Nâng cao;150\r\n';
+ const p1=C.parseBank(semi,'semi.csv');
+ assert.equal(p1.questions.length,1);
+ assert.equal(p1.errors.length,0);
+ assert.equal(p1.questions[0].id,'101');
+ assert.equal(p1.questions[0].difficulty_band,'stretch');
+ assert.equal(p1.questions[0].time_limit_seconds,150);
+ const p2=C.parseBankRows([
+  ['ID','Chủ đề','Câu hỏi','Đáp án kỳ vọng','Bài','Thời gian'],
+  [1,'Cơ bản','Khóa chính dùng để làm gì?','Định danh duy nhất mỗi bản ghi',2,90]
+ ],'excel.xlsx');
+ assert.equal(p2.questions.length,1);
+ assert.equal(p2.errors.length,0);
+ assert.equal(p2.questions[0].id,'1');
+ assert.deepEqual(p2.questions[0].lecture_ids,[2]);
+ assert.equal(p2.questions[0].time_limit_seconds,90);
+});
+test('Attached HSB2005_Bai5_200_cau_hoi CSV parses all 200 questions cleanly and is usable everywhere',()=>{
+ const raw=readFileSync(new URL('../public/assets/aistudio/HSB2005_Bai5_200_cau_hoi_5d61a589.csv',import.meta.url),'utf8');
+ const parsed=C.parseBank(raw,'HSB2005_Bai5_200_cau_hoi.csv');
+ assert.equal(parsed.questions.length,200);
+ assert.equal(parsed.errors.length,0);
+ assert.equal(usableQuestions({questions:parsed.questions}).length,200);
+ const topics=C.groupQuestionsBy(parsed.questions,'topic');
+ assert.equal(topics.length,9);
+ assert.equal(topics.reduce((n,g)=>n+g.items.length,0),200);
+  for(const q of parsed.questions){
+  assert.deepEqual(C.validateQuestion(q,false),[]);
+  assert.deepEqual(C.validateQuestion(q,true),[]);
+  const ans=C.questionAnswers(q);
+  assert.equal(ans.length,1);
+  assert.ok(ans[0].vi.length>0);
+  assert.equal(ans[0].en,'');
+ }
+ const sampleQ=parsed.questions[0];
+ const attempt={
+  status:'IN_PROGRESS',visible_slot:1,attempt_no:1,
+  student_snapshot:{full_name:'Test',student_id:'SV1'},
+  assignments:[{slot:1,active:true,exposed_at:C.now(),snapshot:sampleQ,timer:{remaining:120,end_at:null}}]
+ };
+ const dto=C.publicProjection(attempt,'vi');
+ assert.equal(dto.type,'question');
+ assert.equal(dto.expected_key_points,undefined);
+ assert.equal(dto.expected_key_points_vi,undefined);
+ assert.equal(dto.rubric,undefined);
+ assert.ok(!JSON.stringify(dto).includes(sampleQ.expected_key_points_vi[0]));
+});
+test('CSV and JSON banks WITHOUT answers import cleanly, pass validation, and stay usable',()=>{
+ const csvNoAns='\uFEFFID,Chủ đề,Câu hỏi\r\n'
+  +'10,Mạng máy tính,LAN là gì?\r\n'
+  +'11,Bảo mật,Tường lửa dùng để làm gì?\r\n';
+ const pCsv=C.parseBank(csvNoAns,'no_answers.csv');
+ assert.equal(pCsv.questions.length,2);
+ assert.equal(pCsv.errors.length,0);
+ assert.equal(usableQuestions({questions:pCsv.questions}).length,2);
+ for(const q of pCsv.questions){
+  assert.deepEqual(C.validateQuestion(q,false),[]);
+  assert.deepEqual(C.validateQuestion(q,true),[]);
+  assert.deepEqual(C.questionAnswers(q),[]);
+ }
+ const jsonNoAns=JSON.stringify({questions:[
+  {id:'J-1',prompt_vi:'Hệ điều hành có chức năng gì?'},
+  {id:'J-2',prompt_vi:'Khóa ngoại là gì?',expected_key_points_vi:['Liên kết giữa hai bảng.']}
+ ]});
+ const pJson=C.parseBank(jsonNoAns,'no_answers.json');
+ assert.equal(pJson.questions.length,2);
+ assert.equal(pJson.errors.length,0);
+ assert.equal(usableQuestions({questions:pJson.questions}).length,2);
+ assert.deepEqual(C.questionAnswers(pJson.questions[0]),[]);
+ assert.deepEqual(C.questionAnswers(pJson.questions[1]),[{vi:'Liên kết giữa hai bảng.',en:''}]);
+ for(const q of pJson.questions){
+  assert.deepEqual(C.validateQuestion(q,false),[]);
+  assert.deepEqual(C.validateQuestion(q,true),[]);
+ }
+});
+test('questionAnswers deduplicates identical VI/EN pairs and falls back to rubric criteria',()=>{
+ assert.deepEqual(
+  C.questionAnswers({expected_key_points_vi:['Cùng nội dung'],expected_key_points:['Cùng nội dung']}),
+  [{vi:'Cùng nội dung',en:''}]
+ );
+ assert.deepEqual(
+  C.questionAnswers({expected_key_points_vi:['Ý tiếng Việt'],expected_key_points:['English point']}),
+  [{vi:'Ý tiếng Việt',en:'English point'}]
+ );
+ assert.deepEqual(
+  C.questionAnswers({expected_key_points:[],expected_key_points_vi:[],rubric:[{label:'Accuracy',max:2,expected:'Exact term',expected_vi:'Thuật ngữ chính xác'},{label:'Reasoning',max:2,expected:''}]}),
+  [{vi:'Thuật ngữ chính xác',en:'Exact term'}]
+ );
+});
+test('Projector strictly sanitizes DTO and cinema CSS hides instructor answers',()=>{
+ const projJs=readFileSync(new URL('../app/projector.js',import.meta.url),'utf8');
+ assert(projJs.includes('function sanitizeProjectorDTO('));
+ assert(projJs.includes('PROJECTOR_ALLOWED_KEYS'));
+ assert(!projJs.includes('expected_key_points'));
+ assert(!projJs.includes('common_misconceptions'));
+ const rouJs=readFileSync(new URL('../app/roulette.js',import.meta.url),'utf8');
+ assert(rouJs.includes('instructorAnswerHTML(q)'));
+ assert(rouJs.includes('rq-answer-panel'));
+ const syncBlock=rouJs.slice(rouJs.indexOf('function syncToProjector()'),rouJs.indexOf('if(projSync)projSync.onmessage'));
+ assert(!syncBlock.includes('expected_key_points'));
+ assert(!syncBlock.includes('rubric'));
+ assert(!syncBlock.includes('common_misconceptions'));
+ assert(!syncBlock.includes('optional_follow_up'));
+ const css=readFileSync(new URL('../app/styles.css',import.meta.url),'utf8');
+ assert(css.includes('body.rq-cinema .rq-answer-panel{display:none!important}'));
+});
+test('Studio questionModal keeps title fields independent of topic and examView shows instructor answers',()=>{
+ const appJs=readFileSync(new URL('../app/app.js',import.meta.url),'utf8');
+ assert(appJs.includes("input('q-title-en',q.title_en||'')"));
+ assert(appJs.includes("input('q-title-vi',q.title_vi||'')"));
+ assert(!appJs.includes("input('q-title-vi',q.title_vi||q.topic_vi||'')"));
+ assert(appJs.includes('C.questionAnswers(q)'));
+ assert(appJs.includes('Chỉ giảng viên · Không hiện trên màn chiếu'));
+});
+
+
