@@ -132,6 +132,15 @@ function validateV2Envelope(backup){
  for(const key of COLLECTIONS)assert(Number.isInteger(backup.counts[key])&&backup.counts[key]>=0,`Backup counts.${key} invalid`);
 }
 
+function verifyCourseScope(backup,state,courseId){
+ const declared=typeof backup.course_id==='string'&&backup.course_id.trim()?backup.course_id.trim():null;
+ const stateCourse=typeof state?.settings?.course_id==='string'&&state.settings.course_id.trim()?state.settings.course_id.trim():null;
+ if(declared&&stateCourse)assert(declared===stateCourse,'Backup course metadata does not match its workspace state');
+ if(courseId===undefined||courseId===null||courseId==='')return;
+ const actual=declared||stateCourse;
+ assert(actual,`Backup course metadata missing; cannot restore into course ${String(courseId)}`);
+ assert(actual===String(courseId),`Backup belongs to course ${actual}, not ${String(courseId)}`);
+}
 /** Verify a legacy v1 or v2 backup and return a defensive copy of its state.
  * `options.mode` is checked against the backup's mode when supplied; legacy
  * backups have no checksum, while v2 checksums are verified before the state
@@ -143,6 +152,7 @@ export async function verifyBackup(backup,options={}){
  const format=backup.schema_version;
  if(format===LEGACY_BACKUP_VERSION){
   validateBackup(backup,opts.mode===undefined?backup.mode:opts.mode);
+  verifyCourseScope(backup,backup.state,opts.courseId);
   return clone(backup.state);
  }
  assert(format===BACKUP_VERSION,`Unsupported backup schema version ${format===undefined?'missing':format}; expected ${LEGACY_BACKUP_VERSION} or ${BACKUP_VERSION}`);
@@ -152,6 +162,7 @@ export async function verifyBackup(backup,options={}){
  const expected=await checksumState(backup.state);
  assert(backup.checksum===expected,'Backup checksum mismatch: backup state was modified or corrupted');
  const state=validateBackup(backup,backup.mode);
+ verifyCourseScope(backup,state,opts.courseId);
  for(const key of COLLECTIONS){
   assert(backup.counts[key]===state[key].length,`Backup counts.${key} does not match state`);
  }

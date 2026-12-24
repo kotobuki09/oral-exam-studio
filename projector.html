@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi">
+<html lang="vi" data-skin="editorial">
 <head>
 <meta charset="utf-8"><meta name="app-version" content="">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -18,7 +18,7 @@
 <meta name="twitter:title" content="Oral Exam Studio | Màn hình câu hỏi">
 <meta name="twitter:description" content="Màn hình trình chiếu câu hỏi thi vấn đáp, dữ kiện hỗ trợ và hướng dẫn trả lời dành cho sinh viên.">
 <meta name="twitter:image" content="docs/screenshots/social-preview.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>Oral Exam Studio | Màn hình câu hỏi</title>
 
 <link rel="stylesheet" href="app/shell.css">
@@ -32,17 +32,17 @@
       <img src="icon.svg" width="32" height="32" alt="">
       <div class="proj-brand-text">
         <p class="proj-eyebrow">Oral Exam</p>
-        <span id="meta" class="proj-meta">Màn hình câu hỏi</span>
+        <span id="meta" class="proj-meta">Màn chiếu</span>
       </div>
     </div>
     <div class="proj-bar-right">
       <span id="timer" class="proj-timer" aria-live="off"></span>
-      <button id="proj-draw-btn" class="proj-toggle" type="button" title="Rút câu hỏi ngẫu nhiên mới">↻ Rút câu mới</button>
+      <button id="proj-draw-btn" class="proj-toggle" type="button" title="Rút một câu mẫu trên màn này — không đổi câu hỏi trực tiếp của giảng viên">↻ Rút câu mẫu</button>
       <button id="proj-theme" class="proj-toggle proj-theme-toggle" type="button" aria-pressed="false"
               title="Chuyển giao diện sáng hoặc tối">Giao diện: Sáng</button>
       <button id="autoread" class="proj-toggle is-off" type="button" aria-pressed="false"
               title="Không tự đọc. Bấm để bật tự động đọc câu hỏi.">Tự động đọc: TẮT</button>
-      <button id="fullscreen" class="proj-fs" type="button">Toàn màn hình</button>
+      <button id="fullscreen" class="proj-fs" type="button" aria-pressed="false" title="Bật hoặc thu nhỏ toàn màn hình">Toàn màn hình</button>
     </div>
   </header>
   <div class="arena-stage-wrapper">
@@ -78,9 +78,10 @@
     </div>
     <section id="screen" class="proj-screen">
       <div class="proj-idle">
+        <span class="m-chapter">00 // MÀN CHIẾU</span>
         <div class="proj-idle-mark" aria-hidden="true">◆</div>
         <h2>Sẵn sàng</h2>
-        <p class="proj-caption">Giảng viên sẽ bắt đầu khi bạn sẵn sàng.</p>
+        <p class="proj-caption">Chờ giảng viên rút câu.</p>
       </div>
     </section>
   </div>

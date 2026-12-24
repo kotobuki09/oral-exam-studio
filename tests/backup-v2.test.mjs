@@ -370,3 +370,30 @@ test('backup v2 · a 100-question state round-trips cleanly',async()=>{
  assert.equal(diff.summary.hasChanges,false);
  assert.equal(diff.summary.current.questions,100);
 });
+
+test('backup v2 — course-scoped verification blocks restoring a backup from another course',async()=>{
+ const state=makeState();
+ const backup=await createBackup(state,baseOptions);
+ await assert.doesNotReject(()=>verifyBackup(backup,{mode:'demo',courseId:'HSB3102E'}));
+ await assert.rejects(()=>verifyBackup(backup,{mode:'demo',courseId:'OTHER-COURSE'}),/belongs to course HSB3102E/);
+ // Without a courseId the legacy behaviour is unchanged for callers that do not scope.
+ await assert.doesNotReject(()=>verifyBackup(backup,{mode:'demo'}));
+});
+
+test('backup v2 — legacy v1 backups without course metadata cannot be restored into a scoped course',async()=>{
+ const state=makeState({settings:{examiner:'Instructor',last_backup_export:null,language:'en',course_id:'HSB3102E'}});
+ const v2=await createBackup(state,baseOptions);
+ const v1={kind:BACKUP_KIND,schema_version:1,mode:'demo',app_version:'1.0.0',exported_at:'2026-01-01T00:00:00.000Z',state};
+ await assert.doesNotReject(()=>verifyBackup(v1,{mode:'demo',courseId:'HSB3102E'}));
+ await assert.rejects(()=>verifyBackup(v1,{mode:'demo',courseId:'OTHER-COURSE'}),/belongs to course HSB3102E/);
+ const withoutCourse=C.clone(v1);
+ delete withoutCourse.state.settings.course_id;
+ delete withoutCourse.course_id;
+ await assert.rejects(()=>verifyBackup(withoutCourse,{mode:'demo',courseId:'HSB3102E'}),/course metadata missing/);
+ // A mismatched envelope and workspace state is treated as tampering.
+ const mixed=C.clone(v2);
+ mixed.course_id='OTHER-COURSE';
+ // Recomputing the checksum does not hide a course mismatch between envelope and state.
+ mixed.checksum=await checksumState(mixed.state);
+ await assert.rejects(()=>verifyBackup(mixed,{mode:'demo'}),/does not match its workspace state/);
+});

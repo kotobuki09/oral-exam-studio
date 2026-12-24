@@ -44,7 +44,7 @@ test('backup v2 is wired into export and restore UI',()=>{
  const restoreEnd=appSource.indexOf('async function flushFeedback(){',restoreStart);
  assert.ok(restoreEnd>restoreStart,'restore is contiguous');
  const restoreSlice=appSource.slice(restoreStart,restoreEnd);
- assert.match(restoreSlice,/verifyBackup\(raw,\{mode\}\)/);
+ assert.match(restoreSlice,/verifyBackup\(raw,\{mode,courseId:COURSE_ID\}\)/);
  assert.match(restoreSlice,/backupSummary\(raw\)/);
  assert.match(restoreSlice,/diffBackup\(current,verifiedState\)/);
  assert.match(restoreSlice,/backupDiffText\(diff\)/);
@@ -54,7 +54,7 @@ test('backup v2 is wired into export and restore UI',()=>{
  const confirmStart=appSource.indexOf("if(act==='confirm-restore'){");
  const confirmEnd=appSource.indexOf("if(act==='save-settings')",confirmStart);
  const confirmSlice=appSource.slice(confirmStart,confirmEnd);
- assert.match(confirmSlice,/const verified=await verifyBackup\(b,\{mode\}\);/);
+ assert.match(confirmSlice,/const verified=await verifyBackup\(b,\{mode,courseId:COURSE_ID\}\);/);
  assert.match(confirmSlice,/createRollbackSnapshot\(current,\{mode,courseId:COURSE_ID,appVersion:APP_VERSION,reason:'trước khi khôi phục bản sao'\}\)/);
  assert.match(confirmSlice,/Rollback_BeforeRestore/);
  assert.match(confirmSlice,/rollback_checksum:rollback\.checksum/);
@@ -151,4 +151,24 @@ test('security policy and changelog reflect the client-secret and relay removal'
  const changelog=read('CHANGELOG.md');
  assert.match(changelog,/## \[Unreleased\]|## \[2\.1\.0\]/,'an unreleased section records current changes');
  assert.match(changelog,/projector-sync|projector relay/i);
+});
+
+test('destructive restore/reset flush pending feedback before reading state and surface failed writes',()=>{
+ const restoreStart=appSource.indexOf("if(act==='confirm-restore'){");
+ const restoreEnd=appSource.indexOf("if(act==='save-settings')",restoreStart);
+ const restoreSlice=appSource.slice(restoreStart,restoreEnd);
+ assert.ok(restoreSlice.indexOf('await flushFeedback();')>0,'restore flushes feedback');
+ assert.ok(restoreSlice.indexOf('await flushFeedback();')<restoreSlice.indexOf('const b=dialog.backup;'),'flush happens before verification');
+ assert.match(restoreSlice,/else C\.assert\(false,/,'failed restore write is surfaced');
+ const resetStart=appSource.indexOf("if(act==='confirm-reset-workspace'){");
+ const resetEnd=appSource.indexOf('\n }',resetStart);
+ const resetSlice=appSource.slice(resetStart,resetEnd);
+ assert.ok(resetSlice.indexOf('await flushFeedback();')>0,'reset flushes feedback');
+ assert.ok(resetSlice.indexOf('await flushFeedback();')<resetSlice.indexOf('const current=await read();'),'flush happens before reading current state');
+ assert.match(resetSlice,/else C\.assert\(false,/,'failed reset write is surfaced');
+});
+
+test('backup freshness is measured in milliseconds and rejects clock skew',()=>{
+ assert.match(appSource,/lastBackupAge>=0&&lastBackupAge<=7\*86400000/,'freshness uses a millisecond window');
+ assert.match(appSource,/lastBackupAge<0\?'/,'backwards clock is labelled explicitly');
 });

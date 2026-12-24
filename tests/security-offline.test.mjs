@@ -241,7 +241,6 @@ test('app: update notice is explicit, visible/accessible and gated by live attem
  const applySlice=appSource.slice(appSource.indexOf('function applyServiceWorkerUpdate(){'),appSource.indexOf('function showUpdateNotice('));
  assert.match(applySlice,/if\(!waitingWorker\|\|hasLiveAttempt\(\)\)return;/,'refuses to swap versions while an attempt is live');
  assert.match(applySlice,/waitingWorker\.postMessage\(\{type:'SKIP_WAITING'\}\);/);
- assert.match(appSource,/if\(!sign|/, 'unreachable'); // placeholder removed below
  assert.ok(!appSource.includes('skipWaiting'),'the app never calls skipWaiting directly');
  assert.ok(!appSource.includes('registration.waiting.postMessage'),'no automatic activation message');
  assert.ok(!appSource.includes('installing.postMessage'),'no automatic message on updatefound');

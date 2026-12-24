@@ -11,7 +11,13 @@ const sourceFiles=['roulette.html','projector.html','app/roulette.js','app/roule
 // Add tokens here only when a runtime-created page dependency is not discoverable
 // from the HTML/JS literals scanned below.
 const ALLOWLIST=['rq-reels','proj-screen','proj-body','skip-link','v12-source-question',
- 'tablewrap','modalhead'];
+ 'tablewrap','modalhead',
+ // Editorial manga design system utilities (html[data-skin="editorial"])
+ 'm-pagehead','m-chapter','m-title-vn','m-title-en','m-vlabel','m-hanko','m-hanko--ok',
+ 'm-stamp','m-speedlines','m-speedband','m-halftone','m-panel','m-panel-hero','m-bento',
+ 'm-bento-grid','m-kpi','m-kpi-card','m-rail','m-paper','m-sheet','m-ribbon','m-seal',
+ 'm-nav-num','m-cover','m-gutter','m-omikuji','m-history','m-copy','m-cta','m-prompt',
+ 'm-stage-frame','m-timer','m-tag','m-divider','m-spark','m-lock-stamp','m-reveal'];
 
 function usedTokens(){
  const used=new Set(ALLOWLIST);
@@ -38,6 +44,12 @@ function findEnd(text,start,opening,closing){
  return text.length-1;
 }
 
+function stripLeadingComments(text){
+ // A comment block before a prelude is not part of the selector/at-rule name.
+ while(/^\s*\/\*[\s\S]*?\*\/\s*/.test(text))text=text.replace(/^\s*\/\*[\s\S]*?\*\/\s*/,'');
+ return text;
+}
+
 function rules(text,used){
  let result='',i=0;
  while(i<text.length){
@@ -60,7 +72,7 @@ function rules(text,used){
    if(ch===';')break;
   }
   if(j>=text.length){result+=text.slice(leadingStart);break;}
-  const prelude=text.slice(start,j).trim();
+  const prelude=stripLeadingComments(text.slice(start,j).trim());
   if(text[j]===';'){
    const end=j+1;
    if(/^@(charset|import)\b/i.test(prelude))result+=text.slice(leadingStart,end);
@@ -80,6 +92,28 @@ function rules(text,used){
    const selectors=prelude.split(',');
    const keep=selectors.some(selector=>{
     const s=selector.trim();
+    // Every editorial-skin rule is written as html[data-skin="editorial"] … so the
+    // element-root shortcut below would ship every Studio rule to Roulette/Projector.
+    // Strip that scope prefix first; only the remaining selector decides the keep.
+    if(/^html\[/i.test(s)&&/\[data-(?:skin|theme)=["']?editorial["']?\]/i.test(s)){
+     let rest=s.replace(/^html/i,'');
+     let scoped=false;
+     while(/^\[[^\]]*\]/.test(rest)){
+      const attr=rest.match(/^\[([^\]]*)\]/)[1];
+      if(/^data-(?:skin|theme)=["']?editorial["']?$/i.test(attr.trim()))scoped=true;
+      rest=rest.slice(attr.length+2).trim();
+     }
+     if(scoped){
+      // The final override layer carries a :not(#q) specificity guard; it is not part
+      // of the element path, so strip it before the root/generic test below.
+      rest=rest.replace(/^:not\(#q\)\s*/,'');
+      // Pseudo-elements/states (:focus-visible, ::selection, :is(table)) have no class
+      // token to look up; they belong to the editorial base, so always keep them.
+      if(!rest||/^[*]/.test(rest)||/^:/.test(rest))return true;
+      for(const match of rest.matchAll(/[.#]([A-Za-z_][\w-]*)/g))if(used.has(match[1]))return true;
+      return false;
+     }
+    }
     if(/^(?:[a-z*:]|:root\b)/i.test(s))return true;
     for(const match of s.matchAll(/[.#]([A-Za-z_][\w-]*)/g))if(used.has(match[1]))return true;
     return false;

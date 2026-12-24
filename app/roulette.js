@@ -20,11 +20,18 @@ const app=$('#app'),dialog=$('#dialog');
 const COURSE=currentCourse();
 const COURSE_META=courseDisplayLabel(COURSE,mode);
 let S=null,currentId='',search='',busy=false,bootError=null,justDrawn=false,timerEnd=0,timerInterval=0;
+/* Theme sync — stays in lockstep with Studio & Projector via oral-studio-theme.
+ * Boot only resolves this tab's theme; it never writes localStorage, so simply opening
+ * Roulette does not pin Studio/Projector to the OS-derived theme. Only an explicit
+ * toggle stores the user's choice. */
 const THEME_KEY='oral-studio-theme';
-function getTheme(){try{const v=localStorage.getItem(THEME_KEY);return v==='dark'||v==='light'?v:(window.matchMedia?.('(prefers-color-scheme: dark)').matches?'dark':'light');}catch{return 'light';}}
-function applyTheme(t){const next=t==='dark'?'dark':'light';document.documentElement.dataset.theme=next;try{localStorage.setItem(THEME_KEY,next);}catch{}}
-function toggleTheme(){applyTheme(getTheme()==='dark'?'light':'dark');if(S&&!busy)render();}
-try{const savedTheme=localStorage.getItem(THEME_KEY);if(savedTheme==='dark'||savedTheme==='light')document.documentElement.dataset.theme=savedTheme;}catch{}
+function storedTheme(){try{const v=localStorage.getItem(THEME_KEY);return v==='dark'||v==='light'?v:'';}catch{return '';}}
+function getTheme(){const saved=storedTheme();if(saved)return saved;return window.matchMedia?.('(prefers-color-scheme: dark)').matches?'dark':'light';}
+function applyTheme(t,persist=false){const next=t==='dark'?'dark':'light';document.documentElement.dataset.theme=next;if(persist)try{localStorage.setItem(THEME_KEY,next);}catch{}}
+function toggleTheme(){applyTheme(getTheme()==='dark'?'light':'dark',true);if(S&&!busy)render();}
+applyTheme(getTheme(),false);
+const themeQuery=window.matchMedia?.('(prefers-color-scheme: dark)');
+if(themeQuery?.addEventListener){themeQuery.addEventListener('change',()=>{if(!storedTheme()){applyTheme(getTheme(),false);if(S&&!busy)render();}});}
 window.addEventListener('storage',e=>{if(e.key===THEME_KEY&&(e.newValue==='dark'||e.newValue==='light')){document.documentElement.dataset.theme=e.newValue;if(S&&!busy)render();}});
 
 /* ---------- shared chrome ---------- */
@@ -46,7 +53,7 @@ async function spreadsheetRows(file){return readXlsxRows(new Uint8Array(await fi
 /* ---------- question rendering (reuses the shipped v12 source styles) ---------- */
 const inlineCode=s=>h(s).replace(/`([^`]+)`/g,(_,m)=>`<code>${m}</code>`); // m is already escaped — a second h() would print &lt; as text
 function tableHTML(t){return `<div class="tablewrap"><table><thead><tr>${(t.headers||[]).map(x=>`<th scope="col">${h(x)}</th>`).join('')}</tr></thead><tbody>${(t.rows||[]).map(r=>`<tr>${r.map(v=>v===null?'<code class="sql-null">NULL</code>':h(v)).join('')}</tr>`).join('')}</tbody></table></div>`;}
-function questionHTML(q){
+function questionHTML(q,fresh=false){
  const lesson=q.integrated?`TÍCH HỢP · BÀI ${(q.lecture_ids||[]).join(', ')}`:`BÀI ${pad((q.lecture_ids||[1])[0])}`;
  const gLabel=q.question_group==='A'||q.question_group==='B'?`<span>NHÓM ${h(q.question_group)}</span>`:'';
  const meta=`<header class="v12-source-meta"><span>${h(lesson)}</span>${gLabel}<span>${h(q.difficulty_label||q.difficulty_band||'')}</span>${q.question_form?`<span>${h(q.question_form)}</span>`:''}<span>${h(q.id)}</span></header>`;
@@ -60,7 +67,7 @@ function questionHTML(q){
  const sql=q.optional_sql?`<section class="v12-source-fact v12-source-sql"><h3>${q.question_form==='Tìm và sửa lỗi SQL'?'SQL cần sửa':'Câu lệnh SQL'}</h3><pre class="sql">${h(q.optional_sql)}</pre></section>`:'';
  const glossary=q.glossary?.length?`<details class="v12-source-glossary"><summary>Chú giải · ${q.glossary.length} mục</summary><div class="v4-glossary-grid">${q.glossary.map(g=>`<div class="v4-term"><code>${h(g.field)}</code><span lang="vi">${h(g.vi)}</span></div>`).join('')}</div></details>`:'';
  const support=(context||facts||sql||glossary)?`<section class="v12-source-support"><h3>Dữ kiện hỗ trợ</h3>${context}${facts?`<div class="v12-source-tables">${facts}</div>`:''}${sql}${glossary}</section>`:'';
- return `<article class="v12-source-question${support?' has-support':''}">${meta}${focus}${support}</article>`;
+ return `<article class="v12-source-question${fresh?' m-reveal':''}${support?' has-support':''}">${meta}${focus}${support}</article>`;
 }
 /* Instructor-only answer panel. Rendered solely in the roulette instructor screen,
  * hidden automatically in cinema mode (body.rq-cinema), and never included in the
@@ -79,7 +86,7 @@ function instructorAnswerHTML(q){
    :'';
  const follow=(followVi||followEn)?`<p class="rq-answer-follow"><b>Gợi mở:</b> ${followVi?`<span lang="vi">${h(followVi)}</span>`:''}${followEn&&!followDup?`${followVi?' · ':''}<span lang="en">${h(followEn)}</span>`:''}</p>`:'';
  const warn=mistakes.length?`<p class="rq-answer-note"><b>Ngộ nhận thường gặp:</b> ${mistakes.map(h).join('; ')}</p>`:'';
- return `<details class="rq-answer-panel" open><summary><span class="rq-answer-title">Đáp án kỳ vọng</span><span class="v12-answer-badge">Chỉ giảng viên · Không hiện trên màn chiếu</span></summary><div class="rq-answer-body">${body}${follow}${warn}</div></details>`;
+ return `<details class="rq-answer-panel m-panel m-desk" open><summary><span class="rq-answer-title">Đáp án kỳ vọng</span><span class="v12-answer-badge">Chỉ giảng viên · Không hiện trên màn chiếu</span><span class="m-hanko" aria-hidden="true">GV</span></summary><div class="rq-answer-body">${body}${follow}${warn}</div></details>`;
 }
 
 /* ---------- optional draw sounds ----------
@@ -121,20 +128,22 @@ function reelValuesFor(q){
   String(q.difficulty_label||q.difficulty_band||'—').split(' ')[0].slice(0,8).toUpperCase(),
   q.id.split('-').slice(-2).join('-')];
 }
+/* Manga corner index (01/02/03) for every reel: decorative, never read aloud. */
+function reelIndexTag(i){return `<span class="m-tag m-omikuji-idx" aria-hidden="true">${pad(i+1)}</span>`;}
 function landedReels(values){
  const labels=['BÀI','MỨC ĐỘ','MÃ'];
  // The resting offset lives in the stylesheet: CSP style-src 'self' drops inline style
  // attributes in markup, so the landed position must not be written as an attribute here.
  const settled=values.every(v=>v!=='—');
  const wrap=open=>open+labels.map((l,i)=>`
-  <div class="rq-reel is-landed"><span class="rq-reel-label">${l}</span><div class="rq-reel-window is-landed"><div class="rq-reel-strip">${Array.from({length:CELLS},(_,k)=>`<span class="rq-reel-cell${k===CENTER?' is-target':''}">${k===CENTER?h(values[i]):h(SEQ[(k*5+i)%SEQ.length])}</span>`).join('')}</div></div></div>`).join('');
+  <div class="rq-reel m-omikuji is-landed">${reelIndexTag(i)}<span class="rq-reel-label">${l}</span><div class="rq-reel-window is-landed"><div class="rq-reel-strip">${Array.from({length:CELLS},(_,k)=>`<span class="rq-reel-cell${k===CENTER?' is-target':''}">${k===CENTER?h(values[i]):h(SEQ[(k*5+i)%SEQ.length])}</span>`).join('')}</div></div></div>`).join('');
  return settled
-  ?`<div class="rq-reels" role="img" aria-label="Kết quả quay: ${h(values.join(' · '))}">${wrap('')}</div>`
+  ?`<div class="rq-reels" role="img" aria-label="Kết quả quay: Bài ${h(values[0])} · Mức độ ${h(values[1])} · Mã ${h(values[2])}">${wrap('')}</div>`
   :`<div class="rq-reels" aria-hidden="true">${wrap('')}</div>`;
 }
 function rollingReels(){
- return `<div class="rq-reels is-rolling" aria-hidden="true">${['BÀI','MỨC ĐỘ','MÃ'].map(l=>`
-  <div class="rq-reel"><span class="rq-reel-label">${l}</span><div class="rq-reel-window"><div class="rq-reel-strip">${Array.from({length:CELLS},()=>`<span class="rq-reel-cell">?</span>`).join('')}</div></div></div>`).join('')}</div>`;
+ return `<div class="rq-reels is-rolling" aria-hidden="true">${['BÀI','MỨC ĐỘ','MÃ'].map((l,i)=>`
+  <div class="rq-reel m-omikuji">${reelIndexTag(i)}<span class="rq-reel-label">${l}</span><div class="rq-reel-window"><div class="rq-reel-strip">${Array.from({length:CELLS},()=>`<span class="rq-reel-cell">?</span>`).join('')}</div></div></div>`).join('')}</div>`;
 }
 /** Spin the three reels and land them on `values`. Resolves when the last reel lands.
  *  Background-tab safety: a hidden page throttles requestAnimationFrame to zero, so a
@@ -292,7 +301,7 @@ function tickTimer(){
  const el=$('.rq-timer-float');
  if(!el){if(timerEnd)render();return;}
  const left=timerLeft();
- if(left<=0){stopTimer();toast('Hết giờ giữ nhịp — câu trả lời vẫn tiếp tục.');return;}
+ if(left<=0){stopTimer();toast('Hết 2 phút — câu trả lời vẫn tiếp tục.');return;}
  el.querySelector('b').textContent=fmtClock(left);
  el.classList.toggle('is-last-10',left<=10);
 }
@@ -316,51 +325,55 @@ function render(){
  const shown=results.slice(0,80);
  const qById=new Map(usable.map(u=>[u.id,u]));
  const history=(S.settings?.roulette_history||[]).filter(x=>qById.has(x.id)&&x.id!==currentId);
- const historyChips=history.length?`<div class="rq-history" aria-label="Các câu vừa quay trước đó"><span class="rq-history-label">VỪA QUAY:</span>${history.slice(0,6).map(x=>`<button type="button" class="rq-history-chip" data-act="view" data-id="${h(x.id)}" title="${h(excerpt(qById.get(x.id),90))}">${h(x.id.split('-').slice(-2).join('-'))}</button>`).join('')}</div>`:'';
+ const historyChips=history.length?`<div class="rq-history m-history" aria-label="Các câu vừa quay trước đó"><span class="rq-history-label">VỪA QUAY:</span>${history.slice(0,6).map(x=>`<button type="button" class="rq-history-chip" data-act="view" data-id="${h(x.id)}" title="${h(excerpt(qById.get(x.id),90))}">${h(x.id.split('-').slice(-2).join('-'))}</button>`).join('')}</div>`:'';
+ const bagEmpty=usable.length>0&&!bag.length;
  app.innerHTML=`<div class="rq-page">
   <header class="rq-topbar">
-   <div class="rq-brand"><img src="icon.svg" width="30" height="30" alt=""><div><strong>Oral Exam</strong><span>${h(COURSE_META.label)} · quay câu hỏi vấn đáp</span></div></div>
+   <div class="rq-brand"><img src="icon.svg" width="30" height="30" alt=""><div><strong>Oral Exam</strong><span>${h(COURSE_META.label)} · quay câu hỏi vấn đáp</span></div><span class="m-hanko m-hanko-brand" aria-hidden="true">OE</span></div>
    <div class="rq-top-actions">
     ${mode==='demo'?'<span class="rq-chip rq-chip-demo">Dùng thử</span>':''}
-    <button type="button" class="rq-btn rq-btn-ghost rq-theme-toggle" data-act="theme" aria-pressed="${getTheme()==='dark'}" aria-label="${getTheme()==='dark'?'Chuyển sang giao diện sáng':'Chuyển sang giao diện tối'}" title="${getTheme()==='dark'?'Chuyển sang giao diện sáng':'Chuyển sang giao diện tối'}">${getTheme()==='dark'?'☀ Giao diện: Tối':'☾ Giao diện: Sáng'}</button>
+    <button type="button" class="rq-btn rq-btn-ghost rq-theme-toggle" data-act="theme" aria-pressed="${getTheme()==='dark'}" aria-label="${getTheme()==='dark'?'Chuyển sang giao diện sáng':'Chuyển sang giao diện tối'}" title="${getTheme()==='dark'?'Chuyển sang giao diện sáng':'Chuyển sang giao diện tối'}">${getTheme()==='dark'?'☀ Tối':'☾ Sáng'}</button>
     <button type="button" class="rq-btn rq-btn-ghost" data-act="sound" aria-pressed="${soundEnabled()}">${soundEnabled()?'Âm thanh: Bật':'Âm thanh: Tắt'}</button>
-    <button type="button" class="rq-btn rq-btn-ghost" data-act="import-bank">Nạp câu hỏi</button>
-    <button type="button" class="rq-btn rq-btn-ghost" data-act="download-bank">Tải ngân hàng</button>
+    <button type="button" class="rq-btn rq-btn-ghost" data-act="import-bank" title="Nạp file câu hỏi (JSON, CSV hoặc Excel)" aria-label="Nạp file câu hỏi">Nạp file</button>
+    <button type="button" class="rq-btn rq-btn-ghost" data-act="download-bank" title="Xuất ngân hàng câu hỏi ra file" aria-label="Xuất ngân hàng câu hỏi">Xuất ngân hàng</button>
     <button type="button" class="rq-btn ${mode==='demo'?'rq-btn-demo is-active':'rq-btn-ghost'}" data-act="toggle-demo" title="${mode==='demo'?'Quay lại ngân hàng dữ liệu thật':'Chuyển sang không gian dùng thử tách biệt'}">${mode==='demo'?'Thoát dùng thử':'Dùng thử'}</button>
-    <button type="button" class="rq-btn rq-btn-ghost" data-act="open-projector" title="Mở màn hình trình chiếu sinh viên">Màn chiếu ↗</button>
-    <button type="button" class="rq-btn rq-btn-primary" data-act="goto-studio" title="Ngân hàng, lớp, đợt thi, chấm điểm, projector">Mở Studio →</button>
+    <button type="button" class="rq-btn rq-btn-ghost" data-act="open-projector" title="Mở màn chiếu cho sinh viên">Mở màn chiếu ↗</button>
+    <button type="button" class="rq-btn rq-btn-ghost" data-act="goto-studio" title="Ngân hàng, lớp, đợt thi, chấm điểm, màn chiếu">Mở Studio →</button>
    </div>
   </header>
   <main id="content" class="rq-main" tabindex="-1">
-   <section class="rq-hero${q?' has-question':''}" aria-label="Câu hỏi đang xem">
+   <section class="rq-hero m-panel${q?' has-question':''}" aria-label="Câu hỏi đang xem">
+    <div class="m-speedlines" aria-hidden="true"></div>
+    ${q?`<div class="m-hanko m-hanko-ok" aria-hidden="true">OK</div>`:''}
+    ${q&&justDrawn?`<div class="m-seal" aria-hidden="true">ĐÃ RÚT</div>`:''}
     <div class="rq-reel-host">${landedReels(values)}</div>
-    <div class="rq-card${justDrawn?' is-just-drawn':''}" aria-live="polite">${q?`${questionHTML(q)}${instructorAnswerHTML(q)}`:`
+    <div class="rq-card${justDrawn?' is-just-drawn':''}">${q?`<div class="rq-live" aria-live="polite" aria-atomic="true">${questionHTML(q,justDrawn)}</div>${instructorAnswerHTML(q)}`:`
      <div class="rq-empty">
-      <span class="rq-empty-kicker">${usable.length?`${usable.length.toLocaleString('vi-VN')} câu trong ngân hàng`:'Ngân hàng trống'}</span>
-      <h2>${usable.length?'Bấm quay để mở một câu hỏi ngẫu nhiên':'Nạp ngân hàng để bắt đầu quay'}</h2>
-      <p>${usable.length?'Mỗi lượt quay chọn đúng một câu, không lặp lại trong vòng cho tới khi hết ngân hàng.':'Tải file câu hỏi (JSON, CSV hoặc Excel) để bắt đầu quay, hoặc vào Studio để nhập từng câu. Muốn xem thử ngay có thể bấm “Dùng thử”.'}</p>
-      ${usable.length?'':`${bootError?`<div class="rq-boot-warn">Không nạp được bộ câu hỏi sẵn có: ${h(bootError.message)}</div>`:''}<div class="btnrow"><button type="button" class="rq-btn rq-btn-primary" data-act="import-bank">Nạp câu hỏi</button><button type="button" class="rq-btn rq-btn-ghost" data-act="toggle-demo">Thử với dữ liệu mẫu</button></div>`}
+      <span class="rq-empty-kicker">${usable.length?`${usable.length.toLocaleString('vi-VN')} câu sẵn sàng`:'Chưa có câu hỏi'}</span>
+      <h2 class="m-prompt">${usable.length?'Bấm Quay câu để rút một câu':'Nạp câu hỏi để bắt đầu'}</h2>
+      <p>${usable.length?'Mỗi lượt một câu — không lặp trong vòng.':'Nạp JSON, CSV hoặc Excel. Hoặc bấm Dùng thử để xem trước.'}</p>
+      ${usable.length?'':`${bootError?`<div class="rq-boot-warn">Không nạp được bộ câu hỏi sẵn có: ${h(bootError.message)}</div>`:''}<div class="btnrow"><button type="button" class="rq-btn rq-btn-primary" data-act="import-bank">Nạp câu hỏi</button><button type="button" class="rq-btn rq-btn-ghost" data-act="toggle-demo">Dùng thử</button></div>`}
      </div>`}</div>
     ${q?`<div class="rq-card-actions">
-     <button type="button" class="rq-btn rq-btn-ghost" data-act="timer">${timerEnd?'⏱ '+fmtClock(timerLeft())+' · Dừng':'⏱ Bấm giờ 2 phút'}</button>
-     <button type="button" class="rq-btn rq-btn-ghost" data-act="speak">▶ Đọc câu hỏi</button>
+     <button type="button" class="rq-btn rq-btn-ghost" data-act="timer">${timerEnd?'⏱ '+fmtClock(timerLeft())+' · Dừng':'⏱ Hẹn giờ 2 phút'}</button>
+     <button type="button" class="rq-btn rq-btn-ghost" data-act="speak">▶ Đọc to</button>
      <button type="button" class="rq-btn rq-btn-ghost" data-act="stop-speech">■ Dừng đọc</button>
      <button type="button" class="rq-btn rq-btn-ghost" data-act="copy">⧉ Sao chép</button>
-     <button type="button" class="rq-btn rq-btn-ghost" data-act="cinema">⤢ Trình chiếu</button>
+     <button type="button" class="rq-btn rq-btn-ghost" data-act="cinema">⤢ Toàn màn hình</button>
     </div>`:''}
     <div class="rq-actions">
-     <button type="button" class="rq-spin" data-act="spin" ${usable.length&&!busy?'':'disabled'}>
-      <span class="rq-spin-icon" aria-hidden="true">⟳</span><span>${q?'Quay câu khác':'Quay câu hỏi'}</span>
+     <button type="button" class="rq-spin m-cta" data-act="spin" ${usable.length&&!busy?'':'disabled'}>
+      <span class="rq-spin-icon" aria-hidden="true">⟳</span><span>${bagEmpty?'Xáo vòng mới':(q?'Quay câu khác':'Quay câu')}</span>
      </button>
-     ${usable.length?`<p class="rq-cycle">${bag.length?`Vòng này còn <b>${bag.length.toLocaleString('vi-VN')}</b> / ${usable.length.toLocaleString('vi-VN')} câu chưa hiện · bấm <kbd>Space</kbd> để quay`:'Vòng này đã hiện hết ngân hàng — bấm quay để xáo vòng mới'}</p>`:''}
+     ${usable.length?`<p class="rq-cycle">${bag.length?`Còn <b>${bag.length.toLocaleString('vi-VN')}</b>/${usable.length.toLocaleString('vi-VN')} câu trong vòng · <kbd>Space</kbd>`:'Hết vòng · quay để xáo vòng mới'}</p>`:''}
     </div>
     ${historyChips}
    </section>
    ${usable.length?`
-   <section class="rq-library" aria-label="Danh sách câu hỏi">
+   <section class="rq-library m-panel m-sheet" aria-label="Ngân hàng câu hỏi">
     <div class="rq-library-head">
-     <h2>Danh sách câu hỏi <span class="rq-count">${results.length.toLocaleString('vi-VN')}</span></h2>
-     <div class="rq-search">${search?`<button type="button" class="rq-search-clear" data-act="clear-search" aria-label="Xoá tìm kiếm">×</button>`:''}<input id="rq-search" type="search" value="${h(search)}" placeholder="Tìm theo nội dung hoặc mã câu — phím /" aria-label="Tìm câu hỏi"></div>
+     <h2>Ngân hàng câu <span class="rq-count">${results.length.toLocaleString('vi-VN')}</span></h2>
+     <div class="rq-search">${search?`<button type="button" class="rq-search-clear" data-act="clear-search" aria-label="Xoá tìm kiếm">×</button>`:''}<input id="rq-search" type="search" value="${h(search)}" placeholder="Tìm nội dung hoặc mã câu ( / )" aria-label="Tìm câu hỏi"></div>
     </div>
     <div class="rq-list" role="list">
      ${shown.map(x=>`<div class="rq-row${x.id===currentId?' is-current':''}" role="listitem" data-act="view" data-id="${h(x.id)}" ${x.id===currentId?'aria-current="true"':''} title="Xem câu này">
@@ -373,19 +386,19 @@ function render(){
     </div>
    </section>`:''}
   </main>
-  ${timerEnd?`<div class="rq-timer-float" role="timer" aria-label="Thời gian trả lời còn lại"><b>${fmtClock(timerLeft())}</b><span>giữ nhịp</span></div>`:''}
+  ${timerEnd?`<div class="rq-timer-float m-timer" role="timer" aria-label="Thời gian trả lời còn lại"><b>${fmtClock(timerLeft())}</b><span>còn lại</span></div>`:''}
   <footer class="rq-foot">
-   <button type="button" class="rq-link" data-act="reset-cycle">Xáo lại vòng quay</button>
+   <button type="button" class="rq-link" data-act="reset-cycle">Xáo vòng mới</button>
    <span class="rq-sep">·</span>
-   <button type="button" class="rq-link" data-act="backup">Sao lưu toàn bộ dữ liệu</button>
+   <button type="button" class="rq-link" data-act="backup">Sao lưu dữ liệu</button>
    <span class="rq-sep">·</span>
-   <a class="rq-link" href="index.html">Phòng thi đầy đủ (Studio: lớp, chấm điểm, trình chiếu)</a>
+   <a class="rq-link" href="index.html">Studio (lớp · chấm điểm · màn chiếu)</a>
    <span class="rq-sep">·</span>
    <a class="rq-link" href="${mode==='demo'?'./roulette.html':'./roulette.html?demo=1'}">${mode==='demo'?'Chuyển sang dữ liệu thật':'Dùng thử với dữ liệu mẫu'}</a>
-   <span class="rq-foot-note">Dữ liệu chỉ lưu trong trình duyệt này.</span>
+   <span class="rq-foot-note">Dữ liệu lưu trên trình duyệt này.</span>
   </footer>
  </div>
- <div class="rq-cinema-bar"><button type="button" class="rq-btn" data-act="exit-cinema">⤡ Thoát trình chiếu (Esc)</button><span>Space vẫn quay câu mới</span></div>`;
+ <div class="rq-cinema-bar"><button type="button" class="rq-btn" data-act="exit-cinema">⤡ Thoát toàn màn hình (Esc)</button><span>Space: quay câu khác</span></div>`;
  const searchInput=$('#rq-search');
  if(searchInput){
   searchInput.addEventListener('input',()=>{
@@ -639,3 +652,4 @@ async function boot(){
 }
 document.addEventListener('click',async e=>{const el=e.target.closest('[data-act]');if(!el||el.disabled)return;try{await action(el.dataset.act,el);}catch(error){toast(error.message,true);}});
 boot();
+
