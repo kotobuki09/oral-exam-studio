@@ -109,7 +109,7 @@ function rules(text,used){
       rest=rest.replace(/^:not\(#q\)\s*/,'');
       // Pseudo-elements/states (:focus-visible, ::selection, :is(table)) have no class
       // token to look up; they belong to the editorial base, so always keep them.
-      if(!rest||/^[*]/.test(rest)||/^:/.test(rest))return true;
+      if(!rest||/^[*]/.test(rest)||/^:/.test(rest)||/\*/.test(rest))return true;
       for(const match of rest.matchAll(/[.#]([A-Za-z_][\w-]*)/g))if(used.has(match[1]))return true;
       return false;
      }

@@ -194,3 +194,52 @@ test('rubric pass 10 invariants: ruled ledger strips, TOC folio nav, calm status
  assert.match(css,/html\[data-skin="editorial"\] \.v12-state-pill span,[\s\S]*?background:#111114!important;color:#FFFDF8!important;/);
  assert.ok(css.includes('Chưa có lượt điểm đã chốt trong phạm vi này'));
 });
+
+test('rubric pass 11 invariants: Japanese institutional system, hairline surfaces and paint-color correctness',()=>{
+ assert.ok(css.includes('RUBRIC PASS 11 — Japanese institutional & editorial web system'));
+ assert.ok(css.includes('RUBRIC PASS 11b')&&css.includes('RUBRIC PASS 11c'));
+ // Refined shu-iro vermilion + washi + sumi palette in both themes.
+ assert.ok(css.includes('--m-accent:#BC2F29'));
+ assert.ok(css.includes('--m-washi:#F5F3EE'));
+ assert.ok(css.includes('--m-ink:#1E1E1C'));
+ assert.ok(css.includes('--m-washi:#161615'));
+ // Flat paper, hairline borders, no hard print shadows on resting components.
+ assert.match(css,/html\[data-skin="editorial"\]:not\(#q\) :is\(\s*\.panel,\.m-panel,\.questionhero/);
+ // Paint correctness: bind -webkit-text-fill-color to computed color so legacy ivory fills cannot hide labels.
+ assert.match(css,/-webkit-text-fill-color:currentColor!important/);
+ assert.match(css,/main th \.th-sort-btn/);
+ // Consistent projector & roulette typographic metadata and clean reel windows.
+ assert.match(css,/body\.proj-body \.proj-vn-meta span/);
+ assert.match(css,/html\[data-skin="editorial"\]:not\(#q\) \.rq-reel-window/);
+ // Generated page-scoped stylesheet carries the shared system.
+ assert.ok(shell.includes('--m-accent:#BC2F29'),'shell.css carries the Pass 11 token system');
+ assert.ok(shell.includes('-webkit-text-fill-color:currentColor!important'),'shell.css carries paint-color correctness');
+});
+
+test('rubric pass 12 invariants: horizontal Japanese masthead without a permanent left rail',()=>{
+ const appJs=read('app/app.js');
+ assert.ok(css.includes('RUBRIC PASS 12'),'pass 12 layer present');
+ assert.ok(appJs.includes('<header class="masthead">')&&appJs.includes('<aside class="sidebar" id="navigation"'),'navigation is nested inside the masthead');
+ assert.ok(appJs.includes('$(\'.sidebar .v12-nav-close\')?.focus()'),'mobile drop-down focuses its close control');
+ assert.match(css,/html\[data-skin="editorial"\]:not\(#q\) \.masthead\{[\s\S]*?position:sticky!important;top:0!important/);
+ assert.match(css,/html\[data-skin="editorial"\]:not\(#q\) \.main\{[\s\S]*?margin-left:0!important/);
+ assert.match(css,/html\[data-skin="editorial"\]:not\(#q\) \.sidebar nav\{[\s\S]*?flex-direction:row!important/);
+ assert.match(css,/html\[data-skin="editorial"\]:not\(#q\) \.sidebar \.navbtn\.active,[\s\S]*?border-bottom:2px solid var\(--m-accent\)!important/);
+ assert.match(css,/html\[data-skin="editorial"\]:not\(#q\) \.sidebar > :is\(\.sa-quick-row,\.v6-nav-caption,\.v6-rail-separator,\.side-bottom,\.v12-nav-close\)/);
+ assert.match(css,/html\[data-skin="editorial"\]:not\(#q\) body\.menu-open \.sidebar\{[\s\S]*?visibility:visible!important/);
+});
+
+test('rubric pass 12b invariants: sumi CTAs and locked-pair preview replace slot-machine ready panel',()=>{
+ assert.ok(css.includes('RUBRIC PASS 12b'),'pass 12b layer present');
+ // Primary actions are ink-black with a vermilion left bar (dark mode inverts to paper black on ink).
+ assert.match(css,/html\[data-skin="editorial"\]:not\(#q\) :is\(button\.primary,button\.v8-button-dark,\.sa-quick-create,\.main button\.c9-spin-cta\)\{[\s\S]*?background:#111114!important;[\s\S]*?border-left:3px solid var\(--m-accent\)!important;[\s\S]*?border-radius:0!important/);
+ assert.match(css,/html\[data-skin="editorial"\]\[data-theme="dark"\]:not\(#q\) :is\(button\.primary,button\.v8-button-dark,\.sa-quick-create,\.main button\.c9-spin-cta\)\{[\s\S]*?background:#FFFDF8!important;[\s\S]*?color:#111114!important/);
+ // Locked-pair preview card is rendered; the old "?" slot machine columns are hidden.
+ assert.ok(casino.includes('class="c9-pair-card"'),'ready panel renders the locked-pair card');
+ assert.ok(casino.includes('class="c9-pair-slot"'),'pair card contains two slots');
+ const readyPanel=casino.slice(casino.indexOf('function casinoReadyPanel('),casino.indexOf('export async function casinoDraw('));
+ assert.doesNotMatch(readyPanel,/class="c9-machine[^"]*"/,'ready panel must not use the c9-machine block');
+ assert.doesNotMatch(readyPanel,/<span class="c9-reel-symbol">\?<\/span>/,'ready panel must not show literal "?" slot symbols');
+ assert.match(css,/html\[data-skin="editorial"\]:not\(#q\) \.c9-pair-card\{[\s\S]*?border-top:2px solid var\(--m-accent\)!important;[\s\S]*?border-radius:0!important/);
+ assert.match(css,/html\[data-skin="editorial"\]:not\(#q\) \.c9-machine\{display:none!important\}/);
+});

@@ -29,9 +29,9 @@ export function casinoReadyPanel({studentName='',studentId='',approvedCount=0,fl
   <div class="c9-room-body"><div class="c9-room-copy"><span class="c9-draw-kicker">${esc(course.id)} · Lượt thi vấn đáp</span><h2>Sẵn sàng rút câu hỏi</h2><p>Bắt đầu lượt thi của sinh viên đang chọn. Hệ thống khóa một cặp 2 câu hỏi hợp lệ và công bố câu thứ nhất.</p>
   <button type="button" data-act="draw" class="c9-spin-cta"><span class="c9-cta-icon" aria-hidden="true">↻</span><span>Bắt đầu rút đề</span><span class="c9-cta-arrow" aria-hidden="true">→</span></button>
   <span class="c9-room-note">Cặp câu được lưu trước hiệu ứng. Không rút lại để chọn đề.</span></div>
-  <div class="c9-machine" aria-hidden="true"><div class="c9-machine-title"><span>Cấu trúc rút đề</span><span class="c9-machine-light">Sẵn sàng</span></div>
-   <div class="c9-machine-reels"><div class="c9-machine-column"><small>Bài</small><span>?</span></div><div class="c9-machine-column"><small>Chủ đề</small><span>?</span></div><div class="c9-machine-column"><small>Mã</small><span>?</span></div></div>
-   <div class="c9-machine-base"><strong>Chờ giảng viên bắt đầu</strong></div></div></div>
+  <div class="c9-pair-card" aria-hidden="true"><div class="c9-pair-card-head"><span>Cấu trúc lượt thi</span><span>Sẵn sàng</span></div>
+   <div class="c9-pair-card-body"><div class="c9-pair-slot"><small>Câu 01</small><strong>Chưa rút</strong><span>5 điểm</span></div><div class="c9-pair-slot"><small>Câu 02</small><strong>Giữ kín</strong><span>5 điểm</span></div></div>
+   <div class="c9-pair-card-foot"><strong>Chờ giảng viên bắt đầu</strong></div></div></div>
   <footer class="c9-room-foot"><div><span class="c9-room-foot-label">Sinh viên hiện tại</span><strong>${esc(studentName)}</strong><span>${esc(studentId)}</span></div><div><span class="c9-room-foot-label">Ngân hàng khả dụng</span><strong>${Number(approvedCount).toLocaleString('vi-VN')}</strong><span>câu sẵn sàng</span></div><div><span class="c9-room-foot-label">Cấu trúc đề</span><strong>2 câu</strong><span>5 + 5 điểm · tổng 10</span></div></footer>
  </section><aside class="c9-room-aside">${flow}<div class="c9-instructions"><div class="c9-aside-number">Cặp câu được khóa một lần</div><p>Có thể mở ngay câu thứ hai khi cần hoặc chấm gọn 1 đầu điểm /10. Bỏ qua hiệu ứng không làm đổi kết quả.</p><span>Đáp án và rubric không xuất hiện trên màn hình trình chiếu.</span></div></aside>`;
 }

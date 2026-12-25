@@ -101,7 +101,7 @@ function setMobileMenu(open){
    el?.setAttribute('aria-controls','navigation');
    el?.setAttribute('aria-expanded',String(expanded));
   }
- if(expanded)$('.sidebar .navbtn.active')?.focus();
+ if(expanded)$('.sidebar .v12-nav-close')?.focus();
  else if(mobileNavigation.matches)$('.topbar .mobile-menu')?.focus();
 }
 mobileNavigation.addEventListener('change',()=>setMobileMenu(false));
@@ -114,23 +114,23 @@ function render(){
  if(!nav.some(x=>x[0]===view))view='home';
  document.body.dataset.page=view;
  const e=currentExam();
- const courseSwitch=`<div class="v11-course-switch"><label for="course-picker">Học phần đang mở</label><select id="course-picker" >${listCourses().map(c=>`<option value="${h(c.id)}" ${c.id===COURSE_ID?'selected':''}>${h(courseDisplayLabel(c,mode).option)}</option>`).join('')}</select><button type="button" data-act="new-course" title="Thêm học phần">+ Học phần</button></div>`;
+ const courseSwitch=`<div class="v11-course-switch"><label for="course-picker">Học phần</label><select id="course-picker" aria-label="Học phần đang mở">${listCourses().map(c=>`<option value="${h(c.id)}" ${c.id===COURSE_ID?'selected':''}>${h(courseDisplayLabel(c,mode).option)}</option>`).join('')}</select><button type="button" data-act="new-course" title="Thêm học phần">+ Học phần</button></div>`;
+ const brand=`<div class="v6-brand"><img class="v7-brand-symbol" src="icon.svg" width="26" height="26" alt=""><div class="v6-brand-text"><strong>Oral Exam Studio</strong></div></div>`;
  const navTitle=nav.find(x=>x[0]===view)?.[1]||'Tổng quan';
  app.innerHTML=`<div class="mobile-overlay" data-act="toggle-menu" aria-hidden="true"></div>
- <aside class="sidebar" id="navigation" aria-label="Điều hướng chính">
+ <header class="masthead">
+  <div class="topbar">
+   <div class="v6-top-context"><button class="ghost mobile-menu" data-act="toggle-menu" aria-label="Mở điều hướng" aria-controls="navigation" aria-expanded="${document.body.classList.contains('menu-open')}">${ico('menu')}</button>${brand}${courseSwitch}<span class="v6-top-crumb"><span>${h(COURSE_META.label)}</span><span class="v6-sep">/</span><strong>${h(navTitle)}</strong></span></div>
+   <div class="v6-top-actions"><button class="v6-search-action" title="Tìm nhanh Ctrl+K" data-act="commands">${ico('search')}<span>Tìm nhanh</span><kbd>Ctrl K</kbd></button><span class="v6-top-session">${h(e?.name||'Chưa chọn đợt thi')}</span>${btn(mode==='demo'?'Thoát dùng thử':'Dùng thử','mode',`title="${mode==='demo'?'Quay lại dữ liệu thật của Studio':'Chuyển Studio sang không gian dùng thử tách biệt'}"`,'v6-mode-switch'+(mode==='demo'?' is-demo':''))}<button type="button" class="sa-top-icon" data-act="projector" aria-label="Mở màn chiếu sinh viên" title="Mở màn chiếu sinh viên (Màn 2)">${ico('desktop')}</button><button type="button" class="v6-theme-toggle sa-top-icon" data-act="theme" aria-pressed="${getTheme()==='dark'}" aria-label="${getTheme()==='dark'?'Chuyển sang giao diện sáng':'Chuyển sang giao diện tối'}" title="${getTheme()==='dark'?'Chuyển sang giao diện sáng':'Chuyển sang giao diện tối'}">${ico(getTheme()==='dark'?'sun':'moon')}</button><span class="v6-user sa-top-avatar" title="Giảng viên">GV</span></div>
+  </div>
+  <aside class="sidebar" id="navigation" aria-label="Điều hướng chính">
    <button class="mobile-menu v12-nav-close" data-act="toggle-menu" aria-label="Đóng điều hướng" aria-controls="navigation" aria-expanded="${document.body.classList.contains('menu-open')&&mobileNavigation.matches}">Đóng điều hướng ×</button>
-   <div class="v6-brand"><img class="v7-brand-symbol" src="icon.svg" width="28" height="28" alt=""><div class="v6-brand-text"><strong>Oral Exam</strong></div></div>
+   <nav aria-label="Điều hướng chính">${nav.map(([v,t])=>`<button class="navbtn ${view===v?'active':''}" data-act="nav" data-view="${v}" ${view===v?'aria-current="page"':''}><span>${t}</span></button>`).join('')}</nav>
+   <div class="v4-nav-extras"><button data-act="goto-roulette" title="Mở màn quay câu hỏi nhanh"><span>Quay câu hỏi</span></button><button data-act="goto-roulette-demo" title="Quay thử câu hỏi với dữ liệu mẫu tách biệt"><span>Quay dùng thử</span></button><button data-act="projector" title="Mở màn chiếu cho sinh viên"><span>Mở màn chiếu</span></button><button data-act="help"><span>Hướng dẫn</span></button></div>
    <div class="sa-quick-row"><button type="button" class="sa-quick-create" data-act="nav" data-view="exam">${ico('plus')}<span>Mở phòng thi</span></button><button type="button" class="sa-quick-icon" data-act="goto-roulette" title="Quay câu hỏi nhanh" aria-label="Quay câu hỏi nhanh">${ico('timer')}</button></div>
-   ${courseSwitch}<div class="v6-nav-caption">Điều hành kỳ thi</div>
-   <nav aria-label="Điều hướng chính">${nav.map(([v,t,ic])=>`<button class="navbtn ${view===v?'active':''}" data-act="nav" data-view="${v}" ${view===v?'aria-current="page"':''}>${ico(ic)}<span>${t}</span></button>`).join('')}</nav>
-   <div class="v6-rail-separator"></div>
-   <div class="v6-nav-caption">Công cụ</div>
-   <div class="v4-nav-extras"><button data-act="goto-roulette" title="Mở màn quay câu hỏi nhanh">${ico('exam')}<span>Quay câu hỏi</span></button><button data-act="goto-roulette-demo" title="Quay thử câu hỏi với dữ liệu mẫu tách biệt">${ico('timer')}<span>Quay dùng thử</span></button><button data-act="projector" title="Mở màn chiếu cho sinh viên">${ico('desktop')}<span>Mở màn chiếu</span></button><button data-act="help">${ico('help')}<span>Hướng dẫn</span></button></div>
+   <div class="v6-nav-caption">Điều hành kỳ thi</div><div class="v6-rail-separator"></div><div class="v6-nav-caption">Công cụ</div>
    <div class="side-bottom v6-course-foot"><div class="sa-side-card"><span class="v6-course-label">${ico('shield')} Dữ liệu cục bộ</span><p>Lưu trên trình duyệt này. Xuất bản sao sau mỗi buổi thi.</p></div><div class="sa-user-row"><span class="v6-user" aria-hidden="true">GV</span><div class="sa-user-meta"><strong>Giảng viên</strong><small>${mode==='demo'?'Chế độ dùng thử':h(COURSE_META.label)}</small></div></div></div>
- </aside>
- <header class="topbar">
-   <div class="v6-top-context"><button class="ghost mobile-menu" data-act="toggle-menu" aria-label="Mở điều hướng" aria-controls="navigation" aria-expanded="${document.body.classList.contains('menu-open')}">${ico('menu')}</button><button class="v6-search-action" title="Tìm nhanh Ctrl+K" data-act="commands">${ico('search')}<span>Tìm nhanh</span><kbd>Ctrl K</kbd></button><span class="v6-top-crumb"><span>${h(COURSE_META.label)}</span><span class="v6-sep">/</span><strong>${h(navTitle)}</strong></span></div>
-   <div class="v6-top-actions"><span class="v6-top-session">${h(e?.name||'Chưa chọn đợt thi')}</span>${btn(mode==='demo'?'Thoát dùng thử':'Dùng thử','mode',`title="${mode==='demo'?'Quay lại dữ liệu thật của Studio':'Chuyển Studio sang không gian dùng thử tách biệt'}"`,'v6-mode-switch'+(mode==='demo'?' is-demo':''))}<button type="button" class="sa-top-icon" data-act="projector" aria-label="Mở màn chiếu sinh viên" title="Mở màn chiếu sinh viên (Màn 2)">${ico('desktop')}</button><button type="button" class="v6-theme-toggle sa-top-icon" data-act="theme" aria-pressed="${getTheme()==='dark'}" aria-label="${getTheme()==='dark'?'Chuyển sang giao diện sáng':'Chuyển sang giao diện tối'}" title="${getTheme()==='dark'?'Chuyển sang giao diện sáng':'Chuyển sang giao diện tối'}">${ico(getTheme()==='dark'?'sun':'moon')}</button><span class="v6-user sa-top-avatar" title="Giảng viên">GV</span></div>
+  </aside>
  </header>
  <main class="main" id="content" tabindex="-1">${updateNoticeHTML()}${({home:homeView,bank:bankView,students:studentsView,exam:examView,grades:gradesView,analytics:analyticsView,backup:backupView,templates:templatesView}[view])()}</main>`;
  app.querySelectorAll('[data-meter]').forEach(el=>el.classList.add(`mtr-${Math.max(0,Math.min(100,Math.round(Number(el.dataset.meter)||0)))}`));
