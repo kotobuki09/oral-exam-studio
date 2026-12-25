@@ -17,3 +17,6 @@ grades-*.csv
 *.log
 .DS_Store
 Thumbs.db
+
+# Local agent workspace memory
+.workbuddy-ai/

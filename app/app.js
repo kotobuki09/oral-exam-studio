@@ -52,7 +52,8 @@ const iconPaths={
   desktop:'<rect x="2" y="3" width="20" height="15" rx="2"/><path d="M8 22h8M12 18v4"/>',
   file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
-  download:'<path d="M12 3v13m-5-5 5 5 5-5M4 19v2h16v-2"/>'
+  download:'<path d="M12 3v13m-5-5 5 5 5-5M4 19v2h16v-2"/>',
+ play:'<path d="M7 4.5v15l12-7.5-12-7.5Z"/>'
 };
 Object.assign(iconPaths,{
  home:'<path d="M3 11.5 12 4l9 7.5V21h-6v-6H9v6H3Z"/>',
@@ -74,17 +75,17 @@ function note(text,cls=''){return `<div class="note ${cls}">${text}</div>`;}
 function field(label,input,help=''){const id=/\bid="([^"]+)"/.exec(input)?.[1];const helpId=help&&id?`${id}-help`:'';const control=helpId?input.replace(/^<(input|select|textarea)\b/,`$& aria-describedby="${helpId}"`):input;return `<div class="field"><label${id?` for="${id}"`:''}>${label}</label>${control}${help?`<small class="muted"${helpId?` id="${helpId}"`:''}>${help}</small>`:''}</div>`;}
 function input(id,value='',placeholder='',type='text',name=''){return `<input id="${id}" type="${type}" value="${h(value)}" placeholder="${h(placeholder)}"${name?` aria-label="${h(name)}"`:''}${type==='search'?' autocomplete="off"':''}>`;}
 function select(id,options,val,name=''){return `<select id="${id}"${name?` aria-label="${h(name)}"`:''}>${options.map(([v,l])=>`<option value="${h(v)}" ${String(v)===String(val)?'selected':''}>${h(l)}</option>`).join('')}</select>`;}
-const PAGE_META={home:{n:'01',en:'TOTAL EXAM OVERVIEW'},exam:{n:'02',en:'EXAM ROOM'},bank:{n:'03',en:'QUESTION BANK'},students:{n:'04',en:'CLASS ROSTER'},grades:{n:'05',en:'GRADEBOOK'},analytics:{n:'06',en:'ANALYTICS'},templates:{n:'07',en:'TEMPLATES'},backup:{n:'08',en:'SETTINGS & BACKUP'}};
+const PAGE_META={home:{n:'01',en:'OVERVIEW'},exam:{n:'02',en:'EXAM ROOM'},bank:{n:'03',en:'QUESTION BANK'},students:{n:'04',en:'CLASS ROSTER'},grades:{n:'05',en:'GRADEBOOK'},analytics:{n:'06',en:'ANALYTICS'},templates:{n:'07',en:'TEMPLATES'},backup:{n:'08',en:'SETTINGS & BACKUP'}};
 function pagehead(title,desc,actions=''){
  const key=PAGE_META[view]?view:'home',meta=PAGE_META[key];
- return `<div class="pagehead m-pagehead" data-reveal="head-${key}"><div><div class="m-heading-meta"><span class="m-chapter">${meta.n} //</span><span class="m-vlabel" aria-hidden="true">ORAL EXAM</span></div><h1><span class="m-title-vn">${title}</span><span class="m-title-en">// ${meta.en}</span></h1><p class="subtitle">${desc}</p></div><div class="btnrow">${actions}</div></div>`;
+ return `<div class="pagehead m-pagehead" data-reveal="head-${key}"><div class="m-pagehead-copy"><div class="m-heading-meta"><span class="m-chapter">${meta.n}</span><span class="m-meta-sep" aria-hidden="true">/</span><span class="m-meta-en">${meta.en}</span></div><h1><span class="m-title-vn">${title}</span></h1><p class="subtitle">${desc}</p></div><div class="btnrow m-pagehead-actions">${actions}</div><span class="m-vlabel" aria-hidden="true">ORAL EXAM</span></div>`;
 }
 function toast(msg,error=false){
  if(error){const el=$(dialog.open?'#dialog-error':'#error-toast'),text=document.createElement('span'),dismiss=document.createElement('button');text.id=dialog.open?'dialog-error-message':'error-message';text.textContent=msg;dismiss.type='button';dismiss.dataset.act='dismiss-error';dismiss.textContent='Đóng thông báo';el.replaceChildren(text,dismiss);el.classList.add('is-open');return;}
  const el=$('#toast');el.textContent=msg;el.classList.add('is-open');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('is-open'),3500);
 }
 function download(name,content,type='text/plain;charset=utf-8'){const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),15000);}
-function modal(title,body,buttons=[]){dialog.returnFocus=document.activeElement;dialog.innerHTML=`<div class="modalhead"><h2 id="dialog-title">${title}</h2>${btn('&times;','close','aria-label="Đóng hộp thoại"','ghost')}</div><div class="modalbody">${body}<div id="dialog-error" class="error-toast" role="alert"></div></div><div class="modalfoot">${buttons.join('')}${btn(V.close,'close')}</div>`;dialog.showModal();}
+function modal(title,body,buttons=[]){dialog.returnFocus=document.activeElement;dialog.innerHTML=`<div class="modalhead"><h2 id="dialog-title">${title}</h2>${btn('&times;','close','aria-label="Đóng hộp thoại"','ghost')}</div><div class="modalbody">${body}<div id="dialog-error" class="error-toast" role="alert"></div></div><div class="modalfoot">${buttons.join('')}${btn(V.close,'close')}</div>`;dialog.showModal();const firstField=dialog.querySelector('.modalbody input:not([type="hidden"]):not([type="checkbox"]):not(:disabled),.modalbody textarea:not(:disabled),.modalbody select:not(:disabled)');if(firstField)setTimeout(()=>{if(dialog.open)firstField.focus({preventScroll:true});},0);}
 function classes(){return [...new Set(S.students.map(s=>s.class_name))].sort();}
 function currentExam(){return S.exams.find(e=>e.id===examId);}
 function currentAttempt(){const a=S.attempts.find(a=>a.id===attemptId);return a?.exam_id===examId&&a?.student_id===studentId?a:S.attempts.filter(a=>a.exam_id===examId&&a.student_id===studentId).sort((a,b)=>b.attempt_no-a.attempt_no)[0];}
@@ -202,23 +203,23 @@ function v8HomeView(){
  const count=C.qualityBank(S).length;
  if(mode!=='demo'&&!S.questions.length&&!S.students.length&&!S.exams.length){
   return `<div class="v8-dashboard">
-   <header class="v8-heading m-panel m-panel-hero" data-reveal="home-hero"><div class="m-speedlines" aria-hidden="true"></div><span class="m-vlabel" aria-hidden="true">VẤN ĐÁP</span><div><div class="m-heading-meta"><span class="m-chapter">01 //</span><span class="m-vlabel" aria-hidden="true">ORAL EXAM</span></div><div class="v8-kicker">${h(COURSE_META.label)} <span>·</span> ${h(COURSE_META.title)}</div><h1><span class="m-title-vn">Bắt đầu kỳ thi vấn đáp</span><span class="m-title-en">// ORAL EXAM OVERVIEW</span></h1><p class="subtitle">Phòng thi trống — nạp câu hỏi và tạo lớp trong ba bước.</p></div><div class="v8-header-actions">${btn('Dùng thử','mode','title="Mở không gian dùng thử tách biệt"','v8-button-light')}${btn('+ Học phần mới','new-course','','primary m-cta')}</div></header>
+   <header class="v8-heading m-panel m-panel-hero" data-reveal="home-hero"><div class="m-speedlines" aria-hidden="true"></div><div class="v8-hero-copy"><div class="m-heading-meta"><span class="m-chapter">01</span><span class="m-meta-sep" aria-hidden="true">/</span><span class="m-meta-en">EXAM OVERVIEW</span></div><div class="v8-kicker">${h(COURSE_META.label)} <span>·</span> ${h(COURSE_META.title)}</div><h1><span class="m-title-vn">Bắt đầu kỳ thi vấn đáp</span></h1><p class="subtitle">Phòng thi trống — nạp câu hỏi và tạo lớp trong ba bước.</p></div><div class="v8-header-actions">${btn('Dùng thử','mode','title="Mở không gian dùng thử tách biệt"','v8-button-light')}${btn('+ Học phần mới','new-course','','primary m-cta')}</div><span class="m-vlabel" aria-hidden="true">VẤN ĐÁP</span></header>
    <section class="v12-onboard" aria-label="Thiết lập nhanh 3 bước" data-reveal="home-onboard">
     <div class="v12-onboard-steps">
      <article class="v12-onboard-step m-paper" data-reveal="home-onboard-1">
-      <span class="v12-step-num m-chapter">01 //</span>
+      <span class="v12-step-num">01</span>
       <h2>Nạp câu hỏi</h2>
       <p>Gõ từng câu hoặc nhập Excel, CSV, JSON — không cần chia nhóm A/B.</p>
       <div class="btnrow">${btn('+ Thêm câu hỏi','new-question','','primary m-cta')}${btn('Nhập file','import-bank')}</div>
      </article>
      <article class="v12-onboard-step m-paper" data-reveal="home-onboard-2">
-      <span class="v12-step-num m-chapter">02 //</span>
+      <span class="v12-step-num">02</span>
       <h2>Tạo lớp</h2>
       <p>Dán danh sách từ Excel hoặc mỗi người một dòng — hệ thống tự tạo đợt thi đi kèm.</p>
       <div class="btnrow">${btn('+ Tạo lớp nhanh','new-class','','primary m-cta')}</div>
      </article>
      <article class="v12-onboard-step is-muted m-paper" data-reveal="home-onboard-3">
-      <span class="v12-step-num m-chapter">03 //</span>
+      <span class="v12-step-num">03</span>
       <h2>Mở phòng thi</h2>
       <p>Chọn sinh viên, rút hai câu, chấm một đầu điểm và xuất bảng điểm.</p>
       <div class="btnrow">${btn('Xem phòng thi','nav','data-view="exam"','v8-button-light')}${btn('Tải biểu mẫu','nav','data-view="templates"','v8-button-light')}</div>
@@ -259,7 +260,7 @@ function v8HomeView(){
  ];
  const allReady=readiness.every(i=>i.ok);
  return `<div class="v8-dashboard">
- <header class="v8-heading m-panel m-panel-hero" data-reveal="home-hero"><div class="m-speedlines" aria-hidden="true"></div><span class="m-vlabel" aria-hidden="true">VẤN ĐÁP</span>${allReady?'<div class="m-hanko" aria-hidden="true">OK</div>':''}<div><div class="m-heading-meta"><span class="m-chapter">01 //</span><span class="m-vlabel" aria-hidden="true">ORAL EXAM</span></div><div class="v8-kicker">${h(COURSE_META.label)} <span>·</span> ${h(exam?.name||'Chưa chọn đợt thi')}${mode==='demo'?' <span>·</span> <b class="v8-demo-tag">Dùng thử</b>':''}</div><h1><span class="m-title-vn">Tổng quan kỳ thi</span><span class="m-title-en">// TOTAL EXAM OVERVIEW</span></h1><p class="subtitle">Lớp, lượt thi và ngân hàng câu hỏi — trong một nhịp.</p></div><div class="v8-header-actions">${btn('Màn chiếu','projector','title="Mở màn chiếu cho sinh viên (Màn 2)"','v8-button-light')}${btn('Ngân hàng câu hỏi','nav','data-view="bank"','v8-button-light')}${btn('Mở phòng thi','nav','data-view="exam"','primary m-cta')}</div></header>
+ <header class="v8-heading m-panel m-panel-hero" data-reveal="home-hero"><div class="m-speedlines" aria-hidden="true"></div><div class="v8-hero-copy"><div class="m-heading-meta"><span class="m-chapter">01</span><span class="m-meta-sep" aria-hidden="true">/</span><span class="m-meta-en">EXAM OVERVIEW</span>${allReady?'<span class="m-hanko" aria-hidden="true">OK</span>':''}</div><div class="v8-kicker">${h(COURSE_META.label)} <span>·</span> ${h(exam?.name||'Chưa chọn đợt thi')}${mode==='demo'?' <span>·</span> <b class="v8-demo-tag">Dùng thử</b>':''}</div><h1><span class="m-title-vn">Tổng quan kỳ thi</span></h1><p class="subtitle">Lớp, lượt thi và ngân hàng câu hỏi — trong một nhịp.</p></div><div class="v8-header-actions">${btn('Màn chiếu','projector','title="Mở màn chiếu cho sinh viên (Màn 2)"','v8-button-light')}${btn('Ngân hàng câu hỏi','nav','data-view="bank"','v8-button-light')}${btn('Mở phòng thi','nav','data-view="exam"','primary m-cta')}</div><span class="m-vlabel" aria-hidden="true">VẤN ĐÁP</span></header>
   <section class="v12-readiness-strip m-rail" aria-label="Kiểm tra sẵn sàng phòng thi" data-reveal="home-ready">${readiness.map(item=>`<button type="button" class="v12-ready-pill ${item.ok?'is-ok':'is-warn'}" data-act="${item.act}" ${item.extra} title="${h(item.title)}"><span class="v12-ready-dot" aria-hidden="true">${item.ok?'✓':'!'}</span><div><small>${h(item.label)}</small><strong>${h(item.val)}</strong></div></button>`).join('')}</section>
   <div class="v8-facts m-bento-grid" role="group" aria-label="Tình trạng kỳ thi"><div class="v8-fact v8-fact-major m-kpi-card" data-reveal="home-kpi-1"><span class="sa-kpi-icon" aria-hidden="true">${ico('students')}</span><span class="sa-kpi-label">Tiến độ lớp</span><div class="sa-kpi-val"><strong>${done}<small> / ${students.length}</small></strong><em class="sa-delta">${progress}%</em></div><div class="v8-mini-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}" aria-label="Tiến độ lớp: ${progress}%"><i data-meter="${progress}"></i></div><p>${progress}% đã hoàn tất</p></div><div class="v8-fact m-kpi-card" data-reveal="home-kpi-2"><span class="sa-kpi-icon" aria-hidden="true">${ico('bank')}</span><span class="sa-kpi-label">Sẵn sàng rút</span><div class="sa-kpi-val"><strong>${count}</strong><em class="sa-delta ${count>=2?'is-positive':'is-warn'}">${count>=2?'Đủ rút':'Cần thêm'}</em></div><p>Dùng được ngay</p></div><div class="v8-fact m-kpi-card" data-reveal="home-kpi-3"><span class="sa-kpi-icon" aria-hidden="true">${ico('analytics')}</span><span class="sa-kpi-label">Điểm trung bình</span><div class="sa-kpi-val"><strong>${avg===null?'—':avg.toFixed(2)}<small> / 10</small></strong><em class="sa-delta">${scores.length} lượt</em></div><p>Từ lượt đã chốt</p></div><div class="v8-fact m-kpi-card" data-reveal="home-kpi-4"><span class="sa-kpi-icon" aria-hidden="true">${ico('timer')}</span><span class="sa-kpi-label">Thời lượng mỗi câu</span><div class="sa-kpi-val"><strong>${exam?.time_limit_seconds||120}<small> giây</small></strong><em class="sa-delta">2 câu/lượt</em></div><p>${(exam?.time_limit_seconds||120)*2} giây mỗi sinh viên</p></div></div>
   <div class="v8-desk-grid">
@@ -762,7 +763,7 @@ function importBank(){
   const body=`<p><b>${parsed.questions.length}</b> câu (<b>${withAnswer}</b> câu có đáp án) · ${collisions.length} mã đã tồn tại · ${problems.length} góp ý</p>`+
    note('Câu nhập vào dùng được ngay để rút đề, không cần duyệt lại. Đáp án là tùy chọn — có hay không đều nạp được và chỉ hiện trên màn hình giảng viên.','ok')+
    `<div class="importerrors">${problems.slice(0,30).map(h).join('<br>')}${problems.length>30?'<p>... và '+(problems.length-30)+' góp ý khác.</p>':''}</div>`+
-   `<div class="tablewrap"><table><caption>10 câu đầu trong file</caption><thead><tr><th>ID</th><th>Chủ đề</th><th>Nội dung câu hỏi</th><th>Đáp án (GV)</th></tr></thead><tbody>${parsed.questions.slice(0,10).map(q=>{const ans=C.questionAnswers(q);const ansText=ans.length?(ans[0].vi||ans[0].en):'';return `<tr><td>${h(q.id)}</td><td>${h(q.topic_vi||q.topic||'—')}</td><td>${h(q.prompt_vi||q.prompt_en||q.reference_mcq?.question||'')}</td><td>${ansText?h(ansText.length>72?ansText.slice(0,71)+'…':ansText):'<span class="muted">—</span>'}</td></tr>`;}).join('')}</tbody></table></div>`+
+   `<div class="tablewrap"><table class="import-preview-table"><caption>10 câu đầu trong file</caption><thead><tr><th>ID</th><th>Chủ đề</th><th>Nội dung câu hỏi</th><th>Đáp án (GV)</th></tr></thead><tbody>${parsed.questions.slice(0,10).map(q=>{const ans=C.questionAnswers(q);const ansText=ans.length?(ans[0].vi||ans[0].en):'';return `<tr><td>${h(q.id)}</td><td>${h(q.topic_vi||q.topic||'—')}</td><td>${h(q.prompt_vi||q.prompt_en||q.reference_mcq?.question||'')}</td><td>${ansText?h(ansText.length>72?ansText.slice(0,71)+'…':ansText):'<span class="muted">—</span>'}</td></tr>`;}).join('')}</tbody></table></div>`+
    (collisions.length?'<label class="checklabel"><input type="checkbox" id="import-overwrite"> Thay thế các câu trùng mã bằng phiên bản mới (giữ nguyên câu và điểm của lần thi trước). Nếu không chọn, bỏ qua mã đã có.</label>':'');
   modal('Xem trước ngân hàng câu hỏi',body,
    [btn('Nhập ngân hàng','confirm-import-bank','','primary')]);
@@ -822,12 +823,13 @@ function skipProjectorRoll(){rollBusy=false;_rollDTO=null;publish();render();}
 function publish(overrideDTO){
  if(overrideDTO!==undefined)_rollDTO=overrideDTO;
  const dto=_rollDTO||(rollBusy?{type:'rolling'}:C.publicProjection(currentAttempt(),S?.settings.language));
- if(dto&&(dto.type==='question'||dto.type==='rolling')){
+ if(dto&&(dto.type==='question'||dto.type==='rolling'||dto.type==='waiting')){
   if(projectorChannel)projectorChannel.postMessage(dto);
   if(sharedProjectorChannel)sharedProjectorChannel.postMessage(dto);
-  if(dto.type==='question'){
-   try{localStorage.setItem(SHARED_PROJECTOR_STATE_KEY,JSON.stringify(dto));}catch{}
-  }
+  try{
+   if(dto.type==='question')localStorage.setItem(SHARED_PROJECTOR_STATE_KEY,JSON.stringify(dto));
+   else if(dto.type==='waiting')localStorage.removeItem(SHARED_PROJECTOR_STATE_KEY);
+  }catch{}
  }
 }
 /* A token is minted on first load, not only when the projector button is pressed. The
@@ -1295,6 +1297,14 @@ function openCommands(){
  setTimeout(()=>inp?.focus(),20);
 }
 window.addEventListener('keydown',e=>{
+ if(dialog.open&&e.key==='Tab'){
+  const items=[...dialog.querySelectorAll('button:not(:disabled),input:not(:disabled):not([type="hidden"]),select:not(:disabled),textarea:not(:disabled),summary,a[href],[tabindex]:not([tabindex="-1"])')].filter(el=>(el.checkVisibility?el.checkVisibility({checkVisibilityCSS:true}):el.getClientRects().length>0));
+  if(!items.length){e.preventDefault();return;}
+  const first=items[0],last=items[items.length-1],active=document.activeElement;
+  if(!dialog.contains(active)){e.preventDefault();(e.shiftKey?last:first).focus();}
+  else if(e.shiftKey&&(active===first||active===dialog)){e.preventDefault();last.focus();}
+  else if(!e.shiftKey&&active===last){e.preventDefault();first.focus();}
+ }
  if(document.querySelector('.c9-overlay'))return;
  if(document.body.classList.contains('menu-open')&&!dialog.open){
   if(e.key==='Escape'){e.preventDefault();setMobileMenu(false);return;}

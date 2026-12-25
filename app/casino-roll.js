@@ -65,12 +65,10 @@ const soundKey='hsb-draw-sound-optin';
 function soundEnabled(){try{return localStorage.getItem(soundKey)!=='no';}catch{return true;}}
 function rememberSound(next){try{localStorage.setItem(soundKey,next?'yes':'no');}catch{}}
 
-/* Reel physics: a strip of cells scrolls under one window. Idle drift while the
-   pair is being locked, cruise at constant speed once locked, then brake with a
-   cubic ease; reel 3 passes the target slightly and settles back for the finale. */
-const CELLS=5,CENTER=2,DUR=[1350,2050,2800],BRAKE=620,SPEED=[13,16,20];
-const easeOut=x=>1-Math.pow(1-x,3);
-const smooth=x=>x*x*(3-2*x);
+/* Reel motion: while the pair is being locked, only the centre symbol cycles. Once
+   locked, a real strip of values runs via WAAPI with an ease-out brake and lands on
+   the exact committed value. */
+const CELLS=5,CENTER=2,DUR=[1350,2050,2800];
 
 /**
  * @param {Object} options
@@ -123,7 +121,8 @@ export async function casinoDraw({studentName='',studentId='',slot=1,lock,finish
   const timer=setTimeout(release,ms);releaseHold=release;
  });
  const heights=[0,0,0];
- const state=cycles.map(cycle=>({cycle,p:Math.floor(Math.random()*cycle.length)*3+Math.random(),p0:0,P:0,landed:false}));
+ const state=cycles.map(cycle=>({cycle,landed:false,targetIndex:CELLS-1}));
+ const anims=[null,null,null];
  const finished=new Promise(r=>resolveEnd=r);
  const skipButton=overlay.querySelector('.c9-skip');
  const soundButton=overlay.querySelector('.c9-sound');
@@ -134,83 +133,95 @@ export async function casinoDraw({studentName='',studentId='',slot=1,lock,finish
   skip=true;overlay.dataset.effects='skipped';skipButton.textContent='ĐANG TUA NHANH…';
   releaseHold?.();openQuestion();if(raf)cancelAnimationFrame(raf);raf=0;
   // A pending transaction is never bypassed. Only a committed result can land.
-  if(locked){state.forEach((st,i)=>land(i));spinRes?.();}
+  if(locked)state.forEach((st,i)=>land(i));
  }
  const onKey=e=>{
   if(e.key==='Escape'){e.preventDefault();skipEffects();}
   if(e.key==='Tab'){const controls=[soundButton,skipButton,continueButton].filter(b=>!b.hidden&&!b.disabled&&b.getClientRects().length);const index=controls.indexOf(document.activeElement);e.preventDefault();controls[(index+(e.shiftKey?-1:1)+controls.length)%controls.length].focus();}
  };
- function stop(){clearTimeout(watchdog);if(raf)cancelAnimationFrame(raf);raf=0;releaseHold?.();window.removeEventListener('keydown',onKey);soundButton.removeEventListener('click',toggleSound);skipButton.removeEventListener('click',skipEffects);continueButton.removeEventListener('click',openQuestion);releaseReveal=null;document.body.classList.remove('c9-lock-body');overlay.remove();background.forEach(el=>el.inert=false);if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true});else document.querySelector('#content')?.focus({preventScroll:true});resolveEnd();}
+ function stop(){clearTimeout(watchdog);anims.forEach(a=>a?.cancel());if(raf)cancelAnimationFrame(raf);raf=0;releaseHold?.();window.removeEventListener('keydown',onKey);soundButton.removeEventListener('click',toggleSound);skipButton.removeEventListener('click',skipEffects);continueButton.removeEventListener('click',openQuestion);releaseReveal=null;document.body.classList.remove('c9-lock-body');overlay.remove();background.forEach(el=>el.inert=false);if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true});else document.querySelector('#content')?.focus({preventScroll:true});resolveEnd();}
  soundButton.addEventListener('click',toggleSound);
  skipButton.addEventListener('click',skipEffects);
  continueButton.addEventListener('click',openQuestion);
  window.addEventListener('keydown',onKey);
  skipButton.focus({preventScroll:true});
- function render(i){
-  const st=state[i],L=st.cycle.length,fl=Math.floor(st.p),f=st.p-fl;
-  strips[i].style.transform=`translateY(${(f-CENTER)*heights[i]}px)`;
-  for(let k=0;k<CELLS;k++)cells[i][k].textContent=st.cycle[((fl+CENTER-k)%L+L)%L];
- }
+ let _mctx=null;
+ const fitReels=()=>{
+  reels.forEach(reel=>{
+   reel.classList.remove('is-fit-sm','is-fit-xs');
+   const win=reel.querySelector('.c9-reel-window'),t=reel.querySelector('.c9-reel-symbol.is-target')||reel.querySelector('.c9-reel-symbol');
+   if(!win||!t)return;
+   const cs=getComputedStyle(t),base=parseFloat(cs.fontSize)||30;
+   let w=t.textContent.length*base*0.6;
+   try{_mctx||=document.createElement('canvas').getContext('2d');if(_mctx){_mctx.font=cs.fontWeight+' '+base+'px '+cs.fontFamily;w=_mctx.measureText(t.textContent).width;}}catch{}
+   const avail=win.clientWidth-24;
+   if(w>avail)reel.classList.add(w*0.62>avail?'is-fit-xs':'is-fit-sm');
+  });
+ };
  function land(i){
   const st=state[i];if(st.landed)return;st.landed=true;
-  st.p=st.P;render(i);cells[i][CENTER].textContent=values[i];
-  strips[i].style.transform=`translateY(${-CENTER*heights[i]}px)`;
+  const endY=-st.targetIndex*heights[i];
+  strips[i].style.transform=`translateY(${endY}px)`;
+  anims[i]?.cancel();anims[i]=null;
+  cells[i][st.targetIndex].textContent=values[i];
+  cells[i][st.targetIndex].classList.add('is-target');
   windows[i].classList.remove('is-spinning');windows[i].classList.add('has-landed');
   reels[i].classList.add('is-confirmed');reels[i].querySelector('small').textContent='ĐÃ XÁC NHẬN';
-  status.textContent=`${['LECTURE','TOPIC','QUESTION'][i]} · ĐÃ XÁC NHẬN`;
+  status.textContent=`ĐÃ CHỐT ${['BÀI HỌC','CHỦ ĐỀ','MÃ CÂU'][i]} · ${values[i]}`;
   if(i===1){overlay.dataset.finale='waiting';title.textContent='Còn một nhịp nữa…';}
   if(i===2)overlay.dataset.finale='landed';
   if(soundEnabled())makeSound(i===2?'win':'land');
+  if(state.every(s=>s.landed)){if(raf)cancelAnimationFrame(raf);raf=0;fitReels();const r=spinRes;spinRes=null;if(r)r();}
  }
  const confettiHost=overlay.querySelector('.c9-confetti');
  function celebrate(){
   if(burstLaunched||skip||reduced||overlay.dataset.phase!=='revealed')return;
   burstLaunched=true;
-  // Two colorful side cannons plus a center star burst; never affect the draw.
-  for(let i=0;i<54;i++){
+  // Restrained paper flecks in shu vermilion, kin gold, ai indigo and matcha — no neon.
+  const paperColors=['#E63946','#F0B429','#111114','#3B82F6','#FFFDF8'];
+  for(let i=0;i<36;i++){
    const particle=document.createElement('i');
-   particle.className='c9-confetti-particle'+(i%4===0?' is-star':'')+(i%7===0?' is-ribbon':'');
+   particle.className='c9-confetti-particle'+(i%3===0?' is-ribbon':'');
    particle.setAttribute('aria-hidden','true');
+   const side=i%2?-1:1,ang=(Math.PI*2*i)/18;
    let vars;
-   if(i<38){
-    const side=i%2?-1:1;
-    vars={'--origin-x':`${side===1?4:96}%`,'--origin-y':`${46+i%5*6}%`,'--dx':`${side*(8+i%6*4)}vw`,'--dy':`${-100-i%9*26}px`,'--fall':`${70+i%5*26}px`,'--turn':`${side*(180+i*37)}deg`,'--delay':`${i%6*34}ms`};
+   if(i<24){
+    vars={'--origin-x':side===1?'3%':'97%','--origin-y':`${50+i%5*4}%`,'--dx':`${side*(10+i%5*5)}vw`,'--dy':`${-110-i%7*22}px`,'--fall':`${120+i%5*26}px`,'--turn':`${side*(140+i*29)}deg`,'--delay':`${i%6*30}ms`};
    }else{
-    const k=i-38,ang=(Math.PI*2*k)/16;
-    vars={'--origin-x':'50%','--origin-y':`${42+(k%3)*4}%`,'--dx':`${(Math.cos(ang)*(6+Math.random()*16)).toFixed(1)}vw`,'--dy':`${-160-Math.random()*180}px`,'--fall':`${110+Math.random()*90}px`,'--turn':`${Math.round((Math.random()-0.5)*720)}deg`,'--delay':`${Math.round(Math.random()*120)}ms`};
+    vars={'--origin-x':'50%','--origin-y':'42%','--dx':`${(Math.cos(ang)*12).toFixed(1)}vw`,'--dy':`${(-150-(i%4)*30).toFixed(0)}px`,'--fall':`${130+(i%5)*22}px`,'--turn':`${Math.round((i%2?1:-1)*(180+i*23))}deg`,'--delay':`${(i%6)*25}ms`};
    }
-   vars['--particle-color']=`var(--c9-pop-${i%6+1})`;
+   vars['--particle-color']=paperColors[i%paperColors.length];
    for(const [key,value] of Object.entries(vars))particle.style.setProperty(key,value);
    confettiHost.append(particle);
   }
  }
- function frame(ts){
-  const dt=lastTs?Math.min(64,ts-lastTs):16;lastTs=ts;
-  let alive=false;
-  for(let i=0;i<3;i++){
-   const st=state[i];if(st.landed)continue;alive=true;
-   if(skip&&locked){land(i);continue;}
-   if(!locked){st.p=(st.p+SPEED[i]*.16*dt/1000)%96;render(i);continue;}
-   const cruise=SPEED[i]*(DUR[i]-BRAKE)/1000,pc=st.p0+cruise,P=Math.ceil(pc+.001),t=ts-t0;
-   st.P=P;
-   if(t>=DUR[i]-BRAKE){
-    const x=Math.min(1,(t-(DUR[i]-BRAKE))/BRAKE);let p;
-    if(i===2){const Po=P+.34;p=x<.7?pc+(Po-pc)*easeOut(x/.7):Po-(Po-P)*smooth((x-.7)/.3);}
-    else p=pc+(P-pc)*easeOut(x);
-    st.p=p;
-    if(x>=1){land(i);continue;}
-   }else st.p=st.p0+SPEED[i]*t/1000;
-   render(i);
-   if(soundEnabled()&&ts-lastTick>75){makeSound('tick');lastTick=ts;}
-  }
-  if(alive)raf=requestAnimationFrame(frame);
-  else{raf=0;if(spinRes)spinRes();}
+ function buildTracks(){
+  cycles.forEach((cycle,i)=>{
+   const count=34+i*10,targetIndex=count-1;state[i].targetIndex=targetIndex;
+   strips[i].innerHTML=Array.from({length:count},(_,k)=>`<span class="c9-reel-symbol${k===targetIndex?' is-target':''}">${esc(k===targetIndex?values[i]:cycle[k%cycle.length])}</span>`).join('');
+   cells[i]=[...strips[i].children];
+   heights[i]=strips[i].children[0]?.getBoundingClientRect().height||120;
+   strips[i].style.transform='translateY(0px)';
+  });
+  fitReels();
  }
- windows.forEach((w,i)=>heights[i]=w.getBoundingClientRect().height||120);
+ function frame(ts){
+  // Pre-lock preview: only swap the centre symbol; the strip never leaves its
+  // resting CSS offset, so glyphs can never bleed outside the window.
+  let alive=!locked;
+  for(let i=0;i<3&&!locked;i++){
+   const st=state[i],L=st.cycle.length;
+   const idx=Math.floor((ts/95+i*3))%L;
+   cells[i][CENTER].textContent=st.cycle[idx];
+  }
+  if(locked){raf=0;return;}
+  if(ts-lastTick>105&&soundEnabled()){makeSound('tick');lastTick=ts;}
+  if(alive)raf=requestAnimationFrame(frame);
+ }
  let values=['?','?','?'];
  if(!reduced)raf=requestAnimationFrame(frame);
- /* Background-tab safety: if rAF is throttled, land the reels on wall-clock time. */
- const armWatchdog=()=>{clearTimeout(watchdog);watchdog=0;if(typeof document!=="undefined"&&document.visibilityState!=="hidden")return;watchdog=setTimeout(()=>{watchdog=0;if(!locked||skip)return;if(state.every(st=>st.landed))return;const elapsed=performance.now()-t0;const last=Math.max(...DUR);if(elapsed>=last+400){for(let i=0;i<3;i++)if(!state[i].landed)land(i);if(spinRes){const r=spinRes;spinRes=null;r();}}else armWatchdog();},400);};
+ /* Background-tab safety: land on wall-clock time even if rAF is throttled. */
+ const armWatchdog=()=>{clearTimeout(watchdog);watchdog=0;watchdog=setTimeout(()=>{if(!locked||state.every(st=>st.landed))return;const last=Math.max(...DUR);if(performance.now()-t0>=last+350){state.forEach((st,i)=>land(i));}else armWatchdog();},300);};
  try{
   const assigned=await lock(); // CRITICAL: persist both questions BEFORE the animation begins.
   if(!assigned?.id||!Number.isInteger(assigned.lecture))throw new Error('Hệ thống chưa xác nhận cặp câu hỏi.');
@@ -218,15 +229,22 @@ export async function casinoDraw({studentName='',studentId='',slot=1,lock,finish
   values=[pad(assigned.lecture),sceneNames[(assigned.lecture-1)%sceneNames.length],String(assigned.id)];
   overlay.dataset.phase='spinning';status.textContent='CÁC TRỤC ĐANG QUAY';title.textContent='Đang công bố câu hỏi';
   desc.textContent=slot===2?'Câu hỏi này đã được khóa từ lần rút đầu tiên.':'Kết quả đã được hệ thống thi khóa từ trước khi hiệu ứng bắt đầu.';
+  if(raf)cancelAnimationFrame(raf);raf=0;
+  buildTracks();
   if(reduced||skip){
-   state.forEach(st=>{st.landed=false;});
    state.forEach((st,i)=>land(i));
   }else{
-   state.forEach(st=>{st.p0=st.p;});
    windows.forEach(w=>w.classList.add('is-spinning'));
-   lastTs=0;t0=performance.now();
+   t0=performance.now();
    armWatchdog();
-   await new Promise(res=>{spinRes=res;});
+   const easings=['cubic-bezier(0.1,0.78,0.14,1)','cubic-bezier(0.1,0.8,0.14,1)','cubic-bezier(0.1,0.82,0.14,1.035)'];
+   const spinPromise=new Promise(res=>{spinRes=res;});
+   strips.forEach((strip,i)=>{
+    const endY=-state[i].targetIndex*heights[i];
+    const a=strip.animate([{transform:'translateY(0px)'},{transform:`translateY(${endY}px)`}],{duration:DUR[i],easing:easings[i],fill:'forwards'});
+    anims[i]=a;a.onfinish=()=>land(i);
+   });
+   await spinPromise;
   }
   overlay.dataset.phase='revealed';status.textContent=`CÂU ${pad(slot)} · ĐÃ XÁC NHẬN`;
   kicker.textContent=slot===2?'CÂU 02 · ĐÃ MỞ NIÊM PHONG':'CÂU 01 · SẴN SÀNG TRÌNH BÀY';kicker.hidden=false;

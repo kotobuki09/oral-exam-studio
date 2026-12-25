@@ -72,10 +72,10 @@ test('app JS: no network relay call anywhere, local projector sync intact',()=>{
  assert.match(rouletteSource,/projSync\?\.postMessage\(dto\);/);
  assert.match(rouletteSource,/projSync\?\.postMessage\(rollCue\);/);
  assert.match(rouletteSource,/localStorage\.setItem\(PROJ_STATE_KEY,JSON\.stringify\(rollCue\)\)/,'rolling cue also reaches the projector through localStorage');
- // Projector listens on both channels and the storage event for question and rolling DTOs.
+ // Projector listens on both channels and the storage event for question, rolling and standby DTOs.
  assert.match(projectorSource,/channel\.onmessage=e=>handleIncomingDTO\(e\.data\);/);
  assert.match(projectorSource,/sharedChannel\.onmessage=e=>handleIncomingDTO\(e\.data\);/);
- assert.match(projectorSource,/if\(d&&\['question','rolling'\]\.includes\(d\.type\)\)handleIncomingDTO\(d\);/);
+ assert.match(projectorSource,/if\(d&&\['question','rolling','waiting'\]\.includes\(d\.type\)\)handleIncomingDTO\(d\);/);
  // The projector's own draw-new control is a local preview, never a server draw.
  assert.match(projectorSource,/function drawDirectOnProjector\(\)\{/);
  assert.ok(projectorSource.includes('startProjectorPreview(data.dto)'),'local draw still routes through the preview');

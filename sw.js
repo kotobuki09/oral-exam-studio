@@ -1,7 +1,7 @@
 /* HSB3102E offline support. Network-first pages: prevent stale published UI. */
 /* tools/build.mjs appends the package.json version to CACHE_PREFIX; no version literal lives here. */
 const CACHE_PREFIX = 'hsb-oral-studio-v';
-const CACHE = CACHE_PREFIX+'dev-v3';
+const CACHE = CACHE_PREFIX+'dev-v4';
 const FILES=[
  './',
  './index.html',
@@ -42,9 +42,12 @@ const FILES=[
  './assets/fonts/be-vietnam-pro-vietnamese-600-normal.woff2',
  './assets/fonts/be-vietnam-pro-vietnamese-700-normal.woff2',
  './assets/fonts/be-vietnam-pro-vietnamese-800-normal.woff2',
- './assets/fonts/dela-gothic-one-latin-400-normal.woff2',
- './assets/fonts/space-grotesk-latin-600-normal.woff2',
- './assets/fonts/space-grotesk-latin-700-normal.woff2',
+ './assets/fonts/ibm-plex-mono-latin-400.woff2',
+ './assets/fonts/ibm-plex-mono-vietnamese-400.woff2',
+ './assets/fonts/ibm-plex-mono-latin-500.woff2',
+ './assets/fonts/ibm-plex-mono-vietnamese-500.woff2',
+ './assets/fonts/ibm-plex-mono-latin-600.woff2',
+ './assets/fonts/ibm-plex-mono-vietnamese-600.woff2',
  './templates/questions_sample.csv',
  './templates/questions_sample.json',
  './templates/students_sample.csv'

@@ -37,10 +37,10 @@
 
 <br>
 
-<img src="docs/screenshots/social-preview.png" alt="Oral Exam Studio v2.0 — Neutral Monochrome Studio & Editorial Broadcast Draw Sequencer" width="940">
+<img src="docs/screenshots/social-preview.png" alt="Oral Exam Studio v2.0 — Japanese Editorial × Manga/Anime Studio & Draw Sequencer" width="940">
 
 <br>
-<sub><b>Editorial Monochrome Design × Answer-Free Stage:</b> Lock the A/B question pair in IndexedDB before drawing, run the 3-column <b>Editorial Broadcast Draw Sequencer</b> on Screen 2 (synced Light &amp; Dark), and record official grades in a single click.</sub>
+<sub><b>Bold Japanese Editorial × Manga/Anime Design × Answer-Free Stage:</b> Lock the A/B question pair in IndexedDB before drawing, run the 3-column <b>Editorial Broadcast Draw Sequencer</b> on Screen 2 (synced Light &amp; Dark), and record official grades in a single click.</sub>
 
 </div>
 
@@ -64,7 +64,7 @@ Most university oral examinations are still run with a paper roster, a spreadshe
 | :--- | :--- | :--- |
 | **Instructor Studio (Home)** | [`index.html`](index.html) | **Full academic control center.** Manage multi-course question banks, student rosters, exam sessions, A/B draws, **1-click `/5` & `/10` rapid grading**, collapsible `2/2/1` rubric breakdown, instructor-only expected answer panels, analytics, templates, verifiable JSON backups, and synced Light/Dark theme. |
 | **One-Screen Roulette** | [`roulette.html`](roulette.html) | **Instant classroom draw.** Spin a 3-column selector (`Bài · Mức độ · Mã`) over a non-repeating shuffled bag, broadcasting question-free `rollCue` updates to Screen 2. Includes live search (`/`), cinema mode (`F`, hides instructor answers), countdown timer (`T`), browser speech read-aloud (**OFF by default**), JSON/CSV/XLSX import, and **Dùng thử** mode. |
-| **Student Stage Projector** | [`projector.html`](projector.html) | **Theme-synced editorial display (`#FFFFFF` / `#0A0A0A`).** Features the **Editorial Broadcast Draw Sequencer**, high-contrast answer-free question card, standalone **`↻ Rút câu mới`** draw trigger, **`Tự động đọc: TẮT`** (default OFF), and **`Giao diện: Sáng / Tối`** toggle synced across tabs. |
+| **Student Stage Projector** | [`projector.html`](projector.html) | **Theme-synced manga-editorial display (washi `#F7F3E8` / sumi `#111114`).** Features the **Editorial Broadcast Draw Sequencer**, high-contrast answer-free question card, standalone **`↻ Rút câu mới`** draw trigger, **`Tự động đọc: TẮT`** (default OFF), and **`Giao diện: Sáng / Tối`** toggle synced across tabs. |
 
 ---
 
@@ -85,7 +85,7 @@ Most university oral examinations are still run with a paper roster, a spreadshe
   <tr>
     <td width="50%" valign="top">
       <img src="docs/screenshots/08-draw-sequencer-light.png" alt="Editorial Broadcast Draw Sequencer — Light Mode"><br>
-      <sub><b>Light Mode (<code>#FFFFFF</code> / <code>#171717</code>)</b> — Single neutral card surface with hairline column dividers, odometer vertical fade mask, locked check badge, and crisp <code>1 / 3</code> progress bar.</sub>
+      <sub><b>Light Mode (washi <code>#F7F3E8</code> / ink <code>#111114</code> / vermilion <code>#E63946</code>)</b> — Heavy ink frames, hard print shadows, omikuji cards with colored top bars, striped progress bar, locked check badge and crisp mono readouts.</sub>
     </td>
     <td width="50%" valign="top">
       <img src="docs/screenshots/09-draw-sequencer-dark.png" alt="Editorial Broadcast Draw Sequencer — Dark Mode"><br>
@@ -102,7 +102,7 @@ Most university oral examinations are still run with a paper roster, a spreadshe
   <tr>
     <td width="50%" valign="top">
       <img src="docs/screenshots/01-roulette.png" alt="One-Screen Roulette Draw"><br>
-      <sub><b>1. One-Screen Roulette (<code>roulette.html</code>)</b> — Neutral monochrome layout with 3-slot draw header, keyboard shortcuts (<code>Space</code>, <code>/</code>), non-repeating cycle counter, theme switcher, and instant bank search.</sub>
+      <sub><b>1. One-Screen Roulette (<code>roulette.html</code>)</b> — Bold manga-editorial layout with 3-slot omikuji draw cards, chapter ribbon and vertical seal tag, keyboard shortcuts (<code>Space</code>, <code>/</code>), non-repeating cycle counter, theme switcher, and instant bank search.</sub>
     </td>
     <td width="50%" valign="top">
       <img src="docs/screenshots/02-question.png" alt="Landed Question Card with Instructor-Only Answer Panel"><br>
@@ -112,7 +112,7 @@ Most university oral examinations are still run with a paper roster, a spreadshe
   <tr>
     <td width="50%" valign="top">
       <img src="docs/screenshots/04-studio.png" alt="Studio Overview & Readiness Checklist"><br>
-      <sub><b>3. Home Studio Overview &amp; Readiness Checklist (<code>index.html#home</code>)</b> — 5-pill pre-flight strip (Course, Bank, Roster, Session, Projector), crisp neutral sidebar shell, <b>Quay dùng thử</b> &amp; <b>Dùng thử</b> actions, live class progress, and waiting queue.</sub>
+      <sub><b>3. Home Studio Overview &amp; Readiness Checklist (<code>index.html#home</code>)</b> — 6-pill pre-flight strip (Course, Bank, Roster, Session, Backup, Projector), warm sumi sidebar shell, <b>Quay dùng thử</b> &amp; <b>Dùng thử</b> actions, live class progress, and waiting queue.</sub>
     </td>
     <td width="50%" valign="top">
       <img src="docs/screenshots/07-exam-grading.png" alt="Live Exam Console & 1-Click Grading"><br>
@@ -154,7 +154,7 @@ Studio and the student projector sync within the **same browser profile and orig
 - **Zero Dead Waiting Screens**: `projector.html` boots immediately into a live, high-contrast **Question Stage Card** and includes a dedicated **`↻ Rút câu mới`** button in the top bar for standalone projector operation.
 
 ### 3. Editorial Broadcast Draw Sequencer & Theme Parity
-- **Calm, High-Fidelity Draw Sequencer (`projector.html`)**: Replaces casino marquee lights and confetti with a single neutral card divided into 3 vertical odometer columns (`01 · BÀI HỌC`, `02 · CHỦ ĐỀ`, `03 · MÃ CÂU HỎI`), a top `2px` progress bar, clickable early lock, `Space` skip, subtle monochrome hairline ripple pulse, and full `prefers-reduced-motion` support.
+- **Manga Editorial Draw Sequencer (`projector.html`)**: A bold ink-framed omikuji deck with 3 vertical odometer columns (`01 · BÀI HỌC`, `02 · CHỦ ĐỀ`, `03 · MÃ CÂU HỎI`), colored top bars, striped progress bar, clickable early lock, `Space` skip, hard print shadows and full `prefers-reduced-motion` support.
 - **Synced Light & Dark Themes**: Toggle between crisp Light (`#FFFFFF`) and Dark (`#0A0A0A`) across Instructor Studio, Roulette, and Projector seamlessly via shared `oral-studio-theme` storage sync.
 - **Question-Free Live `rollCue`**: When spinning on `roulette.html`, Screen 2 previews the live draw cadence using only `{ lecture_ids, topic_vi, question_id, values }`—never transmitting question text, expected answers, or rubrics.
 - **Browser Speech Default, Auto-Read OFF**: Projector read-aloud uses the browser's built-in speech synthesis (`SpeechSynthesis`) and starts explicitly **OFF** (`Tự động đọc: TẮT`) with autoplay gating so Chrome logs zero `AudioContext` warnings on load. No TTS token or provider secret is shipped to the client.
@@ -267,18 +267,20 @@ projector.html  ──▶ app/projector.js  ──▶ BroadcastChannel + localSt
 
 ### Design System Tokens (`app/styles.css` → `app/shell.css`)
 
-Neutral monochrome `shadcn`-inspired palette shared identically across Instructor Studio, One-Screen Roulette, and Student Stage Projector:
+Bold Japanese editorial / manga-anime palette shared identically across Instructor Studio, One-Screen Roulette, and Student Stage Projector:
 
 | Token | Light Mode | Dark Mode (`[data-theme="dark"]`) | Purpose |
 | :--- | :--- | :--- | :--- |
-| `--sa-bg` | `#FFFFFF` | `#0A0A0A` | Primary page & projector canvas |
-| `--sa-sidebar` | `#FAFAFA` | `#121212` | Sidebar & active sequencer column tint |
-| `--sa-card` | `#FFFFFF` | `#141414` | Elevated card, table & draw-deck surface |
-| `--sa-muted` | `#F5F5F5` | `#222222` | Subtle badge, hover & control fill |
-| `--sa-border` | `#E5E5E5` | `rgba(255,255,255,.10)` | Crisp hairline dividers & borders |
-| `--sa-fg` | `#0A0A0A` | `#FAFAFA` | Primary ink typography |
-| `--sa-muted-fg` | `#666666` | `#A1A1AA` | Secondary labels & metadata |
-| `--sa-primary` | `#171717` | `#FAFAFA` | Primary actions, progress bar & lock badges |
+| `--m-washi` | `#F7F3E8` | `#111114` | Dotted washi paper / sumi canvas |
+| `--m-card` | `#FFFDF8` | `#1B1B21` | Paper card, slip & draw-deck surface |
+| `--m-card-2` | `#F1ECDF` | `#232329` | Secondary paper, inputs & fact boxes |
+| `--m-ink` | `#111114` | `#F7F4EC` | Ink frames, chapter ribbons & typography |
+| `--m-accent` | `#D22B38` | `#D22B38` | AA vermilion fills for CTAs, solid buttons, active seals (white text 5.1:1) |
+| `--m-accent-ink` | `#B0222E` | `#FF8A80` | Vermilion text/links on paper or dark cards (AA contrast); `#E63946` stays for decorative top bars |
+| `--m-gold` | `#D98A1C` | `#F0B429` | Gold accents (second reel, hints, badges) |
+| `--m-hard` | `#111114` | `#000000` | Hard print shadows (`--m-shadow: 5px 5px 0`) |
+| `--m-num` / `--m-mono` | IBM Plex Mono (400–600) | IBM Plex Mono (400–600) | Numerals, IDs, timers, SQL & chapter tags |
+| `--m-sans` | Be Vietnam Pro (400–800) | Be Vietnam Pro (400–800) | 800-weight manga poster titles & UI |
 
 ---
 

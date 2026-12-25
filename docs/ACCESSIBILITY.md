@@ -1,6 +1,6 @@
 # Accessibility
 
-**Target:** WCAG 2.2 Level AA for the Instructor Studio (`index.html` / `studio.html`), One-Screen Roulette (`roulette.html`), and the Student Projector (`projector.html`), in both light and dark themes. The interface language is Vietnamese (`<html lang="vi">`), with Japanese/English used only in illustrative content.
+**Target:** WCAG 2.2 Level AA for the Instructor Studio (`index.html` / `studio.html`), One-Screen Roulette (`roulette.html`), and the Student Projector (`projector.html`), in both light and dark themes. The interface language is Vietnamese (`<html lang="vi">`), with English used only in metadata labels and illustrative content. The Japanese editorial × manga/anime identity is carried purely by visual language (dotted washi paper, heavy ink frames, hard print shadows, vermilion hanko seals, chapter ribbons, vertical tags, omikuji cards) — no Japanese glyphs are rendered in the UI.
 
 This document records what the accessibility-hardening slice changed, how to verify it, and what remains open. It is intentionally honest about what could and could not be verified in the development environment.
 
@@ -48,7 +48,7 @@ No real browser automation or screen-reader testing was available in this enviro
 
 **Keyboard only (no mouse)**
 
-- [ ] First `Tab` reveals and focuses the skip link on Studio and Roulette; `Enter` moves focus to `<main id="content" tabindex="-1">` and scrolls to it. (Projector has no skip link — single-purpose stage; see gaps.)
+- [ ] First `Tab` reveals and focuses the skip link on Studio, Roulette, and Projector; `Enter` moves focus to `<main id="content" tabindex="-1">` on Studio/Roulette and to `<section id="screen" tabindex="-1">` on Projector, then scrolls to it.
 - [ ] Focus ring is clearly visible on every link, button, input, select, textarea, summary, tab, menu item, and custom `[tabindex]` control in **both light and dark themes**, including on tinted/dark surfaces.
 - [ ] Tab order follows visual order; no keyboard trap except inside an open modal `<dialog>`; `Esc` closes dialogs and returns focus to the invoking control.
 - [ ] Command palette (`Ctrl+K` / `⌘+K`): the search wrapper shows a visible focus ring; `↑`/`↓` select results, `Enter` activates, `Esc` closes and restores focus.
@@ -104,12 +104,12 @@ No real browser automation or screen-reader testing was available in this enviro
 - **Legacy cascade and `!important` remain.** The stylesheet is a long, concatenated cascade with many `!important` rules. This slice only added a targeted override layer; it did not attempt a broad `!important` cleanup. Some legacy component rules use hardcoded colors (`#8ff0bb`, `#9db9ff`, `#9abfff`, `#b8ceff`) that may not meet contrast in all themes/surfaces and were left untouched to avoid visual regressions.
 - **Focus management is mostly in JS and was not changed.** Dialog focus return, command-palette navigation, sidebar focus trap, and `inert` handling exist but need manual keyboard/screen-reader verification; this slice only styles focus indicators.
 - **`dialog:focus-visible` is an edge case.** Most dialogs move focus to an inner control, so the inset dialog ring rarely shows; behavior varies across browsers. Native modal semantics and `closedby="any"` fallback still need per-browser checks.
-- **Projector page lacks a skip link and focusable main.** It is a single-stage student display, but a keyboard user on that page has no skip link; adding one is an HTML/JS change for the integration owner.
+- **Projector skip link added.** `projector.html` now opens with `<a class="skip-link" href="#screen">Bỏ qua tới nội dung câu hỏi</a>` and the stage `<section id="screen" tabindex="-1">` receives focus so keyboard users can bypass the top bar; the remaining single-stage caveat is that the projector is still designed primarily for a passive audience.
 - **Live regions may be verbose.** The whole Roulette question card and projector draw overlay use `aria-live="polite"`/`role="status"`; screen readers may read more than desired when the card swaps. Needs manual tuning.
 - **`lang` switching.** Pages declare `lang="vi"`. If the app's language setting switches UI copy to English, the `html[lang]` attribute is not updated by CSS; verify in JS and update if the setting is exposed.
 - **Manifest/app icons.** Only SVG and 180×180 PNG icons exist; there is no 192/512 PNG pair and no maskable icon. The manifest now references only files that exist. Installing as a PWA on platforms that require PNG 192/512 or maskable icons needs those assets generated.
 - **Generated `app/shell.css` filter quirk.** As described above, comment-preceded type/`@media` rules can be dropped from the generated shell; future CSS additions must respect it or the tool should be fixed.
-- **Contrast numbers are targets, not audited values.** The focus-ring token pair (`#171717`/`#ffffff` and `#fafafa`/`#0a0a0a`) is high contrast by construction, but muted text, disabled states, and legacy colored components have not been measured in every combination with a contrast analyzer.
+- **Contrast numbers are targets, not audited values.** The manga palette (washi `#F7F3E8`, ink `#111114`, vermilion `#E63946` with `#FFFDF8` text, dark `#111114`/`#F7F4EC`) keeps its core text pairs at AA or better, but disabled states and legacy component colors still require an automated contrast audit in the browser.
 - **Print and forced-colors of complex components.** Print hides chrome and forced colors remap many legacy pieces; new components added later must be checked in both.
 - **No captions/transcripts, no voice-input support, and no custom color themes** beyond light/dark; browser speech quality/availability depends on the device and is not guaranteed on all platforms.
 

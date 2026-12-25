@@ -4,8 +4,8 @@
 <meta charset="utf-8"><meta name="app-version" content="">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F7F3E8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111114" media="(prefers-color-scheme: dark)">
 <meta name="description" content="Màn hình trình chiếu câu hỏi thi vấn đáp, dữ kiện hỗ trợ và hướng dẫn trả lời dành cho sinh viên.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Oral Exam Studio">
@@ -24,8 +24,11 @@
 <link rel="stylesheet" href="app/shell.css">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/be-vietnam-pro-vietnamese-800-normal.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/ibm-plex-mono-vietnamese-500.woff2">
 </head>
 <body class="proj-body">
+<a class="skip-link" href="#screen">Bỏ qua tới nội dung câu hỏi</a>
 <main class="proj">
   <header class="proj-bar">
     <div class="proj-brand">
@@ -46,37 +49,7 @@
     </div>
   </header>
   <div class="arena-stage-wrapper">
-    <div class="arena-marquee arena-bulb-frame" aria-hidden="true" data-lighting-state="standby">
-      <div class="arena-track arena-track-top">
-        <i class="arena-bulb" data-bulb="0"></i><i class="arena-bulb" data-bulb="1"></i>
-        <i class="arena-bulb" data-bulb="2"></i><i class="arena-bulb" data-bulb="3"></i>
-        <i class="arena-bulb" data-bulb="4"></i><i class="arena-bulb" data-bulb="5"></i>
-        <i class="arena-bulb" data-bulb="6"></i><i class="arena-bulb" data-bulb="7"></i>
-        <i class="arena-bulb" data-bulb="8"></i><i class="arena-bulb" data-bulb="9"></i>
-        <i class="arena-bulb" data-bulb="10"></i><i class="arena-bulb" data-bulb="11"></i>
-        <i class="arena-bulb" data-bulb="12"></i><i class="arena-bulb" data-bulb="13"></i>
-      </div>
-      <div class="arena-track arena-track-right">
-        <i class="arena-bulb" data-bulb="14"></i><i class="arena-bulb" data-bulb="15"></i>
-        <i class="arena-bulb" data-bulb="16"></i><i class="arena-bulb" data-bulb="17"></i>
-        <i class="arena-bulb" data-bulb="18"></i><i class="arena-bulb" data-bulb="19"></i>
-      </div>
-      <div class="arena-track arena-track-bottom">
-        <i class="arena-bulb" data-bulb="20"></i><i class="arena-bulb" data-bulb="21"></i>
-        <i class="arena-bulb" data-bulb="22"></i><i class="arena-bulb" data-bulb="23"></i>
-        <i class="arena-bulb" data-bulb="24"></i><i class="arena-bulb" data-bulb="25"></i>
-        <i class="arena-bulb" data-bulb="26"></i><i class="arena-bulb" data-bulb="27"></i>
-        <i class="arena-bulb" data-bulb="28"></i><i class="arena-bulb" data-bulb="29"></i>
-        <i class="arena-bulb" data-bulb="30"></i><i class="arena-bulb" data-bulb="31"></i>
-        <i class="arena-bulb" data-bulb="32"></i><i class="arena-bulb" data-bulb="33"></i>
-      </div>
-      <div class="arena-track arena-track-left">
-        <i class="arena-bulb" data-bulb="34"></i><i class="arena-bulb" data-bulb="35"></i>
-        <i class="arena-bulb" data-bulb="36"></i><i class="arena-bulb" data-bulb="37"></i>
-        <i class="arena-bulb" data-bulb="38"></i><i class="arena-bulb" data-bulb="39"></i>
-      </div>
-    </div>
-    <section id="screen" class="proj-screen">
+    <section id="screen" class="proj-screen" tabindex="-1">
       <div class="proj-idle">
         <span class="m-chapter">00 // MÀN CHIẾU</span>
         <div class="proj-idle-mark" aria-hidden="true">◆</div>
@@ -86,11 +59,8 @@
     </section>
   </div>
   <footer class="proj-understage" id="proj-understage" data-phase="waiting" aria-hidden="true">
-    <span class="proj-understage-aurora"></span>
-    <span class="proj-understage-scan"></span>
-    <span class="proj-understage-sig"><i class="proj-understage-dot"></i><span>SHOWTIME STAGE</span></span>
-    <span class="proj-understage-eq"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-    <span class="proj-understage-stars"><i>✦</i><i>✧</i><i>✦</i></span>
+    <span class="proj-understage-sig"><i class="proj-understage-dot"></i><span>ORAL EXAM · MÀN CHIẾU</span></span>
+    <span class="proj-understage-note">Không hiển thị đáp án · Dữ liệu đồng bộ nội bộ</span>
   </footer>
 </main>
 <script type="module" src="app/projector.js"></script>

@@ -19,7 +19,22 @@ const pad=n=>String(n).padStart(2,'0');
 const app=$('#app'),dialog=$('#dialog');
 const COURSE=currentCourse();
 const COURSE_META=courseDisplayLabel(COURSE,mode);
-let S=null,currentId='',search='',busy=false,bootError=null,justDrawn=false,timerEnd=0,timerInterval=0;
+let S=null,currentId='',search='',busy=false,bootError=null,justDrawn=false,timerEnd=0,timerInterval=0,shownLimit=24;
+const rIco=paths=>`<svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+const R_ICONS={
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/>',
+ moon:'<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/>',
+ upload:'<path d="M12 16V4m-5 5 5-5 5 5M4 17v3h16v-3"/>',
+ download:'<path d="M12 4v12m-5-5 5 5 5-5M4 17v3h16v-3"/>',
+ screen:'<rect x="2.5" y="3.5" width="19" height="13" rx="2"/><path d="M8 20.5h8M12 16.5v4"/>',
+ sound:'<path d="M11 5 6 9H2v6h4l5 4V5Zm4.5 3.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/>',
+ soundOff:'<path d="M11 5 6 9H2v6h4l5 4V5Zm4.5 4 5 6m0-6-5 6"/>',
+ clock:'<circle cx="12" cy="13" r="8.5"/><path d="M12 8v5l3 2M9 2h6"/>',
+ play:'<path d="M7 4.5v15l12-7.5-12-7.5Z"/>',
+ stop:'<rect x="6" y="6" width="12" height="12" rx="1.5"/>',
+ copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+ expand:'<path d="M8 3H3v5m13-5h5v5M8 21H3v-5m13 5h5v-5"/>'
+};
 /* Theme sync — stays in lockstep with Studio & Projector via oral-studio-theme.
  * Boot only resolves this tab's theme; it never writes localStorage, so simply opening
  * Roulette does not pin Studio/Projector to the OS-derived theme. Only an explicit
@@ -67,7 +82,7 @@ function questionHTML(q,fresh=false){
  const sql=q.optional_sql?`<section class="v12-source-fact v12-source-sql"><h3>${q.question_form==='Tìm và sửa lỗi SQL'?'SQL cần sửa':'Câu lệnh SQL'}</h3><pre class="sql">${h(q.optional_sql)}</pre></section>`:'';
  const glossary=q.glossary?.length?`<details class="v12-source-glossary"><summary>Chú giải · ${q.glossary.length} mục</summary><div class="v4-glossary-grid">${q.glossary.map(g=>`<div class="v4-term"><code>${h(g.field)}</code><span lang="vi">${h(g.vi)}</span></div>`).join('')}</div></details>`:'';
  const support=(context||facts||sql||glossary)?`<section class="v12-source-support"><h3>Dữ kiện hỗ trợ</h3>${context}${facts?`<div class="v12-source-tables">${facts}</div>`:''}${sql}${glossary}</section>`:'';
- return `<article class="v12-source-question${fresh?' m-reveal':''}${support?' has-support':''}">${meta}${focus}${support}</article>`;
+ return `<article class="v12-source-question${fresh?' m-reveal':''}${support?' has-support':''}">${meta}${focus}${support}${fresh?'<span class="rq-seal" aria-hidden="true"><span>ĐÃ</span><span>RÚT</span></span>':''}</article>`;
 }
 /* Instructor-only answer panel. Rendered solely in the roulette instructor screen,
  * hidden automatically in cinema mode (body.rq-cinema), and never included in the
@@ -86,7 +101,7 @@ function instructorAnswerHTML(q){
    :'';
  const follow=(followVi||followEn)?`<p class="rq-answer-follow"><b>Gợi mở:</b> ${followVi?`<span lang="vi">${h(followVi)}</span>`:''}${followEn&&!followDup?`${followVi?' · ':''}<span lang="en">${h(followEn)}</span>`:''}</p>`:'';
  const warn=mistakes.length?`<p class="rq-answer-note"><b>Ngộ nhận thường gặp:</b> ${mistakes.map(h).join('; ')}</p>`:'';
- return `<details class="rq-answer-panel m-panel m-desk" open><summary><span class="rq-answer-title">Đáp án kỳ vọng</span><span class="v12-answer-badge">Chỉ giảng viên · Không hiện trên màn chiếu</span><span class="m-hanko" aria-hidden="true">GV</span></summary><div class="rq-answer-body">${body}${follow}${warn}</div></details>`;
+ return `<details class="rq-answer-panel m-panel m-desk"><summary><span class="rq-answer-title">Đáp án kỳ vọng</span><span class="rq-answer-hint">Bấm để xem</span><span class="v12-answer-badge">Chỉ giảng viên · Không hiện trên màn chiếu</span><span class="m-hanko" aria-hidden="true">GV</span></summary><div class="rq-answer-body">${body}${follow}${warn}</div></details>`;
 }
 
 /* ---------- optional draw sounds ----------
@@ -121,91 +136,108 @@ function drawSound(type){
  * design, skippable by click or Escape, instant under prefers-reduced-motion. */
 const CELLS=5,CENTER=2;
 const SEQ=['01','02','03','04','05','06','07','08','09','10','A','B'];
-const DUR=[620,800,980],BRAKE=160,SPEED=[9,12,15];
-const easeOut=x=>1-Math.pow(1-x,3);
+const DUR=[780,1040,1320],BRAKE=200;
 function reelValuesFor(q){
  return [pad((q.lecture_ids||[1])[0]),
-  String(q.difficulty_label||q.difficulty_band||'—').split(' ')[0].slice(0,8).toUpperCase(),
+  String(q.difficulty_label||q.difficulty_band||'—').split(' ')[0].slice(0,12).toUpperCase(),
   q.id.split('-').slice(-2).join('-')];
 }
 /* Manga corner index (01/02/03) for every reel: decorative, never read aloud. */
 function reelIndexTag(i){return `<span class="m-tag m-omikuji-idx" aria-hidden="true">${pad(i+1)}</span>`;}
 function landedReels(values){
  const labels=['BÀI','MỨC ĐỘ','MÃ'];
- // The resting offset lives in the stylesheet: CSP style-src 'self' drops inline style
- // attributes in markup, so the landed position must not be written as an attribute here.
+ // Resting offset is a CSS rule on .rq-reel-strip using --reel-h; inline style attributes
+ // in markup would be dropped by CSP style-src 'self'.
  const settled=values.every(v=>v!=='—');
- const wrap=open=>open+labels.map((l,i)=>`
-  <div class="rq-reel m-omikuji is-landed">${reelIndexTag(i)}<span class="rq-reel-label">${l}</span><div class="rq-reel-window is-landed"><div class="rq-reel-strip">${Array.from({length:CELLS},(_,k)=>`<span class="rq-reel-cell${k===CENTER?' is-target':''}">${k===CENTER?h(values[i]):h(SEQ[(k*5+i)%SEQ.length])}</span>`).join('')}</div></div></div>`).join('');
+ const html=labels.map((l,i)=>`
+  <div class="rq-reel m-omikuji is-landed">${reelIndexTag(i)}<span class="rq-reel-label">${l}</span><div class="rq-reel-window is-landed"><div class="rq-reel-strip">${Array.from({length:CELLS},(_,k)=>`<span class="rq-reel-cell${k===CENTER?' is-target':''}">${k===CENTER?h(values[i]):h(SEQ[(k*3+i*2)%SEQ.length])}</span>`).join('')}</div></div></div>`).join('');
  return settled
-  ?`<div class="rq-reels" role="img" aria-label="Kết quả quay: Bài ${h(values[0])} · Mức độ ${h(values[1])} · Mã ${h(values[2])}">${wrap('')}</div>`
-  :`<div class="rq-reels" aria-hidden="true">${wrap('')}</div>`;
+  ?`<div class="rq-reels" role="img" aria-label="Kết quả quay: Bài ${h(values[0])} · Mức độ ${h(values[1])} · Mã ${h(values[2])}">${html}</div>`
+  :`<div class="rq-reels" aria-hidden="true">${html}</div>`;
 }
 function rollingReels(){
  return `<div class="rq-reels is-rolling" aria-hidden="true">${['BÀI','MỨC ĐỘ','MÃ'].map((l,i)=>`
-  <div class="rq-reel m-omikuji">${reelIndexTag(i)}<span class="rq-reel-label">${l}</span><div class="rq-reel-window"><div class="rq-reel-strip">${Array.from({length:CELLS},()=>`<span class="rq-reel-cell">?</span>`).join('')}</div></div></div>`).join('')}</div>`;
+  <div class="rq-reel m-omikuji">${reelIndexTag(i)}<span class="rq-reel-label">${l}</span><div class="rq-reel-window is-spinning"><div class="rq-reel-strip">${Array.from({length:CELLS},(_,k)=>`<span class="rq-reel-cell">${h(SEQ[(k*4+i)%SEQ.length])}</span>`).join('')}</div></div></div>`).join('')}</div>`;
 }
-/** Spin the three reels and land them on `values`. Resolves when the last reel lands.
- *  Background-tab safety: a hidden page throttles requestAnimationFrame to zero, so a
- *  wall-clock watchdog lands the reels even when no frame fires (same contract as the
- *  exam-day theatre); the committed result never depends on the animation finishing. */
+/* Scale reel text down in clean CSS classes instead of letting long codes overflow. */
+let _measureCtx=null;
+function textPixelWidth(text,fontCss){
+ try{
+  _measureCtx||=document.createElement('canvas').getContext('2d');
+  if(!_measureCtx)return String(text).length*12;
+  _measureCtx.font=fontCss;
+  return _measureCtx.measureText(String(text)).width;
+ }catch{return String(text).length*12;}
+}
+function fitReelLabels(scope=document){
+ scope.querySelectorAll('.rq-reel').forEach(reel=>{
+  reel.classList.remove('is-fit-sm','is-fit-xs');
+  const win=reel.querySelector('.rq-reel-window');
+  const target=reel.querySelector('.rq-reel-cell.is-target')||reel.querySelector('.rq-reel-cell');
+  if(!win||!target)return;
+  const cs=getComputedStyle(target);
+  const base=parseFloat(cs.fontSize)||22;
+  const w=textPixelWidth(target.textContent,cs.fontWeight+' '+base+'px '+cs.fontFamily);
+  const avail=win.clientWidth-20;
+  if(w>avail)reel.classList.add(w*0.6>avail?"is-fit-xs":"is-fit-sm");
+ });
+}
+/** Spin the three reels as real odometer strips via WAAPI (no per-frame text swaps,
+ *  exact resting offset, CSP-safe). Resolves when the last reel lands; skippable by
+ *  click or Escape, instant under prefers-reduced-motion, with a wall-clock watchdog. */
 function animateReels(host,values){
  return new Promise(resolve=>{
   const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;
+  const labels=['BÀI','MỨC ĐỘ','MÃ'];
+  // Build a real long strip per reel with the target cell at the very bottom.
+  host.innerHTML=labels.map((l,i)=>{
+   const count=30+i*8,targetIndex=count-1;
+   const cells=Array.from({length:count},(_,k)=>`<span class="rq-reel-cell${k===targetIndex?' is-target':''}">${h(k===targetIndex?values[i]:SEQ[(k*5+i*3)%SEQ.length])}</span>`).join('');
+   return `<div class="rq-reel m-omikuji">${reelIndexTag(i)}<span class="rq-reel-label">${l}</span><div class="rq-reel-window is-spinning"><div class="rq-reel-strip">${cells}</div></div></div>`;
+  }).join('');
   const strips=[...host.querySelectorAll('.rq-reel-strip')];
   const windows=[...host.querySelectorAll('.rq-reel-window')];
-  const heights=windows.map(w=>w.getBoundingClientRect().height||44);
-  let settled=false;
+  const targetIndex=strips.map(s=>s.children.length-1);
+  const heights=strips.map(s=>s.children[0]?.getBoundingClientRect().height||68);
+  const anims=strips.map(s=>{s.style.transform='translateY(0px)';return null;});
+  let settled=false,skipped=false,watchdog=0,tickTimer=0;
   const done=()=>{if(!settled){settled=true;resolve();}};
-  const paint=(i,p)=>{
-   const strip=strips[i],H=heights[i],cells=[...strip.children];
-   const fl=Math.floor(p),f=p-fl;
-   strip.style.transform=`translateY(${(f-CENTER)*H}px)`;
-   for(let k=0;k<CELLS;k++)cells[k].textContent=SEQ[((fl+CENTER-k)%SEQ.length+SEQ.length)%SEQ.length];
-  };
   const land=i=>{
    const strip=strips[i];if(!strip||strip.dataset.landed)return;strip.dataset.landed='1';
-   const H=heights[i],cells=[...strip.children];
-   strip.style.transition='none';strip.style.transform=`translateY(${-CENTER*H}px)`;
-   cells[CENTER].textContent=values[i];cells[CENTER].classList.add('is-target');
-   for(let k=0;k<CELLS;k++)if(k!==CENTER)cells[k].textContent=SEQ[(i*3+k)%SEQ.length];
+   const endY=-targetIndex[i]*heights[i];
+   strip.style.transform=`translateY(${endY}px)`;
+   anims[i]?.cancel();
+   windows[i].classList.remove('is-spinning');
    windows[i].classList.add('is-landed');
+   host.querySelectorAll('.rq-reel')[i]?.classList.add('is-landed');
+   const drawStep=document.querySelector('.rq-drawing [data-draw-step="'+i+'"]');
+   if(drawStep)drawStep.classList.add('is-done');
+   const drawLive=document.querySelector('.rq-drawing [data-draw-live]');
+   if(drawLive)drawLive.textContent=i===2?`Đã chốt mã ${values[2]} — đang mở phiếu…`:`Đã chốt ${['bài','mức độ','mã câu'][i]} ${values[i]}`;
    drawSound(i===2?'win':'land');
-   if(i===2)done();
+   if(i===2){stop();fitReelLabels(host);done();}
   };
-  if(reduced||!strips.length){[0,1,2].forEach(land);return;}
-  let skipped=false,raf=0,watchdog=0,lastTick=0;
-  // Skip means land NOW, outside the animation loop: a throttled page may never paint
-  // another frame, so the promised instant result must not wait for one.
-  const setSkipped=()=>{if(settled)return;skipped=true;[0,1,2].forEach(land);stop();done();};
-  const onSkip=()=>setSkipped();
+  const stop=()=>{clearTimeout(watchdog);clearInterval(tickTimer);window.removeEventListener('keydown',onKey);document.removeEventListener('visibilitychange',onVisible);};
+  const setSkipped=()=>{if(settled)return;skipped=true;[0,1,2].forEach(land);};
   const onKey=e=>{if(e.key==='Escape'){e.preventDefault();setSkipped();}};
   const onVisible=()=>{if(document.visibilityState==='visible')setSkipped();};
   window.addEventListener('keydown',onKey);
   document.addEventListener('visibilitychange',onVisible);
-  host.addEventListener('click',onSkip,{once:true});
-  const stop=()=>{cancelAnimationFrame(raf);clearTimeout(watchdog);window.removeEventListener('keydown',onKey);document.removeEventListener('visibilitychange',onVisible);};
-  const state=[0,1,2].map(i=>({p:Math.floor(Math.random()*SEQ.length),t0:0}));
-  const frame=ts=>{
-   let alive=false;
-   state.forEach((st,i)=>{
-    const strip=strips[i];if(!strip||strip.dataset.landed)return;
-    if(!st.t0)st.t0=ts;
-    if(skipped){land(i);return;}
-    const t=ts-st.t0,D=DUR[i];
-    if(t<D){st.p+=SPEED[i]*Math.min(64,ts-(st.last||ts))/1000;st.last=ts;paint(i,st.p);
-     if(ts-lastTick>90){drawSound('tick');lastTick=ts;}
-     alive=true;}
-    else{
-     const x=Math.min(1,(t-D)/BRAKE),target=Math.ceil(st.p);
-     paint(i,st.p+(target-st.p)*easeOut(x));
-     if(x>=1)land(i);else alive=true;
-    }
-   });
-   if(alive)raf=requestAnimationFrame(frame);else{stop();[0,1,2].forEach(land);}
-  };
-  watchdog=setTimeout(()=>{skipped=true;[0,1,2].forEach(land);stop();done();},Math.max(...DUR)+BRAKE+600);
-  raf=requestAnimationFrame(frame);
+  host.addEventListener('click',setSkipped,{once:true});
+  if(reduced||!strips.length){[0,1,2].forEach(land);return;}
+  const easings=['cubic-bezier(0.12,0.78,0.16,1)','cubic-bezier(0.11,0.8,0.16,1)','cubic-bezier(0.1,0.82,0.16,1.04)'];
+  strips.forEach((strip,i)=>{
+   const endY=-targetIndex[i]*heights[i];
+   const anim=strip.animate(
+    [{transform:'translateY(0px)'},{transform:`translateY(${endY}px)`}],
+    {duration:DUR[i]+BRAKE,easing:easings[i],fill:'forwards'}
+   );
+   anims[i]=anim;
+   anim.onfinish=()=>land(i);
+  });
+  fitReelLabels(host);
+  tickTimer=setInterval(()=>{if(!settled&&!skipped)drawSound('tick');},105);
+  watchdog=setTimeout(()=>{skipped=true;[0,1,2].forEach(land);},Math.max(...DUR)+BRAKE+600);
  });
 }
 
@@ -240,6 +272,30 @@ function syncToProjector(){
 if(projSync)projSync.onmessage=e=>{if(e.data?.type==='ready')syncToProjector();};
 
 /* ---------- spin ---------- */
+function prefersReducedMotion(){
+ return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;
+}
+/** Calm "drawing" panel shown inside the hero card while the reels spin, so the
+ *  question area never collapses into an empty gap and each locked axis reports live. */
+function drawingHTML(q){
+ const lesson=q.integrated?`Tích hợp · Bài ${(q.lecture_ids||[]).join(', ')}`:`Bài ${pad((q.lecture_ids||[1])[0])}`;
+ return `<div class="rq-drawing" data-drawing>
+  <div class="rq-drawing-head"><span class="rq-drawing-eyebrow">Đang rút phiếu</span><span class="rq-drawing-cycle">${h(lesson)} · Không lặp trong vòng</span></div>
+  <h3 class="rq-drawing-title">Ba trục omikuji đang lăn</h3>
+  <div class="rq-drawing-line" aria-hidden="true"><i></i></div>
+  <div class="rq-drawing-steps" aria-hidden="true">
+   ${['BÀI','MỨC ĐỘ','MÃ CÂU'].map((label,i)=>`<span class="rq-draw-step" data-draw-step="${i}"><i></i>${label}</span>`).join('')}
+  </div>
+  <p class="rq-drawing-live" data-draw-live role="status" aria-live="polite">Đang khoá kết quả…</p>
+  <p class="rq-drawing-hint"><kbd>Esc</kbd> hoặc chạm để dừng sớm</p>
+ </div>`;
+}
+/** Compact echo of the three drawn axes above the question so the result stays
+ *  readable after the reels scroll out of view. */
+function drawnStripHTML(q,fresh){
+ const [lesson,diff,id]=reelValuesFor(q);
+ return `<div class="rq-drawn-strip${fresh?' is-fresh':''}" aria-hidden="true"><span>Bài ${h(lesson)}</span><i></i><span>Mức độ ${h(diff)}</span><i></i><span>Mã ${h(id)}</span></div>`;
+}
 async function spin(){
  if(busy)return;
  const hero=$('.rq-hero');if(!hero)return;
@@ -277,10 +333,13 @@ async function spin(){
   // In-place reveal: reels roll inside the hero, the result never turns into a modal.
   const cardHost=hero.querySelector('.rq-card');
   const reelsHost=hero.querySelector('.rq-reel-host');
+  const drawValues=reelValuesFor(q);
   hero.classList.add('is-rolling');
-  if(cardHost)cardHost.hidden=true;
+  if(cardHost){cardHost.hidden=false;cardHost.classList.add('is-drawing');cardHost.innerHTML=drawingHTML(q);}
   if(reelsHost)reelsHost.innerHTML=rollingReels();
-  await animateReels(reelsHost,reelValuesFor(q));
+  await animateReels(reelsHost,drawValues);
+  // A brief beat lets the landed values register before the slip opens.
+  if(!prefersReducedMotion())await new Promise(resolve=>setTimeout(resolve,240));
  }catch(error){toast(error.message,true);}
  finally{
   busy=false;
@@ -322,32 +381,34 @@ function render(){
  const q=currentQuestion();
  const values=q?reelValuesFor(q):['—','—','—'];
  const results=search?filterQuestions(usable,search):usable;
- const shown=results.slice(0,80);
+ const shown=results.slice(0,shownLimit);
  const qById=new Map(usable.map(u=>[u.id,u]));
  const history=(S.settings?.roulette_history||[]).filter(x=>qById.has(x.id)&&x.id!==currentId);
  const historyChips=history.length?`<div class="rq-history m-history" aria-label="Các câu vừa quay trước đó"><span class="rq-history-label">VỪA QUAY:</span>${history.slice(0,6).map(x=>`<button type="button" class="rq-history-chip" data-act="view" data-id="${h(x.id)}" title="${h(excerpt(qById.get(x.id),90))}">${h(x.id.split('-').slice(-2).join('-'))}</button>`).join('')}</div>`:'';
  const bagEmpty=usable.length>0&&!bag.length;
  app.innerHTML=`<div class="rq-page">
   <header class="rq-topbar">
-   <div class="rq-brand"><img src="icon.svg" width="30" height="30" alt=""><div><strong>Oral Exam</strong><span>${h(COURSE_META.label)} · quay câu hỏi vấn đáp</span></div><span class="m-hanko m-hanko-brand" aria-hidden="true">OE</span></div>
+   <div class="rq-brand"><img src="icon.svg" width="32" height="32" alt=""><div><strong>Oral Exam</strong><span>${h(COURSE_META.label)} · Bàn quay vấn đáp</span></div></div>
    <div class="rq-top-actions">
     ${mode==='demo'?'<span class="rq-chip rq-chip-demo">Dùng thử</span>':''}
-    <button type="button" class="rq-btn rq-btn-ghost rq-theme-toggle" data-act="theme" aria-pressed="${getTheme()==='dark'}" aria-label="${getTheme()==='dark'?'Chuyển sang giao diện sáng':'Chuyển sang giao diện tối'}" title="${getTheme()==='dark'?'Chuyển sang giao diện sáng':'Chuyển sang giao diện tối'}">${getTheme()==='dark'?'☀ Tối':'☾ Sáng'}</button>
-    <button type="button" class="rq-btn rq-btn-ghost" data-act="sound" aria-pressed="${soundEnabled()}">${soundEnabled()?'Âm thanh: Bật':'Âm thanh: Tắt'}</button>
-    <button type="button" class="rq-btn rq-btn-ghost" data-act="import-bank" title="Nạp file câu hỏi (JSON, CSV hoặc Excel)" aria-label="Nạp file câu hỏi">Nạp file</button>
-    <button type="button" class="rq-btn rq-btn-ghost" data-act="download-bank" title="Xuất ngân hàng câu hỏi ra file" aria-label="Xuất ngân hàng câu hỏi">Xuất ngân hàng</button>
+    <div class="rq-tool-group" role="group" aria-label="Hiển thị và âm thanh">
+     <button type="button" class="rq-btn rq-btn-ghost rq-theme-toggle" data-act="theme" aria-pressed="${getTheme()==='dark'}" aria-label="${getTheme()==='dark'?'Chuyển sang giao diện sáng':'Chuyển sang giao diện tối'}" title="${getTheme()==='dark'?'Chuyển sang giao diện sáng':'Chuyển sang giao diện tối'}">${rIco(getTheme()==='dark'?'moon':'sun')}<span>${getTheme()==='dark'?'Tối':'Sáng'}</span></button>
+     <button type="button" class="rq-btn rq-btn-ghost" data-act="sound" aria-pressed="${soundEnabled()}" aria-label="${soundEnabled()?'Tắt âm thanh quay':'Bật âm thanh quay'}" title="${soundEnabled()?'Âm thanh quay đang bật — bấm để tắt':'Âm thanh quay đang tắt — bấm để bật'}">${rIco(soundEnabled()?'sound':'soundOff')}<span>${soundEnabled()?'Âm thanh':'Tắt tiếng'}</span></button>
+    </div>
+    <div class="rq-tool-group" role="group" aria-label="Tệp ngân hàng">
+     <button type="button" class="rq-btn rq-btn-ghost" data-act="import-bank" title="Nạp file câu hỏi (JSON, CSV hoặc Excel)" aria-label="Nạp file câu hỏi">${rIco('upload')}<span>Nạp file</span></button>
+     <button type="button" class="rq-btn rq-btn-ghost" data-act="download-bank" title="Xuất ngân hàng câu hỏi ra file" aria-label="Xuất ngân hàng câu hỏi">${rIco('download')}<span>Xuất</span></button>
+    </div>
     <button type="button" class="rq-btn ${mode==='demo'?'rq-btn-demo is-active':'rq-btn-ghost'}" data-act="toggle-demo" title="${mode==='demo'?'Quay lại ngân hàng dữ liệu thật':'Chuyển sang không gian dùng thử tách biệt'}">${mode==='demo'?'Thoát dùng thử':'Dùng thử'}</button>
-    <button type="button" class="rq-btn rq-btn-ghost" data-act="open-projector" title="Mở màn chiếu cho sinh viên">Mở màn chiếu ↗</button>
-    <button type="button" class="rq-btn rq-btn-ghost" data-act="goto-studio" title="Ngân hàng, lớp, đợt thi, chấm điểm, màn chiếu">Mở Studio →</button>
+    <button type="button" class="rq-btn rq-btn-projector" data-act="open-projector" title="Mở màn chiếu cho sinh viên">${rIco('screen')}<span>Màn chiếu</span></button>
+    <button type="button" class="rq-btn rq-btn-ghost rq-btn-studio" data-act="goto-studio" title="Ngân hàng, lớp, đợt thi, chấm điểm, màn chiếu">Studio →</button>
    </div>
   </header>
   <main id="content" class="rq-main" tabindex="-1">
    <section class="rq-hero m-panel${q?' has-question':''}" aria-label="Câu hỏi đang xem">
-    <div class="m-speedlines" aria-hidden="true"></div>
-    ${q?`<div class="m-hanko m-hanko-ok" aria-hidden="true">OK</div>`:''}
-    ${q&&justDrawn?`<div class="m-seal" aria-hidden="true">ĐÃ RÚT</div>`:''}
+    <div class="rq-hero-top"><span class="m-chapter">01</span><span class="m-meta-sep" aria-hidden="true">/</span><span class="rq-hero-eyebrow">PHIẾU RÚT CÂU HỎI</span><span class="rq-hero-tip">Space quay nhanh · Esc dừng quay</span></div>
     <div class="rq-reel-host">${landedReels(values)}</div>
-    <div class="rq-card${justDrawn?' is-just-drawn':''}">${q?`<div class="rq-live" aria-live="polite" aria-atomic="true">${questionHTML(q,justDrawn)}</div>${instructorAnswerHTML(q)}`:`
+    <div class="rq-card${justDrawn?' is-just-drawn':''}">${q?`<div class="rq-live" aria-live="polite" aria-atomic="true">${drawnStripHTML(q,justDrawn)}${questionHTML(q,justDrawn)}</div>${instructorAnswerHTML(q)}`:`
      <div class="rq-empty">
       <span class="rq-empty-kicker">${usable.length?`${usable.length.toLocaleString('vi-VN')} câu sẵn sàng`:'Chưa có câu hỏi'}</span>
       <h2 class="m-prompt">${usable.length?'Bấm Quay câu để rút một câu':'Nạp câu hỏi để bắt đầu'}</h2>
@@ -355,15 +416,15 @@ function render(){
       ${usable.length?'':`${bootError?`<div class="rq-boot-warn">Không nạp được bộ câu hỏi sẵn có: ${h(bootError.message)}</div>`:''}<div class="btnrow"><button type="button" class="rq-btn rq-btn-primary" data-act="import-bank">Nạp câu hỏi</button><button type="button" class="rq-btn rq-btn-ghost" data-act="toggle-demo">Dùng thử</button></div>`}
      </div>`}</div>
     ${q?`<div class="rq-card-actions">
-     <button type="button" class="rq-btn rq-btn-ghost" data-act="timer">${timerEnd?'⏱ '+fmtClock(timerLeft())+' · Dừng':'⏱ Hẹn giờ 2 phút'}</button>
-     <button type="button" class="rq-btn rq-btn-ghost" data-act="speak">▶ Đọc to</button>
-     <button type="button" class="rq-btn rq-btn-ghost" data-act="stop-speech">■ Dừng đọc</button>
-     <button type="button" class="rq-btn rq-btn-ghost" data-act="copy">⧉ Sao chép</button>
-     <button type="button" class="rq-btn rq-btn-ghost" data-act="cinema">⤢ Toàn màn hình</button>
+     <button type="button" class="rq-btn rq-btn-ghost" data-act="timer">${rIco('clock')}<span>${timerEnd?fmtClock(timerLeft())+' · Dừng':'Hẹn giờ 2 phút'}</span></button>
+     <button type="button" class="rq-btn rq-btn-ghost" data-act="speak">${rIco('play')}<span>Đọc to</span></button>
+     <button type="button" class="rq-btn rq-btn-ghost" data-act="stop-speech">${rIco('stop')}<span>Dừng đọc</span></button>
+     <button type="button" class="rq-btn rq-btn-ghost" data-act="copy">${rIco('copy')}<span>Sao chép</span></button>
+     <button type="button" class="rq-btn rq-btn-ghost" data-act="cinema">${rIco('expand')}<span>Toàn màn hình</span></button>
     </div>`:''}
     <div class="rq-actions">
      <button type="button" class="rq-spin m-cta" data-act="spin" ${usable.length&&!busy?'':'disabled'}>
-      <span class="rq-spin-icon" aria-hidden="true">⟳</span><span>${bagEmpty?'Xáo vòng mới':(q?'Quay câu khác':'Quay câu')}</span>
+      <svg class="rq-spin-svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.34 5.66"/><path d="M20 4v7h-7"/></svg><span>${bagEmpty?'Xáo vòng mới':(q?'Quay câu khác':'Quay câu')}</span>
      </button>
      ${usable.length?`<p class="rq-cycle">${bag.length?`Còn <b>${bag.length.toLocaleString('vi-VN')}</b>/${usable.length.toLocaleString('vi-VN')} câu trong vòng · <kbd>Space</kbd>`:'Hết vòng · quay để xáo vòng mới'}</p>`:''}
     </div>
@@ -382,7 +443,7 @@ function render(){
        <span class="rq-row-text">${h(excerpt(x))}</span>
        <button type="button" class="rq-row-view" data-act="view" data-id="${h(x.id)}" ${x.id===currentId?'disabled':''}>${x.id===currentId?'Đang xem':'Xem'}</button>
       </div>`).join('')||`<p class="rq-list-empty">Không có câu nào khớp “${h(search)}”.</p>`}
-     ${results.length>shown.length?`<p class="rq-list-more">Hiển thị 80 / ${results.length.toLocaleString('vi-VN')} kết quả — nhập thêm từ khoá để thu hẹp.</p>`:''}
+     ${results.length>shown.length?`<div class="rq-list-more"><span>Đang hiện ${shown.length} / ${results.length.toLocaleString('vi-VN')} câu</span><button type="button" class="rq-btn rq-btn-ghost" data-act="more-bank">Hiện thêm 48 câu</button></div>`:''}
     </div>
    </section>`:''}
   </main>
@@ -403,6 +464,7 @@ function render(){
  if(searchInput){
   searchInput.addEventListener('input',()=>{
    search=searchInput.value;
+   shownLimit=24;
    if(busy)return; // the spin's render will filter with the latest query
    const sel=searchInput.selectionStart;
    render();
@@ -410,6 +472,7 @@ function render(){
   });
   if(search)searchInput.focus();
  }
+ fitReelLabels(app);
  justDrawn=false;
  syncToProjector();
 }
@@ -448,7 +511,8 @@ async function action(act,el){
   $('.v12-source-focus h2')?.focus({preventScroll:true});
   return;
  }
- if(act==='clear-search'){search='';render();$('#rq-search')?.focus();return;}
+ if(act==='clear-search'){search='';shownLimit=24;render();$('#rq-search')?.focus();return;}
+ if(act==='more-bank'){shownLimit+=48;render();return;}
  if(act==='timer'){timerEnd?stopTimer():startTimer();return;}
  if(act==='reset-cycle'){
   let count=0;
