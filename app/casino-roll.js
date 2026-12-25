@@ -84,7 +84,7 @@ export async function casinoDraw({studentName='',studentId='',slot=1,lock,finish
  overlay.innerHTML=`<div class="c9-ambience" aria-hidden="true"><span></span><span></span><span></span></div><div class="c9-confetti" aria-hidden="true"></div><div class="m-speedlines" aria-hidden="true"></div><div class="c9-stage">
   <div class="c9-stage-top"><div class="c9-stage-identity"><img class="c9-stage-diamond" src="assets/brand-mark-reverse.svg" width="34" height="34" alt=""><span>${esc(course.id)} <small>KỲ THI VẤN ĐÁP / BÀN RÚT ĐỀ</small></span></div>
     <div class="c9-stage-controls"><button type="button" class="c9-sound" aria-pressed="${soundEnabled()}" aria-label="Bật hoặc tắt âm thanh">${soundEnabled()?'♪ ÂM THANH BẬT':'♪ ÂM THANH TẮT'}</button><button type="button" class="c9-skip" aria-label="Bỏ qua hiệu ứng rút câu">BỎ QUA HIỆU ỨNG ↗</button></div></div>
-  <div class="c9-stage-intro"><span class="c9-stage-kicker"><i></i> ${slot===2?'CÂU 02 / MỞ NIÊM PHONG':'RÚT ĐỀ TRỰC TIẾP'}</span><h1>${slot===2?'<em>MỞ</em> CÂU HAI':'RÚT <em>ĐỀ</em>'}</h1><p class="c9-student-label">${esc(studentName)} <span>· ${esc(studentId)}</span></p><div class="m-hanko" aria-hidden="true">OK</div></div>
+  <div class="c9-stage-intro"><h1>${slot===2?'<em>MỞ</em> CÂU HAI':'RÚT <em>ĐỀ</em>'}</h1><p class="c9-student-label">${esc(studentName)} <span>· ${esc(studentId)}</span></p></div>
   <div class="c9-slot" role="img" aria-label="Ba ô quay bài học, chủ đề và mã câu hỏi">
     <div class="c9-finale-ring" aria-hidden="true"></div>
     <div class="c9-slot-cap"><span aria-hidden="true">✶</span><span>${esc(course.title.toUpperCase())}</span><span aria-hidden="true">✶</span></div>
@@ -93,7 +93,7 @@ export async function casinoDraw({studentName='',studentId='',slot=1,lock,finish
       <div class="c9-reel"><span class="c9-reel-label">MÃ CÂU</span><div class="c9-reel-window" data-reel="2"><div class="c9-reel-strip">${'<span class="c9-reel-symbol">?</span>'.repeat(CELLS)}</div></div><small>MÃ ĐỀ</small></div></div>
     <div class="c9-slot-under"><div class="c9-bulbs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="c9-slot-indicator" data-roll-status aria-live="polite">ĐANG KHÓA CẶP CÂU HỎI…</div><div class="c9-bulbs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
   </div>
-  <div class="c9-result"><span class="m-seal" aria-hidden="true">${slot===2?'ĐÃ MỞ':'ĐÃ RÚT'}</span><div class="c9-ticket-stub" aria-hidden="true"><span>CÂU</span><b>${pad(slot)}</b><span>LƯỢT THI</span></div><div class="c9-ticket-content" aria-live="polite"><span class="c9-result-kicker" data-roll-kicker hidden></span><span class="c9-ticket-heading">Câu hỏi dành cho bạn</span><div class="c9-ticket-topic-badge" data-roll-badge></div><strong data-roll-title>Đang chuẩn bị rút đề</strong><p data-roll-description>${slot===2?'Câu thứ hai đã được gán cùng câu thứ nhất. Đây là thao tác mở niêm phong, không phải rút mới.':'Hai câu được khóa trước khi các trục bắt đầu quay.'}</p></div><div class="c9-ticket-footer"><span class="c9-ticket-owner"><small>ĐẾN LƯỢT BẠN</small>${esc(studentName||studentId||'Tự tin trình bày')}</span><button type="button" class="c9-continue" hidden>Vào câu hỏi <span aria-hidden="true">→</span></button></div></div>
+  <div class="c9-result"><div class="c9-ticket-stub" aria-hidden="true"><span>CÂU</span><b>${pad(slot)}</b><span>LƯỢT THI</span></div><div class="c9-ticket-content" aria-live="polite"><span class="c9-ticket-heading">Câu hỏi dành cho bạn</span><div class="c9-ticket-topic-badge" data-roll-badge></div><strong data-roll-title>Đang chuẩn bị rút đề</strong><p data-roll-description>${slot===2?'Câu thứ hai đã được gán cùng câu thứ nhất. Đây là thao tác mở niêm phong, không phải rút mới.':'Hai câu được khóa trước khi các trục bắt đầu quay.'}</p></div><div class="c9-ticket-footer"><span class="c9-ticket-owner"><small>ĐẾN LƯỢT BẠN</small>${esc(studentName||studentId||'Tự tin trình bày')}</span><button type="button" class="c9-continue" hidden>Vào câu hỏi <span aria-hidden="true">→</span></button></div></div>
   <div class="c9-stage-footer"><span><i></i> CẶP CÂU CHỈ ĐƯỢC RÚT MỘT LẦN</span><span>KHÔNG RÚT LẠI · KHÔNG HIỂN THỊ ĐÁP ÁN</span></div>
  </div>`;
  if(headless){
@@ -112,7 +112,7 @@ export async function casinoDraw({studentName='',studentId='',slot=1,lock,finish
  const status=overlay.querySelector('[data-roll-status]');
  const title=overlay.querySelector('[data-roll-title]');
  const desc=overlay.querySelector('[data-roll-description]');
- const kicker=overlay.querySelector('[data-roll-kicker]');
+
  let skip=false,raf=0,locked=false,done=false,success=false,resolveEnd,spinRes=null,releaseHold=null,releaseReveal=null,burstLaunched=false,lastTs=0,lastTick=0,t0=0,watchdog=0;
  // One locally owned timer; skip resolves it immediately, including an error hold.
  const hold=ms=>new Promise(resolve=>{
@@ -247,7 +247,7 @@ export async function casinoDraw({studentName='',studentId='',slot=1,lock,finish
    await spinPromise;
   }
   overlay.dataset.phase='revealed';status.textContent=`CÂU ${pad(slot)} · ĐÃ XÁC NHẬN`;
-  kicker.textContent=slot===2?'CÂU 02 · ĐÃ MỞ NIÊM PHONG':'CÂU 01 · SẴN SÀNG TRÌNH BÀY';kicker.hidden=false;
+
   const badge=overlay.querySelector('[data-roll-badge]');
   if(badge&&assigned?.lecture)badge.innerHTML=topicIconSVG(assigned.lecture);
   title.textContent=values[2];
@@ -262,7 +262,7 @@ export async function casinoDraw({studentName='',studentId='',slot=1,lock,finish
   }
   await finish();done=true;
  }catch(error){
-  if(raf)cancelAnimationFrame(raf);raf=0;kicker.hidden=true;continueButton.hidden=true;releaseReveal=null;
+  if(raf)cancelAnimationFrame(raf);raf=0;continueButton.hidden=true;releaseReveal=null;
   skipButton.focus({preventScroll:true});
   overlay.dataset.phase='failed';status.textContent='KHÔNG THỂ HOÀN TẤT LƯỢT RÚT';title.textContent='Lượt rút đề bị gián đoạn';desc.textContent=`${String(error?.message||error)} Kiểm tra trạng thái lượt thi trong phòng thi trước khi tiếp tục.`;
   await hold(1100);throw error;

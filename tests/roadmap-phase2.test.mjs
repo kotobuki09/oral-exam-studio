@@ -127,7 +127,7 @@ test('F7-3 · popup handling: synchronous window.open invocation in user gesture
 });
 
 test('F7-4 · popup handling: generates valid projector URL with hash token', () => {
-  assert.match(appSource, /function projectorHref\(\)\{return `projector\.html#\$\{projectorToken\|\|''\}`;?\}/, 'projectorHref mints url with hash token');
+  assert.match(appSource, /function projectorHref\(\)\{\s*return buildProjectorHref\(\{courseId:COURSE_ID,mode,token:projectorToken\|\|''\}\);\s*\}/, 'projectorHref mints a scoped url with hash token');
 });
 
 test('F7-5 · popup handling: ensures channel token is persisted across sessions', () => {

@@ -209,7 +209,7 @@ test('Projector strictly sanitizes DTO and cinema CSS hides instructor answers',
  assert(!syncBlock.includes('common_misconceptions'));
  assert(!syncBlock.includes('optional_follow_up'));
  const css=readFileSync(new URL('../app/styles.css',import.meta.url),'utf8');
- assert(css.includes('body.rq-cinema .rq-answer-panel{display:none!important}'));
+ assert.match(css,/(?:^|\n)body\.rq-cinema[^{}]*\.rq-answer-panel[^{}]*\{display:none\}/,'cinema hides instructor answers');
 });
  test('Studio questionModal keeps title fields independent of topic and examView shows instructor answers',()=>{
  const appJs=readFileSync(new URL('../app/app.js',import.meta.url),'utf8');
@@ -240,7 +240,8 @@ test('Projector Editorial Broadcast Draw Sequencer, calm first paint, reduced mo
  assert(css.includes('.proj-fx-canvas'));
  assert(css.includes('.draw-deck'));
  assert(css.includes('.draw-progress'));
- assert(css.includes('is-just-revealed'));
+ assert.match(css,/@media\s*\(prefers-reduced-motion:reduce\)/);
+ assert.match(css,/\*,\*::before,\*::after\{[^}]*transition-duration:\.01ms!important/,'the shared reduced-motion rule covers reveal transitions');
  assert(css.includes('@media (prefers-reduced-motion:reduce)'));
  const rouJs=readFileSync(new URL('../app/roulette.js',import.meta.url),'utf8');
  assert(rouJs.includes('const rollCue={'));

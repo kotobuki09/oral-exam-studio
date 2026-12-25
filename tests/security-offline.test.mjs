@@ -63,12 +63,12 @@ test('app JS: no network relay call anywhere, local projector sync intact',()=>{
   assert.ok(!source.includes('/.netlify/functions/tts'),`${name} must not call the paid TTS proxy from the browser`);
  }
  // Instructor console delivers over BroadcastChannel + the shared localStorage key.
- assert.match(appSource,/new BroadcastChannel\('oral-exam-projector-sync'\)/);
+ assert.match(appSource,/projectorChannelName\(COURSE_ID,mode\)/);
  assert.match(appSource,/if\(sharedProjectorChannel\)sharedProjectorChannel\.postMessage\(dto\);/);
  assert.match(appSource,/localStorage\.setItem\(SHARED_PROJECTOR_STATE_KEY,JSON\.stringify\(dto\)\)/);
  assert.match(appSource,/if\(projectorChannel\)projectorChannel\.postMessage\(dto\);/);
  // Roulette keeps its channel and localStorage delivery for both question and rolling cues.
- assert.match(rouletteSource,/const projSync=typeof BroadcastChannel!=='undefined'\?new BroadcastChannel\('oral-exam-projector-sync'\):null;/);
+ assert.match(rouletteSource,/projectorChannelName\(COURSE_ID,mode\)/);
  assert.match(rouletteSource,/projSync\?\.postMessage\(dto\);/);
  assert.match(rouletteSource,/projSync\?\.postMessage\(rollCue\);/);
  assert.match(rouletteSource,/localStorage\.setItem\(PROJ_STATE_KEY,JSON\.stringify\(rollCue\)\)/,'rolling cue also reaches the projector through localStorage');
@@ -142,16 +142,17 @@ test('speech.js speaks through window.speechSynthesis and makes no fetch',async(
 
 function loadSw({failFile=null,fetchImpl=null,matchImpl=null}={}){
  const listeners={};
- const state={skipWaiting:0,deleted:[],claimed:0,cached:[],puts:[]};
- const cache={
+ const state={skipWaiting:0,deleted:[],claimed:0,cached:[],puts:[],globalMatches:[]};
+ const makeCache=name=>({
   add:async file=>{if(file===failFile)throw Error('cache add failed: '+file);state.cached.push(file);},
-  put:async req=>{state.puts.push(req);}
- };
+  put:async req=>{state.puts.push(req);},
+  match:async (req,opts)=>matchImpl?matchImpl(req,opts,name):undefined
+ });
  const caches={
-  open:async()=>cache,
+  open:async name=>makeCache(name),
   keys:async()=>['hsb-oral-studio-old','other-cache'],
   delete:async key=>{state.deleted.push(key);return true;},
-  match:async (req,opts)=>(matchImpl?matchImpl(req,opts):undefined)
+  match:async (req,opts)=>{state.globalMatches.push(req);return matchImpl?matchImpl(req,opts):undefined;}
  };
  const self={
   location:{origin:'https://exam.test'},
@@ -174,6 +175,7 @@ test('sw.js: install caches every core file and never calls skipWaiting()',async
  assert.ok(state.cached.includes('./index.html'));
  assert.ok(state.cached.includes('./app/app.js'));
  assert.ok(state.cached.includes('./app/backup.js'),'backup v2 module ships in the offline precache');
+ assert.ok(state.cached.includes('./assets/komorebi-countryside.webp'),'the shared empty-state artwork is available offline');
  assert.ok(state.cached.length>=20,'every core FILES entry is cached');
  assert.ok(!swSource.includes('allSettled'),'install no longer swallows cache failures');
 });
@@ -207,24 +209,84 @@ test('sw.js: activate cleans stale caches and claims clients',async()=>{
  assert.equal(state.claimed,1);
 });
 
-test('sw.js: fetch stays network-first with a cache fallback',async()=>{
+test('sw.js: core files and page shells are cache-first and never read a waiting cache',async()=>{
  const response={ok:true,type:'basic',clone:()=>({})};
- let fetched=null;
  {
-  const {listeners}=loadSw({fetchImpl:async request=>{fetched=request;return response;}});
+  const active={active:true};
+  let fetched=0;
+  const {listeners,state}=loadSw({fetchImpl:async()=>{fetched++;return response;},matchImpl:async(req,opts,name)=>name==='hsb-oral-studio-vdev-v10'?active:undefined});
   let respond;
   const request={method:'GET',url:'https://exam.test/app/app.js',mode:'cors',destination:'script'};
   listeners.fetch[0]({request,respondWith:p=>{respond=p;}});
-  assert.strictEqual(await respond,response,'network response wins while online');
-  assert.equal(fetched.url,request.url);
+  assert.strictEqual(await respond,active,'an active-cache hit wins while online');
+  assert.equal(fetched,0,'cached core files do not wait on the network');
+  assert.deepEqual(state.globalMatches,[],'the worker never searches other caches globally');
+ }
+ {
+  const shell={cached:true};
+  let fetched=0;
+  const {listeners,state}=loadSw({fetchImpl:async()=>{fetched++;throw Error('network must not be used');},matchImpl:async(req,opts,name)=>
+   name==='hsb-oral-studio-vdev-v10'&&String(req?.url||req).includes('/roulette.html')?shell:undefined});
+  let respond;
+  const request={method:'GET',url:'https://exam.test/roulette.html?course=HSB3102E&demo=1',mode:'navigate',destination:'document'};
+  listeners.fetch[0]({request,respondWith:p=>{respond=p;}});
+  assert.strictEqual(await respond,shell,'an online Roulette navigation uses its cached shell immediately');
+  assert.equal(fetched,0,'a cached course navigation never waits on the network');
+  assert.deepEqual(state.globalMatches,[],'cached navigation reads only the active cache');
+ }
+ {
+  const shell={cached:true},waiting={stale:true};
+  let fetched=0;
+  const {listeners,state}=loadSw({fetchImpl:async()=>{fetched++;throw Error('offline');},matchImpl:async(req,opts,name)=>{
+   if(name==='hsb-oral-studio-vdev-v10'&&(String(req?.url||req).includes('/index.html')||String(req?.url||req).includes('/roulette.html')))return shell;
+   if(name==='hsb-oral-studio-waiting')return waiting;
+  }});
+  let respond;
+  const request={method:'GET',url:'https://exam.test/roulette.html?course=HSB3102E&demo=1',mode:'navigate',destination:'document'};
+  listeners.fetch[0]({request,respondWith:p=>{respond=p;}});
+  assert.strictEqual(await respond,shell,'cached navigation uses the active cached shell even with query parameters');
+  assert.equal(fetched,0,'the cached navigation does not attempt the network');
+  assert.deepEqual(state.globalMatches,[],'a waiting cache cannot leak into navigation');
+ }
+ {
+  const shell={cached:true},waiting={stale:true};
+  let fetched=0;
+  const {listeners,state}=loadSw({fetchImpl:async()=>{fetched++;throw Error('offline');},matchImpl:async(req,opts,name)=>{
+   if(name==='hsb-oral-studio-vdev-v10'&&String(req?.url||req)==='https://exam.test/roulette.html')return shell;
+   if(name==='hsb-oral-studio-waiting')return waiting;
+  }});
+  let respond;
+  const request={method:'GET',url:'https://exam.test/roulette.html?course=HSB3102E&demo=1',mode:'navigate',destination:'document'};
+  listeners.fetch[0]({request,respondWith:p=>{respond=p;}});
+  assert.strictEqual(await respond,shell,'an active-cache miss falls back to the precached Roulette shell');
+  assert.equal(fetched,1,'the fallback follows one offline network attempt');
+  assert.deepEqual(state.globalMatches,[],'the waiting cache cannot fill a navigation miss');
+ }
+ {
+  let fetched=0;
+  const {listeners,state}=loadSw({fetchImpl:async()=>{fetched++;throw Error('offline');},matchImpl:async(req,opts,name)=>name==='hsb-oral-studio-waiting'?{stale:true}:undefined});
+  let respond;
+  const request={method:'GET',url:'https://exam.test/app/app.js',mode:'cors',destination:'script'};
+  listeners.fetch[0]({request,respondWith:p=>{respond=p;}});
+  assert.equal(await respond,undefined,'an active-cache miss cannot be filled by a waiting cache');
+  assert.equal(fetched,1,'an active-cache miss tries the network');
+  assert.deepEqual(state.globalMatches,[]);
+ }
+ {
+  const network={network:true};
+  const {listeners}=loadSw({fetchImpl:async()=>network,matchImpl:async()=>({stale:true})});
+  let respond;
+  const request={method:'GET',url:'https://exam.test/runtime-extra.js',mode:'cors',destination:'script'};
+  listeners.fetch[0]({request,respondWith:p=>{respond=p;}});
+  assert.strictEqual(await respond,network,'non-core runtime assets stay network-first');
  }
  {
   const cached={cached:true};
-  const {listeners}=loadSw({fetchImpl:async()=>{throw Error('offline');},matchImpl:async req=>String(req)==='./index.html'?cached:undefined});
+  const {listeners}=loadSw({fetchImpl:async()=>{throw Error('offline');},matchImpl:async(req,opts,name)=>name==='hsb-oral-studio-vdev-v10'?cached:undefined});
   let respond;
-  const request={method:'GET',url:'https://exam.test/index.html',mode:'navigate',destination:'document'};
+  const request={method:'GET',url:'https://exam.test/runtime-extra.js',mode:'cors',destination:'script'};
   listeners.fetch[0]({request,respondWith:p=>{respond=p;}});
-  assert.strictEqual(await respond,cached,'offline navigation falls back to the cached shell');
+  assert.strictEqual(await respond,cached,'non-core assets retain their offline fallback');
  }
 });
 
@@ -344,6 +406,10 @@ test('server runtime: loopback by default, no relay route, no secret injected in
   assert.ok(ready,`server did not report loopback binding (stdout: ${stdout})`);
   const page=await fetch(`http://127.0.0.1:${port}/index.html`);
   assert.equal(page.status,200);
+   const artwork=await fetch(`http://127.0.0.1:${port}/assets/komorebi-countryside.webp`);
+   assert.equal(artwork.status,200,'the original overview artwork is served');
+   assert.equal(artwork.headers.get('content-type'),'image/webp','WebP artwork has its correct MIME type');
+    assert.ok((await artwork.arrayBuffer()).byteLength>0,'the artwork response has a body');
   const html=await page.text();
   assert.ok(!/name="tts-token"/.test(html),'no token meta reaches the page even with APP_TTS_TOKEN set');
   assert.ok(!html.includes(secret),'the secret is never injected into HTML');

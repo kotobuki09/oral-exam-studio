@@ -6,7 +6,7 @@ import ttsHandler from './netlify/functions/tts.mjs';
 const root=path.dirname(fileURLToPath(import.meta.url));
 /* Version comes from package.json at runtime; nothing here hardcodes a release number. */
 const APP_VERSION=JSON.parse(await readFile(path.join(root,'package.json'),'utf-8')).version;
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.csv':'text/csv; charset=utf-8','.png':'image/png'};
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.csv':'text/csv; charset=utf-8','.png':'image/png','.webp':'image/webp'};
 const PORT=Number(process.env.PORT)||3000;
 /* Loopback only by default. The projector sync is same-browser (BroadcastChannel +
  * localStorage) from the instructor console to projector.html, so this server needs no

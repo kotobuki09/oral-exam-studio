@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import * as R from '../app/roulette-core.js';
+import {courseUrl} from '../app/courses.js';
 
 const root=new URL('../',import.meta.url);
 const read=p=>readFileSync(new URL(p,root),'utf8');
@@ -111,7 +112,8 @@ test('index.html is Home Studio and keeps the security pins',()=>{
 
 test('roulette.html is the one-screen roulette entry and keeps the security pins',()=>{
  assert.ok(rouletteHtml.includes('app/roulette.js'),'roulette.html boots the roulette app');
- assert.ok(rouletteHtml.includes('app/shell.css'),'the page-scoped stylesheet is the single sheet');
+ assert.ok(rouletteHtml.includes('app/styles.css'),'Roulette uses the shared stylesheet');
+ assert.ok(!rouletteHtml.includes('app/shell.css'),'the obsolete separate shell stylesheet is not loaded');
  assert.match(rouletteHtml,/base-uri 'self'/,'CSP pins base-uri like the studio entry');
  assert.match(rouletteHtml,/default-src 'self'/);
  assert.ok(rouletteHtml.includes('rel="apple-touch-icon"'));
@@ -146,9 +148,41 @@ test('trial mode and roulette actions are wired inside Studio and stay on the ac
  assert.match(appSource,/data-act="mode"|btn\([^\n]*'mode'/,'Studio exposes in-app Dùng thử mode switch');
  assert.match(appSource,/Quay dùng thử/,'Home Studio offers a Quay dùng thử button');
  assert.match(appSource,/goto-roulette-demo/,'Home Studio wires goto-roulette-demo action');
- assert.match(appSource,/\.\/roulette\.html/,'Studio routes roulette launch to roulette.html');
+ assert.match(appSource,/courseUrl\(COURSE_ID,\{demo:mode==='demo',page:'roulette\.html'\}\)/,'Studio routes roulette launch with course and mode');
  assert.match(rouletteSource,/data-act="toggle-demo"/,'Roulette exposes a Dùng thử toggle button');
- assert.match(rouletteSource,/\.\/index\.html/,'Roulette returns to Home Studio at index.html');
+ assert.match(rouletteSource,/courseUrl\(COURSE_ID,\{demo:mode==='demo',page:'index\.html'\}\)/,'Roulette returns to Home Studio with course and mode');
+});
+
+test('courseUrl keeps course and mode across pages without carrying a Studio hash',()=>{
+ const previousLocation=globalThis.location;
+ globalThis.location={href:'https://exam.test/studio.html?course=HSB3102E&demo=1#bank',pathname:'/studio.html',search:'?course=HSB3102E&demo=1',hash:'#bank'};
+ try{
+  const url=new URL(courseUrl('HSB3102E',{demo:true,page:'roulette.html'}));
+  assert.equal(url.pathname,'/roulette.html');
+  assert.equal(url.searchParams.get('course'),'HSB3102E');
+  assert.equal(url.searchParams.get('demo'),'1');
+  assert.equal(url.hash,'','a Studio hash cannot corrupt a Roulette question deep link');
+  const samePage=new URL(courseUrl('HSB3102E',{demo:true}));
+  assert.equal(samePage.pathname,'/studio.html');
+  assert.equal(samePage.hash,'#bank','same-page mode changes keep the current view');
+  globalThis.location={href:'https://exam.test/roulette.html?course=HSB3102E&demo=1#Q1',pathname:'/roulette.html',search:'?course=HSB3102E&demo=1',hash:'#Q1'};
+  const home=new URL(courseUrl('HSB3102E',{demo:true,page:'index.html'}));
+  assert.equal(home.pathname,'/index.html');
+  assert.equal(home.searchParams.get('course'),'HSB3102E');
+  assert.equal(home.searchParams.get('demo'),'1');
+  assert.equal(home.hash,'','a Roulette question hash cannot become a Studio view hash');
+ }finally{
+  if(previousLocation===undefined)delete globalThis.location;else globalThis.location=previousLocation;
+ }
+});
+
+test('malformed question hashes cannot break boot or hash navigation',()=>{
+ const source='return ('+rouletteSource.match(/const decodeHashId=(.*);/)[1]+');';
+ const decoder=new Function('location',source)({hash:'#%E0%A4%A'})();
+ assert.equal(decoder,'','an invalid UTF-8 percent sequence becomes an empty id');
+ assert.equal(new Function('location',source)({hash:'#Q%201'})(),'Q 1','valid encoded ids still decode');
+ assert.ok(!/=\s*decodeURIComponent\(location\.hash/.test(rouletteSource),'boot and hashchange both use the guarded decoder');
+ assert.equal((rouletteSource.match(/const hashId=decodeHashId\(\);/g)||[]).length,2,'boot and hashchange share the guard');
 });
 
 /* ---------- roulette.js behaviour contract ---------- */
@@ -184,7 +218,13 @@ test('bank download carries questions only — never students, attempts or audit
  assert.ok(i>=0,'an explicit export kind exists');
  const payload=rouletteSource.slice(i,i+260);
  assert.ok(!payload.includes('attempts')&&!payload.includes('students')&&!payload.includes('audit'),'private records stay out of the bank file');
- assert.match(rouletteSource,/kind:'HSB3102E_ORAL_BACKUP'/,'full backup keeps the restore-compatible shape');
+ const iBackup=rouletteSource.indexOf("if(act==='backup')");
+ const backup=rouletteSource.slice(iBackup,rouletteSource.indexOf('function importBank(',iBackup));
+ assert.match(backup,/createBackup\(S,\{mode,courseId:COURSE_ID,appVersion:APP_VERSION,exportedAt:C\.now\(\)\}\)/,'full backup uses the checksummed v2 envelope');
+ assert.match(backup,/JSON\.stringify\(backup,null,2\)/,'the download writes that v2 envelope');
+ assert.ok(!/kind:'HSB3102E_ORAL_BACKUP'/.test(backup),'Roulette no longer builds a legacy v1 backup');
+ assert.match(backup,/BACKUP_EXPORTED/,'the audit transaction remains');
+ assert.match(backup,/await refresh\(\)/,'the saved workspace is refreshed before export');
 });
 
 test('the draw keeps a capped, newest-first history for going back',()=>{
@@ -274,17 +314,27 @@ test('the whole list row opens the question, with state for screen readers',()=>
  assert.match(rouletteSource,/\$\('.v12-source-focus h2'\)\?\.focus\(\{preventScroll:true\}\);/,'viewing moves focus to the question');
 });
 
-test('print shows the question on paper without chrome',()=>{
+test('print shows the question and reels on paper without chrome',()=>{
  const css=read('app/styles.css');
- // The consolidator merges every print rule into one block and may split a grouped
- // selector into separate rules, so assert each selector independently.
  const start=css.indexOf('@media print{');
  assert.ok(start>=0,'a print stylesheet exists');
  const next=css.indexOf('\n@media',start+1);
  const print=(next<0?css.slice(start):css.slice(start,next)).replace(/\s+/g,'');
- for(const selector of ['.rq-topbar','.rq-reel-host','.rq-actions','.rq-library','.rq-foot']){
-  assert.match(print,new RegExp(selector.replace('.','\\.')+'\\{[^}]*display:none'),`print hides ${selector}`);
+ const rule=selector=>{
+  const escaped=selector.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const match=print.match(new RegExp('(?:^|,)'+escaped+'(?=[,{])([^}]*)\\{([^}]*)\\}'));
+  return match?.[2]||'';
+ };
+ for(const selector of ['.rq-topbar','.rq-actions','.rq-foot']){
+  assert.match(rule(selector),/display:none!important/,`print hides ${selector}`);
  }
+ assert.doesNotMatch(rule('.rq-reel-host'),/display:none/,'print preserves the question reel container');
+ assert.doesNotMatch(rule('.rq-reel-strip'),/display:none/,'print preserves the question reels');
+ assert.match(css,/\.rq-reel-strip\{[^}]*display:flex/,'the question reels use a visible layout');
+ assert.match(print,/:root,:root\[data-theme="dark"\]\{color-scheme:light/,'dark mode prints on light paper');
+ assert.match(print,/thead\{display:table-header-group\}/,'table headers repeat on each page');
+ assert.match(print,/details:not\(\[open\]\)>\*:not\(summary\)\{display:block!important\}/,'closed details still print their content');
+ assert.match(print,/box-shadow:none!important/,'print removes shadows');
 });
 
 test('import feedback is Vietnamese, merges new ids into the running cycle, and view writes only on change',()=>{

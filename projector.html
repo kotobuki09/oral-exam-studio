@@ -4,8 +4,8 @@
 <meta charset="utf-8"><meta name="app-version" content="">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#F7F3E8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111114" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F6F1E7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#181C1A" media="(prefers-color-scheme: dark)">
 <meta name="description" content="Màn hình trình chiếu câu hỏi thi vấn đáp, dữ kiện hỗ trợ và hướng dẫn trả lời dành cho sinh viên.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Oral Exam Studio">
@@ -21,7 +21,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>Oral Exam Studio | Màn hình câu hỏi</title>
 
-<link rel="stylesheet" href="app/shell.css">
+<link rel="stylesheet" href="app/styles.css">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/be-vietnam-pro-vietnamese-800-normal.woff2">
@@ -34,7 +34,7 @@
     <div class="proj-brand">
       <img src="icon.svg" width="32" height="32" alt="">
       <div class="proj-brand-text">
-        <p class="proj-eyebrow">Oral Exam</p>
+        <p class="proj-eyebrow">Oral Exam Studio</p>
         <span id="meta" class="proj-meta">Màn chiếu</span>
       </div>
     </div>
@@ -51,16 +51,16 @@
   <div class="arena-stage-wrapper">
     <section id="screen" class="proj-screen" tabindex="-1">
       <div class="proj-idle">
-        <span class="m-chapter">00 // MÀN CHIẾU</span>
-        <div class="proj-idle-mark" aria-hidden="true">◆</div>
+        <span class="proj-idle-label">Màn chiếu</span>
+        <div class="proj-idle-mark" aria-hidden="true">葉</div>
         <h2>Sẵn sàng</h2>
         <p class="proj-caption">Chờ giảng viên rút câu.</p>
       </div>
     </section>
   </div>
   <footer class="proj-understage" id="proj-understage" data-phase="waiting" aria-hidden="true">
-    <span class="proj-understage-sig"><i class="proj-understage-dot"></i><span>ORAL EXAM · MÀN CHIẾU</span></span>
-    <span class="proj-understage-note">Không hiển thị đáp án · Dữ liệu đồng bộ nội bộ</span>
+    <span class="proj-understage-sig"><i class="proj-understage-dot"></i><span>MÀN CHIẾU SINH VIÊN</span></span>
+    <span class="proj-understage-note">Không hiển thị đáp án · Đồng bộ trong cùng trình duyệt</span>
   </footer>
 </main>
 <script type="module" src="app/projector.js"></script>

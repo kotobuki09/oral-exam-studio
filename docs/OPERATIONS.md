@@ -35,12 +35,13 @@ The security model is deliberately small:
 ```text
 Studio (index.html, same origin, same profile)
   │  C.publicProjection() answer-free DTO
-  ├─▶ BroadcastChannel('oral-exam-projector-sync')  ─┐
-  └─▶ localStorage (same origin)                     ─┴─▶ Projector (projector.html)
+  ├─▶ BroadcastChannel(projectorChannelName(course,mode))  ─┐
+  └─▶ localStorage(projectorStateKey(course,mode))       ─┴─▶ Projector (projector.html)
                                                              no network API
 ```
 
-- **Transports:** a token-scoped `BroadcastChannel` plus the shared `BroadcastChannel`/`localStorage` pair for cross-window delivery within the same origin and browser profile. No HTTP endpoint is involved, so sync works offline.
+- **Transports:** token-scoped `BroadcastChannel` plus `localStorage` for cross-window delivery within the same origin and browser profile. Channel names, storage keys, and payload scope include the course and demo/real mode. No HTTP endpoint is involved, so sync works offline.
+- **Fresh-session rule:** opening the projector directly shows the waiting screen. It does not restore a previous student question from storage. The projector accepts a new answer-free DTO only from a live tab or an explicit session token in its URL.
 - **Requirement:** both windows must share scheme, host, port, browser, and profile. `localhost` and `127.0.0.1` are different origins; private windows and separate profiles are isolated.
 - **Failure mode:** if the projector window is closed or stale, reload only the projector and re-broadcast from Studio; Studio's IndexedDB state is authoritative. See the [operator runbook](OPERATOR_RUNBOOK.md#projector-reconnect-same-browser).
 - **Why no relay:** the former `/api/projector-sync` memory relay added a network service, a token in a URL, and an unauthenticated endpoint in exchange for cross-context convenience that the default same-browser setup does not need. Removing it reduces the default attack surface and keeps exam-room operation possible without a server API (ADR-001).
@@ -114,5 +115,5 @@ Studio (index.html, same origin, same profile)
 - `npm test` runs the domain, security, and integration test suite.
 - `npm run build` produces `dist/` and stamps the service-worker cache name from `package.json`.
 - `npm run lint` audits the public tree for rosters, private banks, and secrets.
-- `node tools/page-css.mjs --check` verifies `app/shell.css` matches the generated output from `app/styles.css`.
+- `node tools/page-css.mjs --check` verifies `app/shell.css` contains only the compatibility import for the canonical `app/styles.css`.
 - Changes to storage, backup format, sync transport, server bind defaults, speech, or service-worker update flow require an approved plan and evidence; see [DECISIONS.md](DECISIONS.md).

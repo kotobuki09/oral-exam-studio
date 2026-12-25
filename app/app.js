@@ -8,6 +8,7 @@ import {structuredQuestionIssues,autoAcceptStructuredQuestion} from './structure
 import {COURSE_ID,currentCourse,listCourses,addCourse,switchCourse,courseUrl,DEFAULT_COURSE,courseTopicsForMode,courseDisplayLabel} from './courses.js';
 import {speakQuestion,stopSpeech} from './speech.js';
 import {createBackup,verifyBackup,diffBackup,createRollbackSnapshot,backupSummary} from './backup.js';
+import {projectorChannelName,projectorStateKey,projectorHref as buildProjectorHref} from './projector-sync.js';
 const COURSE=currentCourse();
 const APP_VERSION=(document.querySelector('meta[name="app-version"]')?.content||'').trim()||'unknown';
 const COURSE_META=courseDisplayLabel(COURSE,mode);
@@ -30,7 +31,7 @@ const THEME_KEY='oral-studio-theme';
 function getTheme(){try{const v=localStorage.getItem(THEME_KEY);return v==='dark'||v==='light'?v:(window.matchMedia?.('(prefers-color-scheme: dark)').matches?'dark':'light');}catch{return 'light';}}
 function applyTheme(t){const next=t==='dark'?'dark':'light';document.documentElement.dataset.theme=next;try{localStorage.setItem(THEME_KEY,next);}catch{}}
 function toggleTheme(){applyTheme(getTheme()==='dark'?'light':'dark');if(S)render();}
-try{const savedTheme=localStorage.getItem(THEME_KEY);if(savedTheme==='dark'||savedTheme==='light')document.documentElement.dataset.theme=savedTheme;}catch{}
+try{const savedTheme=localStorage.getItem(THEME_KEY);document.documentElement.dataset.theme=savedTheme||getTheme();}catch{}
 window.addEventListener('storage',e=>{if(e.key===THEME_KEY&&(e.newValue==='dark'||e.newValue==='light')){document.documentElement.dataset.theme=e.newValue;if(S)render();}});
 let studentSort={col:'id',dir:'ascending'},gradeSort={col:'student',dir:'ascending'};
 const viCollator=new Intl.Collator('vi',{numeric:true,sensitivity:'base'});
@@ -75,10 +76,10 @@ function note(text,cls=''){return `<div class="note ${cls}">${text}</div>`;}
 function field(label,input,help=''){const id=/\bid="([^"]+)"/.exec(input)?.[1];const helpId=help&&id?`${id}-help`:'';const control=helpId?input.replace(/^<(input|select|textarea)\b/,`$& aria-describedby="${helpId}"`):input;return `<div class="field"><label${id?` for="${id}"`:''}>${label}</label>${control}${help?`<small class="muted"${helpId?` id="${helpId}"`:''}>${help}</small>`:''}</div>`;}
 function input(id,value='',placeholder='',type='text',name=''){return `<input id="${id}" type="${type}" value="${h(value)}" placeholder="${h(placeholder)}"${name?` aria-label="${h(name)}"`:''}${type==='search'?' autocomplete="off"':''}>`;}
 function select(id,options,val,name=''){return `<select id="${id}"${name?` aria-label="${h(name)}"`:''}>${options.map(([v,l])=>`<option value="${h(v)}" ${String(v)===String(val)?'selected':''}>${h(l)}</option>`).join('')}</select>`;}
-const PAGE_META={home:{n:'01',en:'OVERVIEW'},exam:{n:'02',en:'EXAM ROOM'},bank:{n:'03',en:'QUESTION BANK'},students:{n:'04',en:'CLASS ROSTER'},grades:{n:'05',en:'GRADEBOOK'},analytics:{n:'06',en:'ANALYTICS'},templates:{n:'07',en:'TEMPLATES'},backup:{n:'08',en:'SETTINGS & BACKUP'}};
+const PAGE_META={home:{},exam:{},bank:{},students:{},grades:{},analytics:{},templates:{},backup:{}};
 function pagehead(title,desc,actions=''){
- const key=PAGE_META[view]?view:'home',meta=PAGE_META[key];
- return `<div class="pagehead m-pagehead" data-reveal="head-${key}"><div class="m-pagehead-copy"><div class="m-heading-meta"><span class="m-chapter">${meta.n}</span><span class="m-meta-sep" aria-hidden="true">/</span><span class="m-meta-en">${meta.en}</span></div><h1><span class="m-title-vn">${title}</span></h1><p class="subtitle">${desc}</p></div><div class="btnrow m-pagehead-actions">${actions}</div><span class="m-vlabel" aria-hidden="true">ORAL EXAM</span></div>`;
+ const key=PAGE_META[view]?view:'home';
+ return `<div class="pagehead m-pagehead" data-reveal="head-${key}"><div class="m-pagehead-copy"><h1><span class="m-title-vn">${title}</span></h1><p class="subtitle">${desc}</p></div><div class="btnrow m-pagehead-actions">${actions}</div></div>`;
 }
 function toast(msg,error=false){
  if(error){const el=$(dialog.open?'#dialog-error':'#error-toast'),text=document.createElement('span'),dismiss=document.createElement('button');text.id=dialog.open?'dialog-error-message':'error-message';text.textContent=msg;dismiss.type='button';dismiss.dataset.act='dismiss-error';dismiss.textContent='Đóng thông báo';el.replaceChildren(text,dismiss);el.classList.add('is-open');return;}
@@ -107,11 +108,30 @@ function setMobileMenu(open){
 mobileNavigation.addEventListener('change',()=>setMobileMenu(false));
 $('.skip-link').addEventListener('click',e=>{e.preventDefault();$('#content')?.focus();$('#content')?.scrollIntoView({block:'start'});});
 function navigate(v){stopSpeech();setMobileMenu(false);view=v;location.hash=v;render();$('#content')?.focus();}
+function renderCover(){
+ const studio=courseUrl(COURSE_ID,{page:'studio.html'});
+ const roulette=courseUrl(COURSE_ID,{page:'roulette.html'});
+ app.innerHTML=`<main id="content" class="cover" tabindex="-1">
+ <nav aria-label="Trang chủ"><span class="brush" role="img" aria-label="Oral Exam Studio"></span>
+ <button data-act="about">Giới thiệu</button><button data-act="features">Tính năng</button><button data-act="help">Hướng dẫn</button>
+ <a href="${h(courseUrl(COURSE_ID,{demo:true,page:'studio.html'}))}">Dùng thử</a></nav>
+ <section class="spread"><h1><span class="sr-only">Oral Exam Studio</span></h1>
+ <div class="cover-copy"><p>Không gian thi vấn đáp cho giảng viên</p>
+ <a href="${h(studio)}">Mở Studio →</a><a href="${h(roulette)}">Quay câu hỏi</a></div></section>
+ <section class="contents" tabindex="-1" aria-label="Tính năng">
+ <div lang="ja" aria-hidden="true"></div>
+ ${[['bank','Ngân hàng câu hỏi'],['exam','Phòng thi'],['grades','Bảng điểm']].map(([key,label])=>`<a href="${h(studio.split('#')[0])}#${key}"><span></span>${label} <b>→</b></a>`).join('')}
+ </section></main>`;
+}
 function render(){
  const active=document.activeElement,focusId=active?.id,selection=active?.selectionStart;
  const pendingComment=focusId==='feedback'?{assignment:active.dataset.assignment,value:active.value}:null;
  const nav=[['home','Tổng quan','home'],['exam','Phòng thi','exam'],['bank','Ngân hàng','bank'],['students','Lớp & sinh viên','students'],['grades','Bảng điểm','grades'],['analytics','Phân tích','analytics'],['templates','Biểu mẫu','download'],['backup','Cài đặt & sao lưu','backup']];
  if(!nav.some(x=>x[0]===view))view='home';
+ if(!location.hash&&mode==='real'&&!/studio\.html$/i.test(location.pathname)&&!new URLSearchParams(location.search).has('course')){
+  document.body.dataset.page='cover';
+  renderCover();return;
+ }
  document.body.dataset.page=view;
  const e=currentExam();
  const courseSwitch=`<div class="v11-course-switch"><label for="course-picker">Học phần</label><select id="course-picker" aria-label="Học phần đang mở">${listCourses().map(c=>`<option value="${h(c.id)}" ${c.id===COURSE_ID?'selected':''}>${h(courseDisplayLabel(c,mode).option)}</option>`).join('')}</select><button type="button" data-act="new-course" title="Thêm học phần">+ Học phần</button></div>`;
@@ -125,10 +145,10 @@ function render(){
   </div>
   <aside class="sidebar" id="navigation" aria-label="Điều hướng chính">
    <button class="mobile-menu v12-nav-close" data-act="toggle-menu" aria-label="Đóng điều hướng" aria-controls="navigation" aria-expanded="${document.body.classList.contains('menu-open')&&mobileNavigation.matches}">Đóng điều hướng ×</button>
-   <nav aria-label="Điều hướng chính">${nav.map(([v,t])=>`<button class="navbtn ${view===v?'active':''}" data-act="nav" data-view="${v}" ${view===v?'aria-current="page"':''}><span>${t}</span></button>`).join('')}</nav>
-   <div class="v4-nav-extras"><button data-act="goto-roulette" title="Mở màn quay câu hỏi nhanh"><span>Quay câu hỏi</span></button><button data-act="goto-roulette-demo" title="Quay thử câu hỏi với dữ liệu mẫu tách biệt"><span>Quay dùng thử</span></button><button data-act="projector" title="Mở màn chiếu cho sinh viên"><span>Mở màn chiếu</span></button><button data-act="help"><span>Hướng dẫn</span></button></div>
+   <nav aria-label="Điều hướng chính">${nav.map(([v,t,icon])=>`<button class="navbtn ${view===v?'active':''}" data-act="nav" data-view="${v}" ${view===v?'aria-current="page"':''}>${ico(icon)}<span>${t}</span></button>`).join('')}</nav>
+   <div class="v4-nav-extras"><button data-act="goto-roulette" title="Mở màn quay câu hỏi nhanh">${ico('exam')}<span>Quay câu hỏi</span></button><button data-act="goto-roulette-demo" title="Quay thử câu hỏi với dữ liệu mẫu tách biệt">${ico('play')}<span>Quay dùng thử</span></button><button data-act="projector" title="Mở màn chiếu cho sinh viên">${ico('desktop')}<span>Mở màn chiếu</span></button><button data-act="help">${ico('help')}<span>Hướng dẫn</span></button></div>
    <div class="sa-quick-row"><button type="button" class="sa-quick-create" data-act="nav" data-view="exam">${ico('plus')}<span>Mở phòng thi</span></button><button type="button" class="sa-quick-icon" data-act="goto-roulette" title="Quay câu hỏi nhanh" aria-label="Quay câu hỏi nhanh">${ico('timer')}</button></div>
-   <div class="v6-nav-caption">Điều hành kỳ thi</div><div class="v6-rail-separator"></div><div class="v6-nav-caption">Công cụ</div>
+
    <div class="side-bottom v6-course-foot"><div class="sa-side-card"><span class="v6-course-label">${ico('shield')} Dữ liệu cục bộ</span><p>Lưu trên trình duyệt này. Xuất bản sao sau mỗi buổi thi.</p></div><div class="sa-user-row"><span class="v6-user" aria-hidden="true">GV</span><div class="sa-user-meta"><strong>Giảng viên</strong><small>${mode==='demo'?'Chế độ dùng thử':h(COURSE_META.label)}</small></div></div></div>
   </aside>
  </header>
@@ -203,23 +223,20 @@ function v8HomeView(){
  const count=C.qualityBank(S).length;
  if(mode!=='demo'&&!S.questions.length&&!S.students.length&&!S.exams.length){
   return `<div class="v8-dashboard">
-   <header class="v8-heading m-panel m-panel-hero" data-reveal="home-hero"><div class="m-speedlines" aria-hidden="true"></div><div class="v8-hero-copy"><div class="m-heading-meta"><span class="m-chapter">01</span><span class="m-meta-sep" aria-hidden="true">/</span><span class="m-meta-en">EXAM OVERVIEW</span></div><div class="v8-kicker">${h(COURSE_META.label)} <span>·</span> ${h(COURSE_META.title)}</div><h1><span class="m-title-vn">Bắt đầu kỳ thi vấn đáp</span></h1><p class="subtitle">Phòng thi trống — nạp câu hỏi và tạo lớp trong ba bước.</p></div><div class="v8-header-actions">${btn('Dùng thử','mode','title="Mở không gian dùng thử tách biệt"','v8-button-light')}${btn('+ Học phần mới','new-course','','primary m-cta')}</div><span class="m-vlabel" aria-hidden="true">VẤN ĐÁP</span></header>
+   <header class="v8-heading m-panel m-panel-hero" data-reveal="home-hero"><figure class="komorebi-art"><img src="assets/komorebi-countryside.webp" alt="Một ngôi lớp giữa ruộng bậc thang và một linh vật nhỏ đội lá." width="1536" height="864"><figcaption>Một không gian yên tĩnh để bắt đầu buổi học.</figcaption></figure><div class="chapter-art" aria-hidden="true"><i></i><i></i></div><div class="v8-hero-copy"><h1><span class="m-title-vn">Bắt đầu kỳ thi vấn đáp</span></h1><p class="subtitle">Nạp câu hỏi và tạo lớp để bắt đầu.</p></div><div class="v8-header-actions">${btn('Dùng thử','mode','title="Mở không gian dùng thử tách biệt"','v8-button-light')}${btn('+ Học phần mới','new-course','','primary m-cta')}</div></header>
    <section class="v12-onboard" aria-label="Thiết lập nhanh 3 bước" data-reveal="home-onboard">
     <div class="v12-onboard-steps">
      <article class="v12-onboard-step m-paper" data-reveal="home-onboard-1">
-      <span class="v12-step-num">01</span>
       <h2>Nạp câu hỏi</h2>
       <p>Gõ từng câu hoặc nhập Excel, CSV, JSON — không cần chia nhóm A/B.</p>
       <div class="btnrow">${btn('+ Thêm câu hỏi','new-question','','primary m-cta')}${btn('Nhập file','import-bank')}</div>
      </article>
      <article class="v12-onboard-step m-paper" data-reveal="home-onboard-2">
-      <span class="v12-step-num">02</span>
       <h2>Tạo lớp</h2>
       <p>Dán danh sách từ Excel hoặc mỗi người một dòng — hệ thống tự tạo đợt thi đi kèm.</p>
       <div class="btnrow">${btn('+ Tạo lớp nhanh','new-class','','primary m-cta')}</div>
      </article>
      <article class="v12-onboard-step is-muted m-paper" data-reveal="home-onboard-3">
-      <span class="v12-step-num">03</span>
       <h2>Mở phòng thi</h2>
       <p>Chọn sinh viên, rút hai câu, chấm một đầu điểm và xuất bảng điểm.</p>
       <div class="btnrow">${btn('Xem phòng thi','nav','data-view="exam"','v8-button-light')}${btn('Tải biểu mẫu','nav','data-view="templates"','v8-button-light')}</div>
@@ -260,7 +277,7 @@ function v8HomeView(){
  ];
  const allReady=readiness.every(i=>i.ok);
  return `<div class="v8-dashboard">
- <header class="v8-heading m-panel m-panel-hero" data-reveal="home-hero"><div class="m-speedlines" aria-hidden="true"></div><div class="v8-hero-copy"><div class="m-heading-meta"><span class="m-chapter">01</span><span class="m-meta-sep" aria-hidden="true">/</span><span class="m-meta-en">EXAM OVERVIEW</span>${allReady?'<span class="m-hanko" aria-hidden="true">OK</span>':''}</div><div class="v8-kicker">${h(COURSE_META.label)} <span>·</span> ${h(exam?.name||'Chưa chọn đợt thi')}${mode==='demo'?' <span>·</span> <b class="v8-demo-tag">Dùng thử</b>':''}</div><h1><span class="m-title-vn">Tổng quan kỳ thi</span></h1><p class="subtitle">Lớp, lượt thi và ngân hàng câu hỏi — trong một nhịp.</p></div><div class="v8-header-actions">${btn('Màn chiếu','projector','title="Mở màn chiếu cho sinh viên (Màn 2)"','v8-button-light')}${btn('Ngân hàng câu hỏi','nav','data-view="bank"','v8-button-light')}${btn('Mở phòng thi','nav','data-view="exam"','primary m-cta')}</div><span class="m-vlabel" aria-hidden="true">VẤN ĐÁP</span></header>
+ <header class="v8-heading m-panel m-panel-hero" data-reveal="home-hero"><div class="chapter-art" aria-hidden="true"><i></i><i></i></div><div class="v8-hero-copy"><h1><span class="chapter-title" lang="ja" aria-hidden="true">口頭試問</span><span class="m-title-vn">Tổng quan kỳ thi</span></h1><p class="subtitle">Theo dõi tiến độ và chọn sinh viên tiếp theo. ${mode==='demo'?'<b class="v8-demo-tag">Dùng thử</b>':''}</p></div><div class="v8-header-actions">${btn('Màn chiếu','projector','title="Mở màn chiếu cho sinh viên (Màn 2)"','v8-button-light')}${btn('Ngân hàng câu hỏi','nav','data-view="bank"','v8-button-light')}${btn('Mở phòng thi','nav','data-view="exam"','primary m-cta')}</div></header>
   <section class="v12-readiness-strip m-rail" aria-label="Kiểm tra sẵn sàng phòng thi" data-reveal="home-ready">${readiness.map(item=>`<button type="button" class="v12-ready-pill ${item.ok?'is-ok':'is-warn'}" data-act="${item.act}" ${item.extra} title="${h(item.title)}"><span class="v12-ready-dot" aria-hidden="true">${item.ok?'✓':'!'}</span><div><small>${h(item.label)}</small><strong>${h(item.val)}</strong></div></button>`).join('')}</section>
   <div class="v8-facts m-bento-grid" role="group" aria-label="Tình trạng kỳ thi"><div class="v8-fact v8-fact-major m-kpi-card" data-reveal="home-kpi-1"><span class="sa-kpi-icon" aria-hidden="true">${ico('students')}</span><span class="sa-kpi-label">Tiến độ lớp</span><div class="sa-kpi-val"><strong>${done}<small> / ${students.length}</small></strong><em class="sa-delta">${progress}%</em></div><div class="v8-mini-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}" aria-label="Tiến độ lớp: ${progress}%"><i data-meter="${progress}"></i></div><p>${progress}% đã hoàn tất</p></div><div class="v8-fact m-kpi-card" data-reveal="home-kpi-2"><span class="sa-kpi-icon" aria-hidden="true">${ico('bank')}</span><span class="sa-kpi-label">Sẵn sàng rút</span><div class="sa-kpi-val"><strong>${count}</strong><em class="sa-delta ${count>=2?'is-positive':'is-warn'}">${count>=2?'Đủ rút':'Cần thêm'}</em></div><p>Dùng được ngay</p></div><div class="v8-fact m-kpi-card" data-reveal="home-kpi-3"><span class="sa-kpi-icon" aria-hidden="true">${ico('analytics')}</span><span class="sa-kpi-label">Điểm trung bình</span><div class="sa-kpi-val"><strong>${avg===null?'—':avg.toFixed(2)}<small> / 10</small></strong><em class="sa-delta">${scores.length} lượt</em></div><p>Từ lượt đã chốt</p></div><div class="v8-fact m-kpi-card" data-reveal="home-kpi-4"><span class="sa-kpi-icon" aria-hidden="true">${ico('timer')}</span><span class="sa-kpi-label">Thời lượng mỗi câu</span><div class="sa-kpi-val"><strong>${exam?.time_limit_seconds||120}<small> giây</small></strong><em class="sa-delta">2 câu/lượt</em></div><p>${(exam?.time_limit_seconds||120)*2} giây mỗi sinh viên</p></div></div>
   <div class="v8-desk-grid">
@@ -271,7 +288,7 @@ function v8HomeView(){
    </section>
    <aside class="v8-queue m-panel m-bento-rail" data-reveal="home-queue" aria-label="Danh sách thứ tự thi"><div class="v8-area-title"><div><h2>Danh sách chờ</h2></div>${btn('Danh sách đầy đủ '+ico('arrow'),'nav','data-view="students"','v8-link')}</div><div class="v8-queue-head"><span>${done} / ${students.length} hoàn tất</span><strong>${progress}%</strong></div><div class="v8-queue-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}" aria-label="Tiến độ danh sách chờ"><i data-meter="${progress}"></i></div><div class="v8-queue-list">${queue.slice(0,5).map(st=>{const finished=relevant.some(a=>a.student_id===st.student_id&&a.status==='COMPLETED');const active=st.student_id===studentId;return `<div class="v8-queue-row ${active?'is-current':''}"><div class="v8-queue-identity"><strong>${h(st.full_name)}</strong><small>${h(st.student_id)}</small></div><span class="v8-queue-status">${finished?'Đã thi':active?'Đang chọn':'Chờ thi'}</span>${!finished?btn('Mở','go-student',`data-id="${h(st.student_id)}"`,'v8-queue-open'):''}</div>`}).join('')||'<p class="v8-empty">Chưa có sinh viên — tạo lớp hoặc nhập danh sách.</p>'}</div><div class="v8-queue-footer">${btn('Nhập / quản lý sinh viên','nav','data-view="students"','v8-button-light')}</div></aside>
   </div>
-  <section class="v8-course-coverage m-panel" data-reveal="home-coverage"><div class="v8-area-title"><div><h2>Phạm vi ngân hàng</h2></div>${btn('Xem câu hỏi '+ico('arrow'),'nav','data-view="bank"','v8-link')}</div><div class="v8-coverage-list">${coverage.map(l=>`<div class="v8-coverage-item"><span class="v8-coverage-index">${String(l.no).padStart(2,'0')}</span><span class="v8-coverage-name">${h(l.name)}</span><span class="v8-coverage-track" aria-hidden="true"><i data-meter="${Math.max(2,Math.round(100*l.count/maxCoverage))}"></i></span><strong>${l.count}</strong></div>`).join('')}</div></section>
+  <section class="v8-course-coverage m-panel" data-reveal="home-coverage"><div class="v8-area-title"><div><h2>Phạm vi ngân hàng</h2></div>${btn('Xem câu hỏi '+ico('arrow'),'nav','data-view="bank"','v8-link')}</div><div class="v8-coverage-list">${coverage.map(l=>`<div class="v8-coverage-item"><span class="v8-coverage-name">${h(l.name)}</span><span class="v8-coverage-track" aria-hidden="true"><i data-meter="${Math.max(2,Math.round(100*l.count/maxCoverage))}"></i></span><strong>${l.count}</strong></div>`).join('')}</div></section>
   <footer class="v8-footer-note">${ico('info')} ${mode==='demo'?'Dữ liệu thử nghiệm tách biệt với điểm chính thức.':'Dữ liệu lưu cục bộ trong trình duyệt.'} Hãy xuất bản sao lưu sau mỗi buổi thi.</footer>
  </div>`;
 }
@@ -482,7 +499,7 @@ function examView(){
  const students=S.students.filter(s=>s.class_name===e?.class_name);const shownStudents=students.filter(s=>!examStudentTerm||s.student_id===studentId||C.normalize(s.student_id+' '+s.full_name).includes(C.normalize(examStudentTerm)));
  top+=`<div class="v12-state-bar" role="status" aria-live="polite"><div class="v12-state-pill is-${wf.tone}"><span>Bước ${h(wf.step)}</span><strong>${h(wf.label)}</strong></div><div class="v12-mode-group" role="group" aria-label="Chế độ hiệu ứng rút đề"><span>Hiệu ứng</span>${[['focused','Tức thì'],['balanced','Cân bằng'],['showtime','Sân khấu']].map(([k,lbl])=>`<button type="button" class="v12-mode-btn ${mMode===k?'is-active':''}" data-act="set-motion-mode" data-mode="${k}" aria-pressed="${mMode===k}">${lbl}</button>`).join('')}</div></div>`;
  top+=`<section class="v8-exam-selectors m-panel" aria-label="Chọn đợt thi và sinh viên" data-reveal="exam-selectors"><div class="v8-picker-grid"><div class="v8-picker-field"><label for="exam-select">Đợt thi</label>${select('exam-select',S.exams.map(ex=>[ex.id,ex.name]),examId)}</div><div class="v8-picker-field"><label for="exam-student-find">Tìm sinh viên</label>${input('exam-student-find',examStudentTerm,'Mã hoặc họ tên')}</div><div class="v8-picker-field"><label for="student-select">Sinh viên</label>${select('student-select',[['','Chọn sinh viên...'],...shownStudents.map(st=>[st.student_id,st.student_id+' · '+st.full_name])],studentId)}</div></div><details class="v8-exam-options"><summary>Quy định &amp; thiết lập đề thi <span> Bài ${h(e.lectures.join(', '))} · ${e.time_limit_seconds}s/câu</span></summary><div class="v8-option-body"><p>${e.pair_mode==='ab'?'Rút 1 câu A + 1 câu B':e.pair_mode==='any'?'Rút tự do (không bắt buộc A/B)':'Rút linh hoạt tự động'} · ${e.allow_reuse?'Cho phép lặp có kiểm soát':'Không lặp họ câu'} · ${e.allow_same_lecture?'Hai câu có thể cùng bài':'Hai câu thuộc các bài khác nhau'}</p>${btn('Kiểm tra sức chứa','capacity','','small')}${btn('Chính sách lặp','reuse-policy','','small')}${btn('VI / EN','language','','small')}</div></details></section>`;
-  if(!studentId)return top+`<section class="v12-ready m-panel" data-reveal="exam-ready"><div><span class="v12-eyebrow">Sẵn sàng bắt đầu</span><h2>Chọn sinh viên để mở lượt thi.</h2><p>Hai câu — từ phạm vi ngân hàng đã chọn.</p><div class="v12-protocol"><div><b>01</b><span>Chọn sinh viên từ danh sách phía trên.</span></div><div><b>02</b><span>Rút Câu 1, chấm tối đa 5 điểm.</span></div><div><b>03</b><span>Mở Câu 2, chấm tối đa 5 điểm.</span></div><div><b>04</b><span>Hoàn tất và lưu tổng điểm /10.</span></div></div><div class="v12-ready-note">${ico('shield')} Cặp câu được khóa khi bắt đầu rút đề.</div>${mode==='demo'?'<p class="tiny muted v12-ready-hint">Lớp demo dùng dữ liệu sinh viên giả lập.</p>':''}</div><aside class="v12-ready-ticket m-paper"><span>Cấu trúc lượt thi</span><div class="v12-ready-pair"><div><b>01</b><strong>Câu 1 · 5đ</strong><small>Chấm tối đa 5</small></div><div><b>02</b><strong>Câu 2 · 5đ</strong><small>Mở khi cần</small></div></div><small>Hai câu khóa cùng lượt. Tổng điểm chốt khi hoàn tất.</small>${btn('Chọn sinh viên','dashboard-pick-student','','primary m-cta')}</aside></section>`;
+  if(!studentId)return top+`<section class="v12-ready m-panel" data-reveal="exam-ready"><div><h2>Chọn sinh viên để mở lượt thi.</h2><p>Hai câu — từ phạm vi ngân hàng đã chọn.</p><div class="v12-protocol"><div><b>01</b><span>Chọn sinh viên từ danh sách phía trên.</span></div><div><b>02</b><span>Rút Câu 1, chấm tối đa 5 điểm.</span></div><div><b>03</b><span>Mở Câu 2, chấm tối đa 5 điểm.</span></div><div><b>04</b><span>Hoàn tất và lưu tổng điểm /10.</span></div></div><div class="v12-ready-note">${ico('shield')} Cặp câu được khóa khi bắt đầu rút đề.</div>${mode==='demo'?'<p class="tiny muted v12-ready-hint">Lớp demo dùng dữ liệu sinh viên giả lập.</p>':''}</div><aside class="v12-ready-ticket m-paper"><span>Cấu trúc lượt thi</span><div class="v12-ready-pair"><div><b>01</b><strong>Câu 1 · 5đ</strong><small>Chấm tối đa 5</small></div><div><b>02</b><strong>Câu 2 · 5đ</strong><small>Mở khi cần</small></div></div><small>Hai câu khóa cùng lượt. Tổng điểm chốt khi hoàn tất.</small>${btn('Chọn sinh viên','dashboard-pick-student','','primary m-cta')}</aside></section>`;
  const student=S.students.find(s=>s.student_id===studentId);if(!student)return top;
  top+=`<div class="examtoolbar"><div><div class="studentname">${h(student.full_name)}</div><div class="exammeta">${h(student.student_id)} \u00b7 ${h(student.class_name)} ${a?`\u00b7 L\u01b0\u1ee3t ${a.attempt_no}`:''}</div></div><div class="btnrow">${tag(STATUS[a?.status||'PENDING'],a?.status==='COMPLETED'?'green':'')}${a?.assignments.length?btn('T\u1ea1m ho\u00e3n','postpone','','small',a.status==='COMPLETED'||a.status==='ABSENT'):btn('V\u1eafng','absent','','small',a?.status==='ABSENT')}${btn('Sinh vi\u00ean ti\u1ebfp \u2192','next-student','','small')}</div></div>`;
  if(a?.status==='ABSENT')return top+`<section class="panel empty m-paper" data-reveal="exam-absent"><div class="big">\u0110\u00e3 \u0111\u00e1nh d\u1ea5u v\u1eafng</div>${btn('T\u1ea1o l\u01b0\u1ee3t thi b\u1ed5 sung','retake','','primary m-cta')}</section>`;
@@ -496,7 +513,7 @@ function examView(){
  const replaced=a.assignments.filter(y=>y.slot===x.slot&&y.active===false);
  const replacedNote=replaced.length?`<div class="v8-replaced-info">${ico('info')} Đã đổi từ câu <strong>${h(replaced.map(r=>r.snapshot.id).join(', '))}</strong> (${h(replaced.map(r=>r.replacement_reason||'Không có lý do').join('; '))})</div>`:'';
  top+=`<div class="c9-assigned-band"><span>Đã khóa đề · Câu ${x.slot} · <strong>${h(q.id)}</strong></span><small>Bài ${h((q.lecture_ids||[]).join(', '))} · ${xs[1]?.exposed_at?'Đã mở cả 2 câu':'Bấm Câu 2 để mở ngay khi cần'}</small></div>`;
- top+=`<div class="exam-progress"><div class="exam-phase ${xs[0].exposed_at?'is-done':'is-current'}"><span class="phase-index">01</span><span class="phase-label">Câu 1 ${s1!==null?`(${s1}/5)`:''}</span></div><div class="exam-phase ${xs[1].exposed_at?'is-current':''}"><span class="phase-index">02</span><span class="phase-label">Câu 2 ${s2!==null?`(${s2}/5)`:''}</span></div></div><div class="m-gutter" aria-hidden="true">EXAM ROOM</div><div class="examgrid"><div class="exam-question-shell"><section class="questionhero m-panel"><div class="panelheader"><div class="slotnav">${xs.map(y=>{const yScore=C.scoreTotal(y.scores,y.snapshot.rubric),yg=C.normalizeQuestionGroup(y.snapshot.question_group);return btn(`Câu ${y.slot}${yg==='A'||yg==='B'?' / '+yg:''}${yScore!==null?` (${yScore}/5)`:''}`,'slot',`data-slot="${y.slot}"`,y.slot===x.slot?'selected':'',false);}).join('')}</div><div><div class="timer-caption">Thời gian trả lời</div><span class="timer" id="timer-value">02:00</span></div></div><div class="progressline">${h(q.id)} \u00b7 Bài ${q.lecture_ids.join(' / ')}${C.normalizeQuestionGroup(q.question_group)==='ALL'?'':` \u00b7 Nhóm ${h(C.normalizeQuestionGroup(q.question_group))}`}</div>${replacedNote}${contentQuestion(q,S.settings.language)}</section><div class="panel v12-answer-controls"><div class="btnrow">${done ? `<span class="tag green">Đã chốt điểm</span>` : x.timer.end_at===null  ? btn(`${ico('play')} Bắt đầu trả lời`,'timer','data-action="start"','primary')  : btn(`Tạm dừng`,'timer','data-action="pause"')}${btn('Đọc lại câu hỏi','speak-question','','ghost',done)}${btn('Đổi câu có lý do','replace','','',done)}${x.slot===2?btn('← Quay lại Câu 1','slot','data-slot="1"','ghost'):btn('Sang Câu 2 →','slot','data-slot="2"','ghost')}<span class="tiny muted">Hết giờ không tự trừ điểm. Đồng hồ chỉ để giữ nhịp.</span></div></div>
+ top+=`<div class="exam-progress"><div class="exam-phase ${xs[0].exposed_at?'is-done':'is-current'}"><span class="phase-label">Câu 1 ${s1!==null?`(${s1}/5)`:''}</span></div><div class="exam-phase ${xs[1].exposed_at?'is-current':''}"><span class="phase-label">Câu 2 ${s2!==null?`(${s2}/5)`:''}</span></div></div><div class="examgrid"><div class="exam-question-shell"><section class="questionhero m-panel"><div class="panelheader"><div class="slotnav">${xs.map(y=>{const yScore=C.scoreTotal(y.scores,y.snapshot.rubric),yg=C.normalizeQuestionGroup(y.snapshot.question_group);return btn(`Câu ${y.slot}${yg==='A'||yg==='B'?' / '+yg:''}${yScore!==null?` (${yScore}/5)`:''}`,'slot',`data-slot="${y.slot}"`,y.slot===x.slot?'selected':'',false);}).join('')}</div><div><div class="timer-caption">Thời gian trả lời</div><span class="timer" id="timer-value">02:00</span></div></div><div class="progressline">${h(q.id)} \u00b7 Bài ${q.lecture_ids.join(' / ')}${C.normalizeQuestionGroup(q.question_group)==='ALL'?'':` \u00b7 Nhóm ${h(C.normalizeQuestionGroup(q.question_group))}`}</div>${replacedNote}${contentQuestion(q,S.settings.language)}</section><div class="panel v12-answer-controls"><div class="btnrow">${done ? `<span class="tag green">Đã chốt điểm</span>` : x.timer.end_at===null  ? btn(`${ico('play')} Bắt đầu trả lời`,'timer','data-action="start"','primary')  : btn(`Tạm dừng`,'timer','data-action="pause"')}${btn('Đọc lại câu hỏi','speak-question','','ghost',done)}${btn('Đổi câu có lý do','replace','','',done)}${x.slot===2?btn('← Quay lại Câu 1','slot','data-slot="1"','ghost'):btn('Sang Câu 2 →','slot','data-slot="2"','ghost')}<span class="tiny muted">Hết giờ không tự trừ điểm. Đồng hồ chỉ để giữ nhịp.</span></div></div>
  ${(()=>{const ansItems=C.questionAnswers(q);const fVi=String(q.optional_follow_up_vi||'').trim(),fEn=String(q.optional_follow_up||'').trim(),fDup=fVi&&fEn&&fVi===fEn;const alts=Array.isArray(q.acceptable_alternatives)?q.acceptable_alternatives.filter(Boolean):[];const refs=Array.isArray(q.source_refs)?q.source_refs:[];const mistakes=Array.isArray(q.common_misconceptions)?q.common_misconceptions.filter(Boolean):[];return `<details class="panel answerpanel m-panel" open><summary>${ico('shield')} Đáp án kỳ vọng &amp; gợi mở <span class="v12-answer-badge">Chỉ giảng viên · Không hiện trên màn chiếu</span></summary><div class="answer-content">${ansItems.length?(ansItems.length===1?`<p class="v12-answer-single">${ansItems[0].vi?`<span class="bi-vi-text" lang="vi">${h(ansItems[0].vi)}</span>`:''}${ansItems[0].en?`${ansItems[0].vi?'<br>':''}<span lang="en">${h(ansItems[0].en)}</span>`:''}</p>`:`<ul class="plainlist">${ansItems.map(a=>`<li>${a.vi?`<span class="bi-vi-text" lang="vi">${h(a.vi)}</span>`:''}${a.en?`${a.vi?'<br>':''}<span lang="en">${h(a.en)}</span>`:''}</li>`).join('')}</ul>`):`<p class="tiny muted">Câu hỏi này chưa kèm đáp án kỳ vọng. Giảng viên vẫn chấm bình thường hoặc có thể bổ sung trong Ngân hàng câu hỏi.</p>`}${mistakes.length?note('<b>Ngộ nhận:</b> '+mistakes.map(h).join('; '),'warn'):''}${fVi||fEn?`<p class="tiny"><b>Gợi mở:</b> ${fVi?`<span class="bi-vi-text" lang="vi">${h(fVi)}</span>`:''}${fEn&&!fDup?`${fVi?' · ':''}<span lang="en">${h(fEn)}</span>`:''}</p>`:''}${alts.length?`<p class="tiny muted">${h(alts.join(' '))}</p>`:''}${refs.length?`<details><summary>Nguồn &amp; phiên bản</summary><p class="tiny">${h(refs.map(r=>typeof r==='string'?r:`${r.file} - ${r.location}`).join('; '))} · v${q.version}</p></details>`:''}</div></details>`;})()}</div>
  <section class="panel examgrade m-panel"><div class="panelheader"><h2>Ch\u1ea5m \u0111i\u1ec3m nhanh (1 \u0111\u1ea7u \u0111i\u1ec3m)</h2>${tag(done?'\u0110\u00e3 ch\u1ed1t':'T\u1ef1 l\u01b0u nh\u00e1p',done?'green':'')}</div>
  <div class="v12-single-grade-box">
@@ -529,7 +546,7 @@ function gradesView(){const scoped=S.attempts.filter(a=>!gradeExam||a.exam_id===
  const activeAttempts=scoped.filter(a=>a.status==='IN_PROGRESS'||a.status==='READY'||a.status==='PAUSED').length;
  const average=stats.avg===null?null:stats.avg.toFixed(2);
  return pagehead(V.grades,'Điểm, nhận xét và lịch sử chấm; lượt thi lại không ghi đè.',btn('Xuất Excel','export-xlsx','','primary m-cta')+btn('Xuất CSV','export-grades')+btn('In bảng điểm','print-grades')+btn('Chi tiết JSON','export-details'))+
- `<section class="panel v12-report-panel m-panel" data-reveal="grades-report"><div class="v12-report-head"><div><span class="v12-eyebrow">Phân bố điểm tổng kết</span><h2>Báo cáo điểm theo từng lượt thi</h2></div><span>${stats.count} lượt đã chốt · thang điểm 10${stats.count?` · Cao nhất ${stats.max} · Thấp nhất ${stats.min} · Đạt (≥5) ${stats.passRate}%`:''}</span></div><div class="v12-hist" role="img" aria-label="Phân bố điểm tổng kết của các lượt đã chốt">${bins.map((b,i)=>`<div class="v12-hist-col"><b>${b}</b><div class="v12-hist-bar"><i data-meter-h="${b?Math.max(6,Math.round(b/maxBin*100)):0}"></i></div><span>${histLabels[i]}</span></div>`).join('')}</div></section>`+
+ `<section class="panel v12-report-panel m-panel" data-reveal="grades-report"><div class="v12-report-head"><div><h2>Báo cáo điểm theo từng lượt thi</h2></div><span>${stats.count} lượt đã chốt · thang điểm 10${stats.count?` · Cao nhất ${stats.max} · Thấp nhất ${stats.min} · Đạt (≥5) ${stats.passRate}%`:''}</span></div><div class="v12-hist" role="img" aria-label="Phân bố điểm tổng kết của các lượt đã chốt">${bins.map((b,i)=>`<div class="v12-hist-col"><b>${b}</b><div class="v12-hist-bar"><i data-meter-h="${b?Math.max(6,Math.round(b/maxBin*100)):0}"></i></div><span>${histLabels[i]}</span></div>`).join('')}</div></section>`+
  `<div class="v12-summary" role="group" aria-label="Tổng quan bảng điểm" data-reveal="grades-summary"><div><span>Đã chốt điểm</span><strong>${stats.count}</strong><small>${activeAttempts?`${activeAttempts} đang thi / tạm hoãn`:'Tất cả trong phạm vi'}</small></div><div><span>Điểm trung bình</span><strong>${average??'—'}<em>/ 10</em></strong><small>${stats.count?`Từ ${stats.min} đến ${stats.max}`:'Chỉ tính lượt đã chốt'}</small></div><div><span>Tỷ lệ đạt (≥ 5.0)</span><strong>${stats.count?stats.passRate:'—'}<em>${stats.count?'%':''}</em></strong><small>${stats.count?`${stats.passCount} / ${stats.count} lượt đạt`:'Chưa có dữ liệu'}</small></div><div><span>Lượt đã ghi</span><strong>${scoped.length}</strong><small>Bao gồm đang thi &amp; vắng</small></div></div>`+
  `<section class="panel v12-table-panel m-panel" data-reveal="grades-table"><div class="filterbar">${select('grade-exam',[['','T\u1ea5t c\u1ea3 \u0111\u1ee3t thi'],...S.exams.map(e=>[e.id,e.name])],gradeExam,'Lọc theo đợt thi')}${input('grade-search',gradeSearch,'T\u00ecm sinh vi\u00ean...','search','Tìm sinh viên trong bảng điểm')}</div><div class="tablewrap"><table class="v12-grades-table"><caption class="sr-only">Bảng điểm chi tiết các lượt thi vấn đáp</caption><thead><tr>${sortTh('sort-grades','student','Sinh vi\u00ean',gradeSort)}${sortTh('sort-grades','exam','\u0110\u1ee3t / L\u01b0\u1ee3t',gradeSort)}${sortTh('sort-grades','q1','C\u00e2u 1 /5',gradeSort)}${sortTh('sort-grades','q2','C\u00e2u 2 /5',gradeSort)}${sortTh('sort-grades','total','T\u1ed5ng /10',gradeSort)}${sortTh('sort-grades','status','Tr\u1ea1ng th\u00e1i',gradeSort)}<th scope="col"><span class="sr-only">Thao tác</span></th></tr></thead><tbody>${filtered.map(({r,a})=>{return `<tr><td><strong>${h(r[3])}</strong><br><small>${h(r[2])}<span class="v12-grade-class"> / ${h(r[1])}</span></small></td><td>${h(r[0])}<br><small>L\u01b0\u1ee3t ${r[4]}</small></td><td>${r[7]===''?'\u2014':r[7]}<br><small class="muted">${h(r[5])}</small></td><td>${r[10]===''?'\u2014':r[10]}<br><small class="muted">${h(r[8])}</small></td><td><span class="grade-total">${r[11]===''?'\u2014':r[11]} <small>/10</small></span></td><td>${tag(STATUS[r[12]],r[12]==='COMPLETED'?'green':'amber')}</td><td>${btn('Xem','open-attempt',`data-id="${h(a?.id)}"`,'small')}</td></tr>`;}).join('')}</tbody></table></div>${filtered.length?'':`<div class="empty"><p>${gradeSearch?`Không tìm thấy kết quả cho “${h(gradeSearch)}”.`:'Chưa có kết quả trong phạm vi này.'}</p>${gradeSearch||gradeExam?btn('Xóa bộ lọc','clear-grade-filters'):btn('Mở phòng thi','nav','data-view="exam"')}</div>`}</section>`;
 }
@@ -817,13 +834,14 @@ function restore(){pickFile('.json',async file=>{
 async function flushFeedback(){clearTimeout(feedbackTimer);const a=currentAttempt(),el=$('#feedback');if(!a||!el||a.status==='COMPLETED')return;
  const x=C.activeAssignments(a).find(x=>x.slot===a.visible_slot);if(x&&x.feedback!==el.value){const v=el.value;const ok=await write(s=>C.saveGrade(s,a.id,x.id,x.scores,v,a.revision),'');if(!ok)throw new Error('Feedback not saved; operation stopped');}}
 let _rollDTO=null; // override DTO to broadcast rolling phases with student/slot context
-const sharedProjectorChannel=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('oral-exam-projector-sync'):null;
-const SHARED_PROJECTOR_STATE_KEY='oral-exam-projector-state';
+const sharedProjectorChannel=typeof BroadcastChannel!=='undefined'?new BroadcastChannel(projectorChannelName(COURSE_ID,mode)):null;
+const SHARED_PROJECTOR_STATE_KEY=projectorStateKey(COURSE_ID,mode);
 function skipProjectorRoll(){rollBusy=false;_rollDTO=null;publish();render();}
 function publish(overrideDTO){
  if(overrideDTO!==undefined)_rollDTO=overrideDTO;
  const dto=_rollDTO||(rollBusy?{type:'rolling'}:C.publicProjection(currentAttempt(),S?.settings.language));
  if(dto&&(dto.type==='question'||dto.type==='rolling'||dto.type==='waiting')){
+   dto.projector_scope=`${COURSE_ID}::${mode}`;
   if(projectorChannel)projectorChannel.postMessage(dto);
   if(sharedProjectorChannel)sharedProjectorChannel.postMessage(dto);
   try{
@@ -843,7 +861,7 @@ function connectProjector(){if(!ensureProjectorToken())return;projectorChannel?.
 connectProjector();
 /** The direct link to the projection screen for the current token. Opening this in a
  *  normal tab always works, even where the browser refuses window.open. */
-function projectorHref(){return `projector.html#${projectorToken||''}`;}
+function projectorHref(){return buildProjectorHref({courseId:COURSE_ID,mode,token:projectorToken||''});}
 function projector(){
  ensureProjectorToken();
  /* Open the window SYNCHRONOUSLY, inside the click gesture.
@@ -948,8 +966,8 @@ async function action(act,el){
  if(act==='speak-question'){const engine=await speakVisibleQuestion();C.assert(engine!=='none','Chưa có câu hỏi được hiển thị.');return;}
  if(act==='stop-speech'){stopSpeech();return;}
  if(act==='nav'){await flushFeedback();document.body.classList.remove('menu-open');if(dialog.open)dialog.close();navigate(el.dataset.view);return;}
- if(act==='goto-roulette'){await flushFeedback();location.assign('./roulette.html'+(mode==='demo'?'?demo=1':''));return;}
- if(act==='goto-roulette-demo'){await flushFeedback();location.assign('./roulette.html?demo=1');return;}
+ if(act==='goto-roulette'){await flushFeedback();location.assign(courseUrl(COURSE_ID,{demo:mode==='demo',page:'roulette.html'}));return;}
+ if(act==='goto-roulette-demo'){await flushFeedback();location.assign(courseUrl(COURSE_ID,{demo:true,page:'roulette.html'}));return;}
  if(act==='toggle-menu'){setMobileMenu(!document.body.classList.contains('menu-open'));return;}
  if(act==='clear-bank-filters'){filter.search='';filter.lecture='';filter.group='';filter.status='';filter.page=0;render();$('#bank-search')?.focus();return;}
  if(act==='clear-student-search'){studentsSearch='';studentsClass='';studentsStatus='';studentPage=0;render();$('#students-search')?.focus();return;}
@@ -991,7 +1009,18 @@ async function action(act,el){
  }
  if(act==='print-grades'){window.print();return;}
  if(act==='commands'){if(!dialog.open)openCommands();return;}
- if(act==='help'){modal('Hướng dẫn nhanh — Oral Exam Studio',`<div class="v4-help-grid"><p><b>01 · Chọn sinh viên</b><br>Mở Phòng thi, chọn lớp và sinh viên cần vấn đáp.</p><p><b>02 · Rút đề</b><br>Hệ thống khóa hai câu hợp lệ và công bố câu thứ nhất.</p><p><b>03 · Chấm điểm</b><br>Chấm từng câu trên thang 5, mở câu hai và chốt điểm 10.</p><p><b>04 · Sao lưu</b><br>Xuất bảng điểm và bản sao JSON sau mỗi buổi thi.</p></div>`);return;}
+ if(act==='about'){modal('Giới thiệu','<p>Oral Exam Studio giúp giảng viên chuẩn bị câu hỏi, tổ chức thi vấn đáp và chấm điểm. Dữ liệu được lưu trên trình duyệt này.</p>');return;}
+ if(act==='features'){$('.contents').focus();$('.contents').scrollIntoView();return;}
+ if(act==='help'){
+  const steps=[
+   ['Chuẩn bị lớp','Nạp câu hỏi trong Ngân hàng. Vào Lớp & sinh viên để nhập danh sách và tạo đợt thi.'],
+   ['Quay thử','Chọn Quay dùng thử để luyện với dữ liệu mẫu. Trong màn quay, nhấn Space để rút câu và Esc để dừng hiệu ứng.'],
+   ['Trình chiếu','Chọn Mở màn chiếu rồi kéo cửa sổ mới sang màn hình thứ hai. Giữ hai cửa sổ trong cùng trình duyệt và hồ sơ.'],
+   ['Thi và chấm điểm','Vào Phòng thi, chọn sinh viên và rút cặp câu hỏi. Chấm từng câu trên thang 5 hoặc chấm gộp trên thang 10.'],
+   ['Lưu kết quả','Chốt điểm, xuất Bảng điểm rồi tải bản sao JSON trong Cài đặt & sao lưu.']
+  ];
+  modal('Hướng dẫn nhanh',`<ol class="exam-guide">${steps.map(([title,detail])=>`<li><div><h3>${title}</h3><p>${detail}</p></div></li>`).join('')}</ol>`);return;
+ }
  if(act==='dashboard-draw'){await flushFeedback();navigate('exam');if(currentExam()&&studentId&&!currentAttempt()?.assignments.length)await rollQuestions();return;}
  if(act==='dashboard-pick-student'){await flushFeedback();navigate('exam');$('#student-select')?.focus();return;}
  if(act==='preview-question'){questionModal(el.dataset.id);return;}
@@ -1039,7 +1068,7 @@ async function action(act,el){
   // workspace and already usable, so this only records that the instructor read them.
   const versions=Object.fromEntries(S.questions.filter(q=>selected.has(q.id)).map(q=>[q.id,q.version]));
   if(!Object.keys(versions).length){toast('Chọn ít nhất một câu để đánh dấu.',true);return;}
-  await write(s=>{
+   const ok=await write(s=>{
     for(const [id,version]of Object.entries(versions)){
       const i=s.questions.findIndex(q=>q.id===id);const q=s.questions[i];
       C.assert(q&&q.version===version,'Câu hỏi đã thay đổi; thử lại.');
@@ -1047,7 +1076,8 @@ async function action(act,el){
         approved_by:s.settings.examiner,approved_at:C.now()};
     }
     C.event(s,'QUESTIONS_APPROVED',{ids:Object.keys(versions)});
-  });
+   });
+   if(!ok)return;
   selected.clear();render();toast(`Đã đánh dấu ${Object.keys(versions).length} câu là đã đọc.`);
   return;
  }
@@ -1272,17 +1302,23 @@ function renderCommandResults(){
  const host=$('#cmd-results');if(!host)return;
  const items=buildCommandItems(cmdQuery);
  cmdActiveIdx=Math.min(Math.max(0,cmdActiveIdx),Math.max(0,items.length-1));
- if(!items.length){host.innerHTML=`<p class="v12-cmd-empty">Không tìm thấy lệnh, sinh viên hay câu hỏi cho “${h(cmdQuery)}”.</p>`;return;}
+ if(!items.length){
+  host.innerHTML=`<div class="v12-cmd-empty" role="presentation">Không tìm thấy lệnh, sinh viên hay câu hỏi cho “${h(cmdQuery)}”.</div>`;
+  $('#cmd-search')?.removeAttribute('aria-activedescendant');
+  return;
+ }
  let lastGroup='';
  host.innerHTML=items.map((it,i)=>{
-  const head=it.group!==lastGroup?(lastGroup=it.group,`<div class="v12-cmd-group">${h(it.group)}</div>`):'';
+  const head=it.group!==lastGroup?(lastGroup=it.group,`<div class="v12-cmd-group" role="presentation">${h(it.group)}</div>`):'';
   const attrs=`data-act="${it.act}"${it.view?` data-view="${it.view}"`:''}${it.id?` data-id="${h(it.id)}"`:''} data-cmd-idx="${i}"`;
-  return `${head}<button type="button" class="${i===cmdActiveIdx?'is-selected':''}" ${attrs}><span class="command-icon">${ico(it.icon)}</span><span class="v12-cmd-label">${h(it.label)}</span><span class="command-sub">${h(it.sub)}</span></button>`;
+  const selected=i===cmdActiveIdx;
+  return `${head}<button type="button" id="cmd-option-${i}" role="option" aria-selected="${selected}" class="${selected?'is-selected':''}" ${attrs}><span class="command-icon">${ico(it.icon)}</span><span class="v12-cmd-label">${h(it.label)}</span><span class="command-sub">${h(it.sub)}</span></button>`;
  }).join('');
+ $('#cmd-search')?.setAttribute('aria-activedescendant',`cmd-option-${cmdActiveIdx}`);
 }
 function openCommands(){
  cmdQuery='';cmdActiveIdx=0;
- modal('Tìm nhanh & điều hướng',`<div class="v12-cmd-search">${ico('search')}<input id="cmd-search" type="search" placeholder="Gõ tên lệnh, sinh viên hoặc câu hỏi..." autocomplete="off" aria-label="Tìm nhanh lệnh, sinh viên hoặc câu hỏi"></div><div id="cmd-results" class="commandlist"></div><div class="command-hint">Dùng ↑ ↓ để chọn, Enter để mở, ESC để đóng.</div>`);
+ modal('Tìm nhanh & điều hướng',`<div class="v12-cmd-search">${ico('search')}<input id="cmd-search" type="search" role="combobox" aria-expanded="true" aria-controls="cmd-results" aria-autocomplete="list" aria-haspopup="listbox" placeholder="Gõ tên lệnh, sinh viên hoặc câu hỏi..." autocomplete="off" aria-label="Tìm nhanh lệnh, sinh viên hoặc câu hỏi"></div><div id="cmd-results" class="commandlist" role="listbox" aria-label="Kết quả tìm nhanh"></div><div class="command-hint">Dùng ↑ ↓ để chọn, Enter để mở, ESC để đóng.</div>`);
  dialog.classList.add('command-overlay');
  renderCommandResults();
  const inp=$('#cmd-search');

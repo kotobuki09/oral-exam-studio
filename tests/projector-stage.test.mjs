@@ -2,244 +2,218 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
-const root=new URL('../',import.meta.url);
-const read=p=>readFileSync(new URL(p,root),'utf8');
-const css=read('app/styles.css');
-const shell=read('app/shell.css');
-const projJs=read('app/projector.js');
-const projHtml=read('projector.html');
-const casino=read('app/casino-roll.js');
-const roulette=read('app/roulette.js');
+const root = new URL('../', import.meta.url);
+const read = path => readFileSync(new URL(path, root), 'utf8');
+const css = read('app/styles.css');
+const shell = read('app/shell.css');
+const appJs = read('app/app.js');
+const projJs = read('app/projector.js');
+const projHtml = read('projector.html');
+const casino = read('app/casino-roll.js');
+const roulette = read('app/roulette.js');
 
-test('projector stage keeps the bold manga shell: skip link, quiet understage, hidden status region',()=>{
- assert.match(projHtml,/class="skip-link" href="#screen"/);
- assert.match(projHtml,/id="screen" class="proj-screen" tabindex="-1"/);
- assert.match(projHtml,/class="proj-understage" id="proj-understage" data-phase="waiting"/);
- assert.doesNotMatch(projHtml,/proj-understage-aurora|proj-understage-eq|proj-understage-stars|proj-understage-scan/);
- assert.doesNotMatch(projHtml,/arena-bulb/);
- assert.match(projHtml,/<button id="fullscreen" class="proj-fs"/);
- assert.match(projJs,/function paintUnderstage\(/);
- assert.match(projJs,/paintUnderstage\(phase==='question'&&p\.paused\?'paused':phase\)/);
- // Manga × Anime layer present with heavy ink frames and hard print shadows.
- assert.match(css,/MANGA × ANIME UPGRADE LAYER/);
- assert.match(css,/--m-shadow:5px 5px 0 var\(--m-hard\)/);
- assert.match(css,/html\[data-skin="editorial"\] body\.proj-body \.proj-bar\{/);
- assert.match(css,/html\[data-skin="editorial"\] body\.proj-body \.proj-sheet-top\{/);
- assert.match(css,/html\[data-skin="editorial"\] body\.proj-body \.proj-understage\{/);
- // Screen-reader-only status live region is styled in CSS rather than inline styles (CSP-safe).
- assert.match(projJs,/revealStatusNode\.className='proj-verdict-status'/);
- assert.match(css,/\.proj-verdict-status\{[^}]*clip-path:inset\(50%\)!important/);
- assert.match(shell,/\.proj-verdict-status\{/);
- assert.match(shell,/\.proj-sheet-top\{/);
- assert.match(shell,/\.proj-understage\{/);
+const compact = value => value.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, '');
+const withoutComments = value => value.replace(/\/\*[\s\S]*?\*\//g, '');
+const rule = (source, selector) => {
+  source = withoutComments(source);
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = source.match(new RegExp('(?:^|[,}])\\s*' + escaped + '(?=\\s*[,{])'));
+  if (!match) return '';
+  const start = source.indexOf('{', match.index);
+  return source.slice(start + 1, source.indexOf('}', start));
+};
+const block = (source, selector) => {
+  const start = source.indexOf(selector + '{');
+  assert.ok(start >= 0, 'missing CSS contract: ' + selector);
+  return source.slice(start + selector.length + 1, source.indexOf('}', start));
+};
+const mediaBlock = (source, query) => {
+  const start = source.indexOf(query + '{');
+  assert.ok(start >= 0, 'missing CSS contract: ' + query);
+  const open = source.indexOf('{', start);
+  let depth = 1;
+  for (let i = open + 1; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    else if (source[i] === '}' && --depth === 0) return source.slice(open + 1, i);
+  }
+  assert.fail('unclosed CSS block: ' + query);
+};
+
+test('Komorebi tokens define light and dark classroom palettes', () => {
+  const light = compact(block(css, ':root'));
+  const dark = compact(block(css, ':root[data-theme="dark"]'));
+  for (const token of ['--paper', '--ink', '--ink-soft', '--line', '--vermilion', '--focus']) {
+    assert.match(light, new RegExp(token + ':#[0-9A-Fa-f]{6}'), token + ' has a light value');
+    assert.match(dark, new RegExp(token + ':#[0-9A-Fa-f]{6}'), token + ' has a dark value');
+  }
+  assert.match(light, /color-scheme:light/);
+  assert.match(dark, /color-scheme:dark/);
+  assert.match(block(css, ':root'), /--font-sans:\s*"Be Vietnam Pro"/);
+  assert.match(block(css, ':root'), /--font-mono:\s*"IBM Plex Mono"/);
+  assert.match(block(css, 'body'), /background:var\(--paper\)/);
+  assert.match(block(css, 'body'), /color:var\(--ink\)/);
+  assert.doesNotMatch(css, /--m-washi|--m-ink|--m-accent|--m-shadow/);
 });
 
-test('projector screens render a bold ribbon + paper examination slip and omikuji draw deck',()=>{
- const qStart=projJs.indexOf('function c9BuildScreen(');
- assert.ok(qStart>0);
- const qBlock=projJs.slice(qStart,projJs.indexOf('async function runCasinoOnProjector',qStart));
- const qBranch=qBlock.slice(qBlock.indexOf('if(isQuestion){'),qBlock.indexOf('const checkSvg='));
- assert.match(qBranch,/proj-sheet-top/);
- assert.match(qBranch,/c9-qid-chip/);
- assert.match(qBranch,/id="proj-card-timer"/);
- assert.ok(!qBranch.includes('c9-ticket-stub'),'question slip must not render a ribbon stub');
- assert.ok(!qBranch.includes('class="m-seal"'),'question slip must not render a stamp overlay');
- assert.ok(!qBranch.includes('c9-pop-badge'),'question slip must not render pop badges');
- assert.ok(!qBranch.includes('c9-slot'),'question slip must not render the slot deck');
- // Draw branch keeps the locked values contract and exposes safe hooks.
- assert.match(qBlock,/class="c9-slot draw-deck"/);
- assert.match(qBlock,/data-draw-skip/);
- assert.match(qBlock,/data-c9-status data-roll-status/);
- assert.match(projJs,/async function runCasinoOnProjector\(dto\)/);
- assert.match(projJs,/strip\.animate\(/);
- assert.match(projJs,/anims\[i\]\?\.cancel\(\)/);
- // Question slip uses the cream paper ticket with hard print shadow and hidden icon badge.
- assert.match(css,/c9-overlay\.proj-roll\.is-question-screen \.c9-result\{[\s\S]*?box-shadow:6px 6px 0 var\(--m-hard\)!important/);
- assert.match(css,/body\.proj-body \.c9-overlay\.proj-roll\.is-question-screen \.c9-ticket-topic-badge/);
- assert.match(css,/html\[data-skin="editorial"\] body\.proj-body \.is-draw-screen \.c9-reel-window\.has-landed/);
+test('the canonical stylesheet is loaded by all four pages and shell.css is only its alias', () => {
+  for (const page of ['index.html', 'studio.html', 'roulette.html', 'projector.html']) {
+    const html = read(page);
+    assert.match(html, /<link rel="stylesheet" href="app\/styles\.css">/, page + ' loads canonical CSS');
+    assert.doesNotMatch(html, /app\/shell\.css/, page + ' does not load a second cascade');
+  }
+  assert.equal(compact(withoutComments(shell)), '@importurl("./styles.css");');
 });
 
-test('reel geometry contract: resting offsets come from CSS custom properties, never inline style attributes',()=>{
- for(const src of [projJs,casino,roulette]){
-  assert.ok(!src.includes('style="'),'markup must not contain inline style="" attributes blocked by CSP');
- }
- // Resting transform must NOT be !important so WAAPI and inline style.transform can drive strips.
- assert.match(css,/html\[data-skin="editorial"\] \.rq-reel-strip\{transform:translateY\(calc\(var\(--reel-h,68px\) \* -2\)\)\}/);
- assert.match(css,/html\[data-skin="editorial"\] body\.proj-body \.is-draw-screen \.c9-reel-strip\{transform:translateY\(calc\(var\(--reel-cell-h,92px\) \* -2\)\)\}/);
- assert.match(css,/html\[data-skin="editorial"\] \.rq-reel-window::before,\s*\nhtml\[data-skin="editorial"\] \.rq-reel-window::after\{display:none!important;content:none!important\}/);
- // The rolling host lays direct .rq-reel children out in one centered row.
- assert.match(css,/html\[data-skin="editorial"\] \.rq-reel-host\{[\s\S]*?display:flex!important;[\s\S]*?flex-direction:row!important/);
- // Pair is locked in DB before reel motion (casinoDraw awaits lock before buildTracks).
- assert.match(casino,/const assigned=await lock\(\)/);
- assert.ok(casino.indexOf('const assigned=await lock()')<casino.indexOf('function buildTracks('));
- assert.match(casino,/anims\.forEach\(a=>a\?\.cancel\(\)\)/);
- // Vietnamese-safe typefaces replace latin-only poster/space fonts.
- assert.ok(!css.includes('Space Grotesk'),'Space Grotesk fully removed from CSS tokens and faces');
- assert.ok(!css.includes('Dela Gothic One'),'Dela Gothic One fully removed from CSS tokens and faces');
- assert.ok(!css.includes('Noto Serif'),'unused Noto Serif removed');
- assert.match(css,/font-family:"IBM Plex Mono"/);
- assert.ok(css.includes('--m-num:"IBM Plex Mono"'));
- assert.ok(css.includes('--m-mono:"IBM Plex Mono"'));
+test('Komorebi decoration stays quiet and classroom controls use tokens', () => {
+  for (const selector of ['button', 'input', 'dialog', '.modalbody', '.rq-reel-strip', '.c9-reel-strip']) {
+    assert.ok(css.includes(selector + '{'), selector + ' remains styled');
+  }
+  assert.match(block(css, ':focus-visible'), /outline:3px solid var\(--focus\)/);
+  assert.match(block(css, '.skip-link:focus'), /transform:translateY\(0\)/);
+  assert.match(block(css, '.sr-only'), /clip-path:inset\(50%\)/);
+  assert.match(projJs, /revealStatusNode\.className='proj-verdict-status';[\s\S]*?revealStatusNode\.setAttribute\('role','status'\)/);
+  assert.doesNotMatch(css, /MANGA|RUBRIC PASS|ANIME UPGRADE|data-skin="editorial"/);
+  assert.match(css, /\.m-gutter[^{}]*\{display:none!important\}/);
 });
 
-test('answer-key security boundary and manga palette tokens stay intact',()=>{
- for(const src of [projJs,casino]){
-  assert.ok(!src.includes('expected_key_points'));
-  assert.ok(!src.includes('common_misconceptions'));
-  assert.ok(!src.includes('#f43f5e')&&!src.includes('#8b5cf6'),'no legacy neon magenta/violet palette');
- }
- assert.match(roulette,/function instructorAnswerHTML\(q\)/);
- assert.ok(!/instructorAnswerHTML\(q\)[\s\S]{0,400}open>/.test(roulette.slice(roulette.indexOf('function instructorAnswerHTML(q)'))));
- assert.ok(css.includes('body.rq-cinema .rq-answer-panel{display:none!important}'));
- // Bold manga palette: washi paper, sumi ink, vermilion, gold, hard print shadow.
- assert.ok(css.includes('--m-washi:#F7F3E8'));
- assert.ok(css.includes('--m-ink:#111114'));
- assert.ok(css.includes('--m-accent:#E63946'));
- assert.ok(css.includes('--m-accent:#FF453A'));
- assert.ok(css.includes('--m-gold:#D98A1C'));
- assert.match(css,/@media \(prefers-reduced-motion:reduce\)\{[\s\S]*?\.rq-seal/);
- assert.match(css,/@media \(forced-colors:active\)\{/);
+test('responsive rules preserve readable controls and contain wide tables', () => {
+  assert.match(css, /@media\s*\(max-width:64rem\)/);
+  assert.match(css, /@media\s*\(max-width:42rem\)/);
+  assert.match(block(css, '.main'), /margin-left:var\(--rail-width\)/);
+  assert.match(rule(css, '.tablewrap'), /overflow:auto/);
+  assert.match(rule(css, '.tablewrap'), /overscroll-behavior-inline:contain/);
+  assert.match(rule(css, '.proj-tablewrap'), /overflow:auto/);
+  assert.match(mediaBlock(css, '@media (max-width:64rem)'), /\.main\{margin-left:0/);
+  assert.match(mediaBlock(css, '@media (max-width:42rem)'), /\.formgrid,/);
+  assert.match(compact(rule(css, '.komorebi-art')), /display:grid/);
+  assert.match(compact(rule(css, '.komorebi-art')), /grid-template-columns:minmax\(0,1\.6fr\)minmax\(12rem,\.7fr\)/);
+  const tablet = mediaBlock(css, '@media (max-width:64rem)');
+  assert.match(compact(rule(tablet, '.komorebi-art')), /grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(compact(rule(tablet, '.komorebi-art>figcaption')), /border-left:0/);
+  assert.match(mediaBlock(css, '@media (max-width:42rem)'), /input,select,textarea\{font-size:1rem\}/);
 });
 
-test('roulette draw ceremony: live drawing panel, landed echo strip and vermilion seal choreography',()=>{
- assert.match(roulette,/function drawingHTML\(/);
- assert.match(roulette,/function drawnStripHTML\(/);
- assert.match(roulette,/function prefersReducedMotion\(/);
- assert.match(roulette,/data-draw-step="\$\{i\}"/);
- assert.match(roulette,/data-draw-live/);
- assert.match(roulette,/cardHost\.classList\.add\('is-drawing'\)/);
- assert.match(roulette,/class="rq-drawn-strip/);
- assert.match(roulette,/class="rq-seal"/);
- assert.ok(roulette.indexOf('await animateReels(reelsHost,drawValues)')<roulette.indexOf('setTimeout(resolve,240)'));
- assert.match(css,/html\[data-skin="editorial"\] \.rq-hero\.is-rolling \.rq-card\.is-drawing\{[\s\S]*?opacity:1!important;[\s\S]*?filter:none!important/);
- assert.match(css,/@keyframes rq-ink-sweep\{/);
- assert.match(css,/@keyframes rq-seal-stamp\{/);
- assert.match(css,/@keyframes rq-slip-in\{/);
- assert.match(css,/\.rq-card\.is-just-drawn \.v12-source-question\{animation:rq-slip-in/);
- assert.match(css,/html\[data-skin="editorial"\] \.rq-seal\{/);
- assert.match(css,/html\[data-skin="editorial"\] \.rq-drawn-strip\{/);
- assert.match(css,/@media \(prefers-reduced-motion:reduce\)\{[\s\S]*?\.rq-seal,[\s\S]*?animation:none!important\}/);
- assert.match(shell,/\.rq-drawing\{/);
- assert.match(shell,/\.rq-seal\{/);
+test('reduced motion, forced colors and print preserve usable classroom surfaces', () => {
+  const reduced = mediaBlock(css, '@media (prefers-reduced-motion:reduce)');
+  assert.match(reduced, /animation-duration:\.01ms!important/);
+  assert.match(reduced, /transition-duration:\.01ms!important/);
+  assert.match(reduced, /\.c9-reel-strip,\.rq-reel-strip\{will-change:auto\}/);
+  const forced = mediaBlock(css, '@media (forced-colors:active)');
+  assert.match(forced, /background:Canvas!important;color:CanvasText!important/);
+  assert.match(forced, /\.proj-fs/);
+  assert.match(forced, /\.komorebi-art>img\{forced-color-adjust:none\}/);
+  const print = mediaBlock(css, '@media print');
+  assert.match(rule(print, ':root[data-theme="dark"]'), /color-scheme:light/);
+  assert.match(rule(compact(print), '.main'), /margin:0!important/);
+  assert.match(rule(compact(print), '.main'), /padding:0!important/);
+  for (const selector of ['.rq-topbar', '.rq-actions', '.rq-foot', '.proj-bar']) {
+    assert.match(rule(print, selector), /display:none!important/, 'print hides ' + selector);
+  }
+  assert.doesNotMatch(rule(print, '.rq-reel-host'), /display:none/, 'the question reel container stays on paper');
+  assert.match(rule(css, '.rq-reel-strip'), /display:flex/, 'the question reels remain visible');
+  assert.doesNotMatch(rule(print, '.rq-reel-strip'), /display:none/);
+  assert.match(rule(print, 'thead'), /display:table-header-group/);
+  assert.match(rule(print, 'details:not([open])>*:not(summary)'), /display:block!important/);
+  assert.match(print, /box-shadow:none!important/);
 });
 
-test('rubric precision-craft invariants: sidebar fit, ink headers, single seal, AA badges and clean bars',()=>{
- assert.ok(css.includes('RUBRIC PASS 7'),'precision pass 7 layer present');
- assert.match(css,/html\[data-skin="editorial"\] \.sidebar\{[\s\S]*?overflow-y:auto!important/);
- assert.match(css,/html\[data-skin="editorial"\] main th\{[\s\S]*?background:#111114!important;color:#F7F4EC!important/);
- assert.match(css,/\.tablewrap tbody tr:nth-child\(even\) td\{background:rgba\(247,244,236,\.05\)!important\}/);
- assert.ok(css.includes('html[data-skin="editorial"] .rq-card.is-just-drawn::after{content:none!important;display:none!important}'),'legacy OK stamp cannot collide with ĐÃ RÚT seal');
- assert.ok(css.includes('content:"VẤN ĐÁP / ĐỀ THI"!important'),'vertical tag has proper space before THI');
- assert.match(css,/\.v12-state-pill span\{[\s\S]*?background:#111114!important;color:#FFFDF8!important/);
- assert.match(css,/\.exam-phase\.is-current \.phase-index\{background:var\(--m-accent\)!important;color:#FFFDF8!important/);
- assert.match(css,/\.v12-grade-pill small\{color:#FFFDF8!important/);
- assert.ok(css.includes('.v12-hist-col:has(i.htr-0) b'),'zero-count chart badges quieted');
- assert.ok(css.includes('.v12-qgroup[open] > .v12-qgroup-head::before'),'bank group accordion toggle styled');
- assert.ok(shell.includes('VẤN ĐÁP / ĐỀ THI')&&shell.includes('.rq-btn-ghost'),'generated shell.css includes pass 7 roulette rules');
+test('dialogs contain scrolling and keep the selected command readable', () => {
+  assert.match(block(css, 'dialog'), /max-height:calc\(100dvh - 2rem\)/);
+  assert.match(block(css, 'dialog'), /overflow:hidden/);
+  assert.match(block(css, '.modalbody'), /max-height:calc\(100dvh - 13rem\)/);
+  assert.match(block(css, '.modalbody'), /overflow:auto/);
+  assert.match(block(css, '.modalbody'), /overscroll-behavior:contain/);
+  assert.match(css, /\.commandlist>button\[aria-selected="true"\]\{[^}]*background:var\(--vermilion-soft\)/);
+  assert.match(css, /\.commandlist>button\[aria-selected="true"\]\{[^}]*color:var\(--vermilion-strong\)/);
 });
 
-test('rubric pass 8 invariants: projector standby DTO pipeline, modal containment and print craft',()=>{
- const appJs=read('app/app.js');
- assert.ok(css.includes('RUBRIC PASS 8'),'pass 8 layer present');
- // Standby DTOs flow from Studio publish() to both channels, and stale localStorage questions are cleared.
- assert.match(appJs,/dto\.type==='question'\|\|dto\.type==='rolling'\|\|dto\.type==='waiting'/);
- assert.match(appJs,/else if\(dto\.type==='waiting'\)localStorage\.removeItem\(SHARED_PROJECTOR_STATE_KEY\);/);
- assert.match(projJs,/if\(token\)return \{type:'waiting'\};/);
- assert.match(projJs,/function handleIncomingDTO\(d\)\{\s*if\(d\?\.type==='skip'\)\{c9Skip\(\);return;\}\s*if\(!d\|\|!\['question','rolling','waiting'\]\.includes\(d\.type\)\)return;/);
- // Modal containment and AA surfaces.
- assert.match(css,/html\[data-skin="editorial"\] dialog\[open\]\{\s*display:flex!important;flex-direction:column!important;/);
- assert.match(css,/html\[data-skin="editorial"\] dialog \.modalbody\{\s*flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important/);
- assert.match(css,/html\[data-skin="editorial"\] dialog \.modalhead\{[\s\S]*?background:#111114!important;color:#F7F4EC!important;/);
- assert.ok(appJs.includes('firstField.focus({preventScroll:true})'),'modal initial focus uses preventScroll');
- assert.ok(appJs.includes('class="import-preview-table"'),'import preview table tagged for non-wrapping IDs');
- // Final print rules beat later layout !important rules.
- assert.ok(css.includes('@page{size:A4 landscape;margin:11mm}'));
- assert.match(css,/@media print\{[\s\S]*?html\[data-skin="editorial"\] body:not\(\[data-page="home"\]\) \.main\{[\s\S]*?margin:0!important/);
-
- assert.match(css,/html\[data-skin="editorial"\] #cmd-results button\.is-selected\{[\s\S]*?background:var\(--m-accent-soft\)!important;color:var\(--m-accent-ink\)!important;/,'pass 9 palette selection overrides ID-based muted rule');
-
- assert.match(css,/html\[data-skin="editorial"\] #cmd-results button\.is-selected\{[\s\S]*?background:var\(--m-accent-soft\)!important;color:var\(--m-accent-ink\)!important;/,'pass 9 palette selection overrides ID-based muted rule');
+test('reel transforms stay controllable by Web Animations and draws commit before motion', () => {
+  for (const source of [projJs, casino, roulette]) {
+    assert.ok(!source.includes('style="'), 'generated markup must not rely on CSP-blocked inline styles');
+  }
+  assert.match(block(css, '.rq-reel-strip'), /transform:translateY\(calc\(var\(--reel-h\) \* -2\)\)/);
+  assert.doesNotMatch(block(css, '.rq-reel-strip'), /!important/);
+  assert.match(block(css, '.proj-roll .c9-reel-strip'), /transform:translateY\(calc\(var\(--reel-h\) \* -2\)\)/);
+  assert.doesNotMatch(block(css, '.proj-roll .c9-reel-strip'), /!important/);
+  const lock = casino.indexOf('const assigned=await lock()');
+  const tracks = casino.indexOf('function buildTracks(');
+  assert.ok(lock >= 0 && tracks > lock, 'the pair is locked before the reel track is built');
+  assert.match(roulette, /await transact\(s=>\{[\s\S]*?await animateReels\(/);
 });
 
-test('rubric pass 10 invariants: ruled ledger strips, TOC folio nav, calm status bar, honest zero histogram',()=>{
- assert.ok(css.includes('RUBRIC PASS 10'),'pass 10 layer present');
- assert.ok(css.includes('Rubric PASS 10'.replace('Rubric','RUBRIC'))||css.includes('RUBRIC PASS 10b'));
- // Equal-column ledger grid overrides legacy 5/3/2/2 bento spans so no cards wrap & get clipped.
- assert.match(css,/@media \(min-width:981px\)\{[\s\S]*?html\[data-skin="editorial"\] \.v8-facts\{[\s\S]*?grid-template-columns:repeat\(4,minmax\(0,1fr\)\)!important/);
- assert.match(css,/html\[data-skin="editorial"\] \.v8-facts>\.v8-fact,[\s\S]*?border:0!important;border-radius:0!important;box-shadow:none!important;/);
- // Palette discipline: pastel mint readiness dot replaced by sumi black, KPI icon unboxed.
- assert.match(css,/html\[data-skin="editorial"\] \.v12-ready-dot\{[\s\S]*?background:#111114!important;color:#FFFDF8!important;/);
- assert.match(css,/html\[data-skin="editorial"\] \.sa-kpi-icon\{[\s\S]*?background:transparent!important;border:0!important;box-shadow:none!important;/);
- // Magazine TOC numbering and flat ink active nav.
- assert.ok(css.includes('content:counter(oes-nav-toc,decimal-leading-zero);'));
- assert.match(css,/html\[data-skin="editorial"\] \.sidebar \.navbtn\.active,[\s\S]*?background:#26262E!important;color:#FFFDF8!important;/);
- // Calm status bar & honest zero-data histogram with Vietnamese note.
- assert.match(css,/html\[data-skin="editorial"\] \.v12-state-pill span,[\s\S]*?background:#111114!important;color:#FFFDF8!important;/);
- assert.ok(css.includes('Chưa có lượt điểm đã chốt trong phạm vi này'));
+test('projector shell keeps accessible controls and a quiet answer-free stage', () => {
+  assert.match(projHtml, /class="skip-link" href="#screen"/);
+  assert.match(projHtml, /id="screen" class="proj-screen" tabindex="-1"/);
+  assert.match(projHtml, /class="proj-understage" id="proj-understage" data-phase="waiting"/);
+  assert.match(projHtml, /<button id="fullscreen" class="proj-fs"/);
+  assert.match(projHtml, /id="autoread"[^>]*aria-pressed="false"/);
+  assert.doesNotMatch(projHtml, /EXAM ROOM|arena-bulb|proj-understage-aurora/);
+  assert.match(projJs, /revealStatusNode\.className='proj-verdict-status'/);
+  assert.match(projJs, /paintUnderstage\(phase==='question'&&p\.paused\?'paused':phase\)/);
+  assert.match(projJs, /async function runCasinoOnProjector\(dto\)/);
+  assert.match(projJs, /strip\.animate\(/);
+  assert.match(projJs, /anims\[i\]\?\.cancel\(\)/);
+  for (const key of ['expected_key_points', 'common_misconceptions']) {
+    assert.ok(!projJs.includes(key), 'projector source cannot read ' + key);
+  }
+  const sanitizer = projJs.slice(projJs.indexOf('const PROJECTOR_ALLOWED_KEYS='), projJs.indexOf('let payload='));
+  const sanitize = new Function('d', withoutComments(sanitizer) + '\nreturn sanitizeProjectorDTO(d);');
+  const dto = {type: 'question', question_id: 'Q1', expected_key_points: ['answer'], common_misconceptions: ['answer'], rubric: ['answer']};
+  assert.deepEqual(sanitize(dto), {type: 'question', question_id: 'Q1'}, 'the DTO keeps only approved presentation fields');
 });
 
-test('rubric pass 10 invariants: ruled ledger strips, TOC folio nav, calm status bar, honest zero histogram',()=>{
- assert.ok(css.includes('RUBRIC PASS 10'),'pass 10 layer present');
- assert.ok(css.includes('Rubric PASS 10'.replace('Rubric','RUBRIC'))||css.includes('RUBRIC PASS 10b'));
- // Equal-column ledger grid overrides legacy 5/3/2/2 bento spans so no cards wrap & get clipped.
- assert.match(css,/@media \(min-width:981px\)\{[\s\S]*?html\[data-skin="editorial"\] \.v8-facts\{[\s\S]*?grid-template-columns:repeat\(4,minmax\(0,1fr\)\)!important/);
- assert.match(css,/html\[data-skin="editorial"\] \.v8-facts>\.v8-fact,[\s\S]*?border:0!important;border-radius:0!important;box-shadow:none!important;/);
- // Palette discipline: pastel mint readiness dot replaced by sumi black, KPI icon unboxed.
- assert.match(css,/html\[data-skin="editorial"\] \.v12-ready-dot\{[\s\S]*?background:#111114!important;color:#FFFDF8!important;/);
- assert.match(css,/html\[data-skin="editorial"\] \.sa-kpi-icon\{[\s\S]*?background:transparent!important;border:0!important;box-shadow:none!important;/);
- // Magazine TOC numbering and flat ink active nav.
- assert.ok(css.includes('content:counter(oes-nav-toc,decimal-leading-zero);'));
- assert.match(css,/html\[data-skin="editorial"\] \.sidebar \.navbtn\.active,[\s\S]*?background:#26262E!important;color:#FFFDF8!important;/);
- // Calm status bar & honest zero-data histogram with Vietnamese note.
- assert.match(css,/html\[data-skin="editorial"\] \.v12-state-pill span,[\s\S]*?background:#111114!important;color:#FFFDF8!important;/);
- assert.ok(css.includes('Chưa có lượt điểm đã chốt trong phạm vi này'));
+test('projector imports neither the database nor grading core', () => {
+  const imports = [...projJs.matchAll(/^import\s+.*?from\s+['"]([^'"]+)['"]/gm)].map(match => match[1]);
+  assert.deepEqual(imports.sort(), ['./courses.js', './projector-sync.js']);
+  for (const forbidden of ['./db.js', './core.js']) {
+    assert.ok(!imports.includes(forbidden), 'answer-free projector must not import ' + forbidden);
+  }
 });
 
-test('rubric pass 11 invariants: Japanese institutional system, hairline surfaces and paint-color correctness',()=>{
- assert.ok(css.includes('RUBRIC PASS 11 — Japanese institutional & editorial web system'));
- assert.ok(css.includes('RUBRIC PASS 11b')&&css.includes('RUBRIC PASS 11c'));
- // Refined shu-iro vermilion + washi + sumi palette in both themes.
- assert.ok(css.includes('--m-accent:#BC2F29'));
- assert.ok(css.includes('--m-washi:#F5F3EE'));
- assert.ok(css.includes('--m-ink:#1E1E1C'));
- assert.ok(css.includes('--m-washi:#161615'));
- // Flat paper, hairline borders, no hard print shadows on resting components.
- assert.match(css,/html\[data-skin="editorial"\]:not\(#q\) :is\(\s*\.panel,\.m-panel,\.questionhero/);
- // Paint correctness: bind -webkit-text-fill-color to computed color so legacy ivory fills cannot hide labels.
- assert.match(css,/-webkit-text-fill-color:currentColor!important/);
- assert.match(css,/main th \.th-sort-btn/);
- // Consistent projector & roulette typographic metadata and clean reel windows.
- assert.match(css,/body\.proj-body \.proj-vn-meta span/);
- assert.match(css,/html\[data-skin="editorial"\]:not\(#q\) \.rq-reel-window/);
- // Generated page-scoped stylesheet carries the shared system.
- assert.ok(shell.includes('--m-accent:#BC2F29'),'shell.css carries the Pass 11 token system');
- assert.ok(shell.includes('-webkit-text-fill-color:currentColor!important'),'shell.css carries paint-color correctness');
+test('empty overview owns the original artwork and decorative labels are absent', () => {
+  const heroStart = appJs.indexOf('class="v8-heading');
+  const heroEnd = appJs.indexOf('</header>', heroStart);
+  const hero = appJs.slice(heroStart, heroEnd);
+  assert.match(hero, /<figure class="komorebi-art">/);
+  assert.match(hero, /src="assets\/komorebi-countryside\.webp"/);
+  assert.match(hero, /alt="Một ngôi lớp giữa ruộng bậc thang và một linh vật nhỏ đội lá\."/);
+  assert.match(hero, /<figcaption>Một không gian yên tĩnh để bắt đầu buổi học\.<\/figcaption>/);
+  assert.ok(hero.indexOf('class="komorebi-art"') < hero.indexOf('class="v8-hero-copy"'));
+  assert.equal((appJs.match(/class="komorebi-art"/g) || []).length, 1);
+  assert.doesNotMatch(appJs, /v8-kicker|v12-eyebrow|phase-index|EXAM ROOM/);
+  assert.doesNotMatch(casino, /class="m-seal"|c9-result-kicker/);
 });
 
-test('rubric pass 12 invariants: horizontal Japanese masthead without a permanent left rail',()=>{
- const appJs=read('app/app.js');
- assert.ok(css.includes('RUBRIC PASS 12'),'pass 12 layer present');
- assert.ok(appJs.includes('<header class="masthead">')&&appJs.includes('<aside class="sidebar" id="navigation"'),'navigation is nested inside the masthead');
- assert.ok(appJs.includes('$(\'.sidebar .v12-nav-close\')?.focus()'),'mobile drop-down focuses its close control');
- assert.match(css,/html\[data-skin="editorial"\]:not\(#q\) \.masthead\{[\s\S]*?position:sticky!important;top:0!important/);
- assert.match(css,/html\[data-skin="editorial"\]:not\(#q\) \.main\{[\s\S]*?margin-left:0!important/);
- assert.match(css,/html\[data-skin="editorial"\]:not\(#q\) \.sidebar nav\{[\s\S]*?flex-direction:row!important/);
- assert.match(css,/html\[data-skin="editorial"\]:not\(#q\) \.sidebar \.navbtn\.active,[\s\S]*?border-bottom:2px solid var\(--m-accent\)!important/);
- assert.match(css,/html\[data-skin="editorial"\]:not\(#q\) \.sidebar > :is\(\.sa-quick-row,\.v6-nav-caption,\.v6-rail-separator,\.side-bottom,\.v12-nav-close\)/);
- assert.match(css,/html\[data-skin="editorial"\]:not\(#q\) body\.menu-open \.sidebar\{[\s\S]*?visibility:visible!important/);
+test('command palette exposes combobox, listbox and selected-option semantics', () => {
+  assert.match(appJs, /id="cmd-search"[^>]*role="combobox"/);
+  assert.match(appJs, /id="cmd-search"[^>]*aria-controls="cmd-results"/);
+  assert.match(appJs, /id="cmd-results" class="commandlist" role="listbox"/);
+  assert.match(appJs, /id="cmd-option-\$\{i\}" role="option" aria-selected="\$\{selected\}"/);
+  assert.match(appJs, /setAttribute\('aria-activedescendant',`cmd-option-\$\{cmdActiveIdx\}`\)/);
+  assert.match(appJs, /ev\.key==='ArrowDown'/);
+  assert.match(appJs, /ev\.key==='ArrowUp'/);
 });
 
-test('rubric pass 12b invariants: sumi CTAs and locked-pair preview replace slot-machine ready panel',()=>{
- assert.ok(css.includes('RUBRIC PASS 12b'),'pass 12b layer present');
- // Primary actions are ink-black with a vermilion left bar (dark mode inverts to paper black on ink).
- assert.match(css,/html\[data-skin="editorial"\]:not\(#q\) :is\(button\.primary,button\.v8-button-dark,\.sa-quick-create,\.main button\.c9-spin-cta\)\{[\s\S]*?background:#111114!important;[\s\S]*?border-left:3px solid var\(--m-accent\)!important;[\s\S]*?border-radius:0!important/);
- assert.match(css,/html\[data-skin="editorial"\]\[data-theme="dark"\]:not\(#q\) :is\(button\.primary,button\.v8-button-dark,\.sa-quick-create,\.main button\.c9-spin-cta\)\{[\s\S]*?background:#FFFDF8!important;[\s\S]*?color:#111114!important/);
- // Locked-pair preview card is rendered; the old "?" slot machine columns are hidden.
- assert.ok(casino.includes('class="c9-pair-card"'),'ready panel renders the locked-pair card');
- assert.ok(casino.includes('class="c9-pair-slot"'),'pair card contains two slots');
- const readyPanel=casino.slice(casino.indexOf('function casinoReadyPanel('),casino.indexOf('export async function casinoDraw('));
- assert.doesNotMatch(readyPanel,/class="c9-machine[^"]*"/,'ready panel must not use the c9-machine block');
- assert.doesNotMatch(readyPanel,/<span class="c9-reel-symbol">\?<\/span>/,'ready panel must not show literal "?" slot symbols');
- assert.match(css,/html\[data-skin="editorial"\]:not\(#q\) \.c9-pair-card\{[\s\S]*?border-top:2px solid var\(--m-accent\)!important;[\s\S]*?border-radius:0!important/);
- assert.match(css,/html\[data-skin="editorial"\]:not\(#q\) \.c9-machine\{display:none!important\}/);
+test('failed approval writes keep the selection and do not report success', () => {
+  const start = appJs.indexOf("if(act==='approve-selected')");
+  const end = appJs.indexOf("if(act==='duplicates')", start);
+  assert.ok(start >= 0 && end > start, 'approval action exists');
+  const action = appJs.slice(start, end);
+  const writeAt = action.indexOf('const ok=await write(');
+  const guardAt = action.indexOf('if(!ok)return;');
+  const clearAt = action.indexOf('selected.clear()');
+  const successAt = action.indexOf('toast(`Đã đánh dấu');
+  assert.ok(writeAt >= 0 && guardAt > writeAt, 'write result gates the success path');
+  assert.ok(clearAt > guardAt && successAt > guardAt, 'selection and success happen only after a committed write');
+});
+
+test('projector channels and storage isolate course and demo mode', async () => {
+  const sync = await import('../app/projector-sync.js');
+  const real = sync.projectorChannelName('HSB3102E', sync.projectorMode(''));
+  const demo = sync.projectorChannelName('HSB3102E', sync.projectorMode('?demo=1'));
+  const other = sync.projectorChannelName('HSB9999E', 'real');
+  assert.equal(new Set([real, demo, other]).size, 3);
+  assert.equal(sync.isProjectorScope({projector_scope: 'HSB3102E::demo'}, 'HSB3102E', 'demo'), true);
+  assert.equal(sync.isProjectorScope({projector_scope: 'HSB3102E::real'}, 'HSB3102E', 'demo'), false);
+  assert.notEqual(sync.projectorStateKey('HSB3102E', 'real'), sync.projectorStateKey('HSB3102E', 'demo'));
 });

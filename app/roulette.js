@@ -12,15 +12,19 @@ import {validateVietnamesePayload,installVietnameseBank,updateVietnameseBankCont
 import {COURSE_ID,currentCourse,DEFAULT_COURSE,courseUrl,courseDisplayLabel} from './courses.js';
 import {usableQuestions,pickNext,filterQuestions,excerpt,pushHistory,shuffleBag,fmtClock} from './roulette-core.js';
 import {speakQuestion,stopSpeech} from './speech.js';
+import {projectorChannelName,projectorStateKey,scopeProjectorDTO,projectorHref} from './projector-sync.js';
+import {createBackup} from './backup.js';
 
 const $=s=>document.querySelector(s);
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const decodeHashId=()=>{try{return decodeURIComponent(location.hash.slice(1)||'');}catch{return '';}};
 const pad=n=>String(n).padStart(2,'0');
 const app=$('#app'),dialog=$('#dialog');
 const COURSE=currentCourse();
 const COURSE_META=courseDisplayLabel(COURSE,mode);
+const APP_VERSION=(document.querySelector('meta[name="app-version"]')?.content||'').trim()||'unknown';
 let S=null,currentId='',search='',busy=false,bootError=null,justDrawn=false,timerEnd=0,timerInterval=0,shownLimit=24;
-const rIco=paths=>`<svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+const rIco=paths=>`<svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${R_ICONS[paths]||paths}</svg>`;
 const R_ICONS={
  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/>',
  moon:'<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/>',
@@ -101,7 +105,7 @@ function instructorAnswerHTML(q){
    :'';
  const follow=(followVi||followEn)?`<p class="rq-answer-follow"><b>Gợi mở:</b> ${followVi?`<span lang="vi">${h(followVi)}</span>`:''}${followEn&&!followDup?`${followVi?' · ':''}<span lang="en">${h(followEn)}</span>`:''}</p>`:'';
  const warn=mistakes.length?`<p class="rq-answer-note"><b>Ngộ nhận thường gặp:</b> ${mistakes.map(h).join('; ')}</p>`:'';
- return `<details class="rq-answer-panel m-panel m-desk"><summary><span class="rq-answer-title">Đáp án kỳ vọng</span><span class="rq-answer-hint">Bấm để xem</span><span class="v12-answer-badge">Chỉ giảng viên · Không hiện trên màn chiếu</span><span class="m-hanko" aria-hidden="true">GV</span></summary><div class="rq-answer-body">${body}${follow}${warn}</div></details>`;
+ return `<details class="rq-answer-panel m-panel m-desk"><summary><span class="rq-answer-title">Đáp án kỳ vọng</span><span class="rq-answer-hint">Bấm để xem</span><span class="v12-answer-badge">Chỉ giảng viên · Không hiện trên màn chiếu</span></summary><div class="rq-answer-body">${body}${follow}${warn}</div></details>`;
 }
 
 /* ---------- optional draw sounds ----------
@@ -249,8 +253,8 @@ async function refresh(){
  if(!usable.has(currentId))currentId=S.settings?.roulette_last&&usable.has(S.settings.roulette_last)?S.settings.roulette_last:'';
 }
 function currentQuestion(){return S?.questions.find(q=>q.id===currentId)||null;}
-const projSync=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('oral-exam-projector-sync'):null;
-const PROJ_STATE_KEY='oral-exam-projector-state';
+const projSync=typeof BroadcastChannel!=='undefined'?new BroadcastChannel(projectorChannelName(COURSE_ID,mode)):null;
+const PROJ_STATE_KEY=projectorStateKey(COURSE_ID,mode);
 function syncToProjector(){
  const q=currentQuestion();
  if(!q)return;
@@ -266,6 +270,7 @@ function syncToProjector(){
   diagram:q.diagram||null,time:{remaining:timerEnd?timerLeft():120,end_at:timerEnd||null},paused:false,
   student_name:'Quay câu hỏi nhanh',student_id:'',attempt_no:1
  };
+  Object.assign(dto,scopeProjectorDTO(dto,{courseId:COURSE_ID,mode}));
  projSync?.postMessage(dto);
  try{localStorage.setItem(PROJ_STATE_KEY,JSON.stringify(dto));}catch{}
 }
@@ -282,7 +287,6 @@ function drawingHTML(q){
  return `<div class="rq-drawing" data-drawing>
   <div class="rq-drawing-head"><span class="rq-drawing-eyebrow">Đang rút phiếu</span><span class="rq-drawing-cycle">${h(lesson)} · Không lặp trong vòng</span></div>
   <h3 class="rq-drawing-title">Ba trục omikuji đang lăn</h3>
-  <div class="rq-drawing-line" aria-hidden="true"><i></i></div>
   <div class="rq-drawing-steps" aria-hidden="true">
    ${['BÀI','MỨC ĐỘ','MÃ CÂU'].map((label,i)=>`<span class="rq-draw-step" data-draw-step="${i}"><i></i>${label}</span>`).join('')}
   </div>
@@ -328,6 +332,7 @@ async function spin(){
    question_id:q.id,values:reelValuesFor(q),
    student_name:'Quay câu hỏi nhanh',student_id:'',preview:false
   };
+  Object.assign(rollCue,scopeProjectorDTO(rollCue,{courseId:COURSE_ID,mode}));
   projSync?.postMessage(rollCue);
   try{localStorage.setItem(PROJ_STATE_KEY,JSON.stringify(rollCue));}catch{}
   // In-place reveal: reels roll inside the hero, the result never turns into a modal.
@@ -406,13 +411,12 @@ function render(){
   </header>
   <main id="content" class="rq-main" tabindex="-1">
    <section class="rq-hero m-panel${q?' has-question':''}" aria-label="Câu hỏi đang xem">
-    <div class="rq-hero-top"><span class="m-chapter">01</span><span class="m-meta-sep" aria-hidden="true">/</span><span class="rq-hero-eyebrow">PHIẾU RÚT CÂU HỎI</span><span class="rq-hero-tip">Space quay nhanh · Esc dừng quay</span></div>
+    <div class="rq-hero-top"><h1>${mode==='demo'?'Quay dùng thử':'Quay câu hỏi'}</h1><span class="rq-hero-tip"><kbd>Space</kbd> Quay · <kbd>Esc</kbd> Dừng</span></div>
     <div class="rq-reel-host">${landedReels(values)}</div>
     <div class="rq-card${justDrawn?' is-just-drawn':''}">${q?`<div class="rq-live" aria-live="polite" aria-atomic="true">${drawnStripHTML(q,justDrawn)}${questionHTML(q,justDrawn)}</div>${instructorAnswerHTML(q)}`:`
      <div class="rq-empty">
-      <span class="rq-empty-kicker">${usable.length?`${usable.length.toLocaleString('vi-VN')} câu sẵn sàng`:'Chưa có câu hỏi'}</span>
-      <h2 class="m-prompt">${usable.length?'Bấm Quay câu để rút một câu':'Nạp câu hỏi để bắt đầu'}</h2>
-      <p>${usable.length?'Mỗi lượt một câu — không lặp trong vòng.':'Nạp JSON, CSV hoặc Excel. Hoặc bấm Dùng thử để xem trước.'}</p>
+      <h2 class="m-prompt">${usable.length?'Sẵn sàng rút câu':'Nạp câu hỏi để bắt đầu'}</h2>
+      <p>${usable.length?'Mỗi lượt rút một câu. Câu đã rút sẽ không lặp lại trong vòng này.':'Nạp JSON, CSV hoặc Excel. Hoặc bấm Dùng thử để xem trước.'}</p>
       ${usable.length?'':`${bootError?`<div class="rq-boot-warn">Không nạp được bộ câu hỏi sẵn có: ${h(bootError.message)}</div>`:''}<div class="btnrow"><button type="button" class="rq-btn rq-btn-primary" data-act="import-bank">Nạp câu hỏi</button><button type="button" class="rq-btn rq-btn-ghost" data-act="toggle-demo">Dùng thử</button></div>`}
      </div>`}</div>
     ${q?`<div class="rq-card-actions">
@@ -490,8 +494,8 @@ const importErrorVi=e=>IMPORT_ERROR_VI[String(e?.message||e)]||String(e?.message
 async function action(act,el){
  if(act==='theme'){toggleTheme();return;}
  if(act==='sound'){rememberSound(!soundEnabled());if(!busy)render();return;}
- if(act==='open-projector'){syncToProjector();window.open('./projector.html','_blank','noopener');return;}
- if(act==='goto-studio'){stopSpeech();location.assign('./index.html'+(mode==='demo'?'?demo=1':''));return;}
+ if(act==='open-projector'){syncToProjector();window.open(projectorHref({courseId:COURSE_ID,mode}),'_blank','noopener');return;}
+ if(act==='goto-studio'){stopSpeech();location.assign(courseUrl(COURSE_ID,{demo:mode==='demo',page:'index.html'})+'#home');return;}
  if(act==='toggle-demo'){stopSpeech();location.assign(courseUrl(COURSE_ID,{demo:mode!=='demo'}));return;}
  // A render mid-spin would detach the animating reels; defer page-changing actions
  // until the spin settles (the spin's own render picks up the current state).
@@ -601,9 +605,10 @@ async function action(act,el){
  if(act==='backup'){
   await transact(s=>{s.settings.last_backup_export=C.now();C.event(s,'BACKUP_EXPORTED',{mode});});
   await refresh();
+   const backup=await createBackup(S,{mode,courseId:COURSE_ID,appVersion:APP_VERSION,exportedAt:C.now()});
   download(`${COURSE_ID}_Backup_${mode}_${new Date().toISOString().replace(/[:.]/g,'-')}.json`,
-   JSON.stringify({kind:'HSB3102E_ORAL_BACKUP',schema_version:C.SCHEMA_VERSION,mode,exported_at:C.now(),state:S},null,2));
-  toast('Đã tạo file backup. Hãy kiểm tra thư mục tải xuống.');
+    JSON.stringify(backup,null,2));
+   toast(`Đã tạo file backup v2 có checksum SHA-256 (${backup.counts.questions} câu hỏi). Hãy kiểm tra thư mục tải xuống.`);
   return;
  }
 }
@@ -640,7 +645,7 @@ window.addEventListener('keydown',e=>{
 
 /* A #question-id hash opens that question (bookmarks / sharing a specific prompt). */
 window.addEventListener('hashchange',async()=>{
- const hashId=decodeURIComponent(location.hash.slice(1)||'');
+ const hashId=decodeHashId();
  if(!hashId||!S?.questions.some(q=>q.id===hashId))return;
  currentId=hashId;
  await refresh();render();
@@ -708,7 +713,7 @@ async function boot(){
   try{await cleanRealStarterData();}catch(error){console.error('Starter cleanup failed',error);}
   try{await seedStarterBank();}catch(error){bootError=error;console.error('Starter bank seed failed',error);}
   await refresh();
-  const hashId=decodeURIComponent(location.hash.slice(1)||'');
+   const hashId=decodeHashId();
   if(hashId&&S?.questions.some(q=>q.id===hashId&&q.review_status!=='ARCHIVED'&&!q.conversion_required))currentId=hashId;
   render();
   if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});

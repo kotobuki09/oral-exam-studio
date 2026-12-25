@@ -80,15 +80,17 @@ export function addCourse({id,title,topics}){
  storage.set(CATALOG_KEY,JSON.stringify([...listCourses().slice(1),next]));
  return next;
 }
-export function courseUrl(id,{demo}={}){
+export function courseUrl(id,{demo,page}={}){
  if(typeof location==='undefined')return './index.html';
  const path=location.pathname||'';
- const page=/\/studio\.html$/i.test(path)?'studio.html':/\/roulette\.html$/i.test(path)?'roulette.html':'index.html';
+ if(page&&!['index.html','studio.html','roulette.html'].includes(page))throw new Error('Unknown course page');
+ page??=/\/studio\.html$/i.test(path)?'studio.html':/\/roulette\.html$/i.test(path)?'roulette.html':'index.html';
  const url=new URL(page,location.href);
  url.search='';
  if(demo??(new URLSearchParams(location.search).get('demo')==='1'))url.searchParams.set('demo','1');
  if(id!==DEFAULT_COURSE.id)url.searchParams.set('course',id);
- url.hash=page==='roulette.html'?(location.hash||''):(location.hash||'#home');
+ const currentPage=/\/studio\.html$/i.test(path)?'studio.html':/\/roulette\.html$/i.test(path)?'roulette.html':'index.html';
+ url.hash=page===currentPage?(location.hash||(page==='roulette.html'?'':'#home')):'';
  return url.href;
 }
 export function switchCourse(id){

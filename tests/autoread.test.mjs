@@ -53,10 +53,13 @@ test('auto-read: a keyboard shortcut avoids aiming at the button',()=>{
 
 test('auto-read: the toggle is styled and visible in forced-colors mode',()=>{
  const css=read('app/styles.css');
- assert.match(css,/\.proj-toggle\{/,'button is styled');
+ assert.match(css,/\.proj-toggle(?:,|\{)[^}]*background:var\(--paper-raised\)/,'button is styled with theme tokens');
  assert.match(css,/\.proj-toggle\.is-off\{/,'off state is styled');
- const fc=(css.match(/@media\(forced-colors:active\)\{[^\n]*/)||[''])[0];
- assert.match(fc,/proj-toggle/,'remapped in forced-colors mode');
+ const start=css.indexOf('@media (forced-colors:active)');
+ assert.ok(start>=0,'forced-colors stylesheet exists');
+ const end=css.indexOf('@media',start+1);
+ const fc=end<0?css.slice(start):css.slice(start,end);
+ assert.match(fc,/button,\s*\.btn,\s*\.rq-btn,[^{}]*\{[^}]*background:ButtonFace!important;[^}]*color:ButtonText!important\}/,'buttons use visible system colors');
 });
 
 test('build: no shared TTS token is stamped into any speaking page',()=>{

@@ -27,15 +27,15 @@ await rm(dist,{recursive:true,force:true});await mkdir(dist);
 for(const f of ['index.html','roulette.html','studio.html','manifest.webmanifest','projector.html','icon.svg','sw.js','assets','templates','_headers','robots.txt'])
  await cp(path.join(root,f),path.join(dist,f),{recursive:true});
 
-/* app/ is copied selectively: the historical v2..v12 stylesheets are the INPUT to
- * tools/consolidate-css.mjs and are never loaded by a page, so they must not ship.
- * Only the generated sheets and the JS modules go to production. */
+/* Every page loads the canonical token-based stylesheet. The tiny shell.css alias
+ * remains for cached HTML from the previous release and imports the same source.
+ * Historical override cascades are not part of the production output. */
 await mkdir(path.join(dist,'app'));
 for(const f of await readdir(path.join(root,'app'))){
  if(f.endsWith('.css')&&f!=='styles.css'&&f!=='shell.css')continue;
  await cp(path.join(root,'app',f),path.join(dist,'app',f),{recursive:true});
 }
-if(!existsSync(path.join(dist,'app','styles.css')))throw Error('app/styles.css missing — run node tools/consolidate-css.mjs');
+if(!existsSync(path.join(dist,'app','styles.css')))throw Error('app/styles.css missing from the shared design system');
 if(!existsSync(path.join(dist,'app','shell.css')))throw Error('app/shell.css missing — run node tools/page-css.mjs');
 await mkdir(path.join(dist,'data'));
 await cp(path.join(root,'data','demo-bank.json'),path.join(dist,'data','demo-bank.json'));

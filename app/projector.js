@@ -12,10 +12,13 @@ const PROJ_SCENES=['DATA','QUALITY','MODELS','RELATIONS','NORMALIZE','SQL','ANAL
  * It imports neither the question bank nor the database, and the DTO never carries
  * rubrics, key points or answers. Nothing here can reveal an answer.
  */
+import {COURSE_ID} from './courses.js';
+import {projectorChannelName,projectorStateKey,isProjectorScope,projectorMode} from './projector-sync.js';
+const mode=projectorMode(location.search);
 const token=location.hash.slice(1);
 const channel=token?new BroadcastChannel(token):null;
-const sharedChannel=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('oral-exam-projector-sync'):null;
-const SHARED_STATE_KEY='oral-exam-projector-state';
+const sharedChannel=typeof BroadcastChannel!=='undefined'?new BroadcastChannel(projectorChannelName(COURSE_ID,mode)):null;
+const PROJ_STATE_KEY=projectorStateKey(COURSE_ID,mode);
 const PREVIEW_QUESTION={
  type:'question',preview:true,source_bank:'HSB3102E_500_VI',slot:1,total_slots:2,
  question_id:'MẪU-01',lecture_ids:[4],question_group:'A',difficulty_label:'Khởi động',
@@ -28,7 +31,7 @@ const PREVIEW_QUESTION={
  ],glossary:[],sql:'SELECT p.ProductID, p.ProductName\nFROM Products AS p\nWHERE NOT EXISTS (\n  SELECT 1\n  FROM OrderItems AS oi\n  WHERE oi.ProductID = p.ProductID\n);',time:{remaining:120,end_at:null},paused:false,student_name:'Cả lớp',student_id:''
 };
 
-const PROJECTOR_ALLOWED_KEYS=['type','preview','phase','values','slot','total_slots','question_id','lecture_ids','source_bank','question_group','difficulty_label','question_form','topic_vi','integrated','title_en','title_vi','case_intro_en','case_intro_vi','task_en','task_vi','tables','glossary','prompt','prompt_en','prompt_vi','context','context_vi','instructions','instructions_vi','table','sql','diagram','time','paused','student_name','student_id','attempt_no'];
+const PROJECTOR_ALLOWED_KEYS=['type','preview','phase','values','slot','total_slots','question_id','lecture_ids','source_bank','question_group','difficulty_label','question_form','topic_vi','integrated','title_en','title_vi','case_intro_en','case_intro_vi','task_en','task_vi','tables','glossary','prompt','prompt_en','prompt_vi','context','context_vi','instructions','instructions_vi','table','sql','diagram','time','paused','student_name','student_id','attempt_no','projector_scope'];
 function sanitizeProjectorDTO(d){
  if(!d||typeof d!=='object')return null;
  const out={};
@@ -37,17 +40,8 @@ function sanitizeProjectorDTO(d){
 }
 
 let payload=(()=>{
- // A token-linked projector is a live console screen: boot on standby ("Sẵn sàng") and
- // let the console's `ready` reply or 1s heartbeat supply the live question. Never
- // resurrect a previous student's question from localStorage before the console speaks.
+ // Never resurrect a persisted student question. A live console supplies it after ready.
  if(token)return {type:'waiting'};
- try{
-  const raw=localStorage.getItem(SHARED_STATE_KEY);
-  if(raw){
-   const parsed=sanitizeProjectorDTO(JSON.parse(raw));
-   if(parsed&&parsed.type==='question')return parsed;
-  }
- }catch{}
  return {...PREVIEW_QUESTION};
 })();
 let lastKey='';
@@ -487,16 +481,14 @@ function pair(en,vi,cls=''){
 
 function renderWaiting(p){
  if(!token)return `<div class="proj-idle proj-preview-lobby">
-  <span class="m-chapter">00 // MÀN CHIẾU THỬ</span>
-  <span class="proj-preview-kicker">ORAL EXAM STUDIO · MÀN CHIẾU THỬ</span>
+   <span class="proj-preview-kicker">Màn chiếu thử</span>
   <h2 class="m-prompt">Đang xem thử màn chiếu</h2>
   <p class="proj-caption">Rút thử một câu để xem bố cục trình chiếu.</p>
   <button type="button" class="proj-preview-cta m-cta" data-projector-preview>Rút câu mẫu →</button>
   <p class="proj-preview-note">Câu mẫu, không phải đề thi thật. Mở màn chiếu từ tab Quay câu hỏi để nhận câu thi.</p>
  </div>`;
  return `<div class="proj-idle">
-  <div class="proj-idle-mark" aria-hidden="true">00</div>
-  <div><span class="m-chapter">00 // MÀN CHIẾU</span></div>
+   <div class="proj-idle-mark" aria-hidden="true">葉</div>
   <h2 class="m-prompt">${p.type==='rolling'?'Đang rút câu…':'Sẵn sàng'}</h2>
   <p class="proj-caption">${p.type==='rolling'?'Câu hỏi hiện ngay sau đây.':'Chờ giảng viên rút câu.'}</p>
   <button type="button" class="proj-sound-unlock m-cta" id="sound-unlock">Bật âm thanh</button>
@@ -1591,7 +1583,7 @@ function c9BuildScreen(dto, questionBody, isJustRevealed=false){
    <div class="proj-confetti-layer" aria-hidden="true"></div>
    <div class="c9-stage">
     <div class="proj-sheet-top">
-     <div class="proj-sheet-context"><span class="m-chapter">${dto.preview?'BẢN XEM THỬ':`CÂU ${pad(slot)}`}</span><span class="m-meta-sep" aria-hidden="true">/</span><span class="proj-sheet-who">${genericName?(dto.preview?'Câu mẫu · Không phải đề thi thật':'Cả lớp'):`${name}${sid?` · ${sid}`:''}`}</span></div>
+ <div class="proj-sheet-context"><span class="proj-sheet-who">${dto.preview?'Bản xem thử · Câu mẫu':`Câu ${pad(slot)}`} · ${genericName?'Cả lớp':`${name}${sid?` · ${sid}`:''}`}</span></div>
      <div class="proj-sheet-tools">${soundBtn}</div>
     </div>
     <article class="c9-result" data-c9-result>
@@ -1626,7 +1618,7 @@ function c9BuildScreen(dto, questionBody, isJustRevealed=false){
   <div class="proj-confetti-layer" aria-hidden="true"></div>
   <div class="c9-stage">
    <div class="c9-stage-top">
-    <div class="proj-sheet-context"><span class="m-chapter">ĐANG RÚT</span><span class="m-meta-sep" aria-hidden="true">/</span><span class="proj-sheet-who">${dto.preview?'Bản xem thử · Câu mẫu':slot===2?'Câu 02 · Mở câu':'Câu 01 · Rút câu'} · ${genericName?'Cả lớp':name}</span></div>
+ <div class="proj-sheet-context"><span class="proj-sheet-who">${dto.preview?'Bản xem thử · Câu mẫu':slot===2?'Câu 02 · Mở câu':'Câu 01 · Rút câu'} · ${genericName?'Cả lớp':name}</span></div>
     <div class="c9-stage-controls">${soundBtn}</div>
    </div>
    <div class="c9-stage-intro">
@@ -1996,14 +1988,7 @@ function startProjectorPreview(targetQuestion=null){
  * no server relay: the instructor console is the single source of the live question
  * and delivers it over BroadcastChannel or the shared localStorage key. */
 function localDrawDTO(){
- try{
-  const raw=localStorage.getItem(SHARED_STATE_KEY);
-  if(raw){
-   const parsed=sanitizeProjectorDTO(JSON.parse(raw));
-   if(parsed&&parsed.type==='question')return parsed;
-  }
- }catch{}
- return PREVIEW_QUESTION;
+ return payload?.type==='question'?payload:PREVIEW_QUESTION;
 }
 function drawDirectOnProjector(){
  const data={dto:localDrawDTO()}; // local preview; no server round-trip
@@ -2023,6 +2008,7 @@ if(drawBtn)drawBtn.onclick=drawDirectOnProjector;
 function handleIncomingDTO(d){
  if(d?.type==='skip'){c9Skip();return;}
  if(!d||!['question','rolling','waiting'].includes(d.type))return;
+ if(!isProjectorScope(d,COURSE_ID,mode))return;
  payload=sanitizeProjectorDTO(d);
  render();
 }
@@ -2040,7 +2026,7 @@ window.addEventListener('storage',e=>{
   else if(e.newValue===null)applyTheme(getTheme(),false);
   return;
  }
- if(e.key===SHARED_STATE_KEY&&e.newValue){
+ if(e.key===PROJ_STATE_KEY&&e.newValue){
   try{
    const d=JSON.parse(e.newValue);
    if(d&&['question','rolling','waiting'].includes(d.type))handleIncomingDTO(d);

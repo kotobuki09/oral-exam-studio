@@ -1,118 +1,204 @@
 # Accessibility
 
-**Target:** WCAG 2.2 Level AA for the Instructor Studio (`index.html` / `studio.html`), One-Screen Roulette (`roulette.html`), and the Student Projector (`projector.html`), in both light and dark themes. The interface language is Vietnamese (`<html lang="vi">`), with English used only in metadata labels and illustrative content. The Japanese editorial × manga/anime identity is carried purely by visual language (dotted washi paper, heavy ink frames, hard print shadows, vermilion hanko seals, chapter ribbons, vertical tags, omikuji cards) — no Japanese glyphs are rendered in the UI.
+**Target** WCAG 2.2 Level AA for the Instructor Studio (`index.html` and its `studio.html` compatibility entry), One-Screen Roulette (`roulette.html`), and Student Projector (`projector.html`), in both light and dark themes. WCAG 2.2 AA is a target. It is not a certification or a completed audit.
 
-This document records what the accessibility-hardening slice changed, how to verify it, and what remains open. It is intentionally honest about what could and could not be verified in the development environment.
+The interface uses Komorebi Classroom. Warm washi paper, sumi ink, restrained vermilion, and quiet controls support Vietnamese classroom readability. The countryside frames the workspace and original hedgehog illustrations identify actions and does not carry required information.
 
-## What this slice changed
+The main pages declare Vietnamese with `<html lang="vi">`. This document records the implemented contracts and the browser checks still required. Browser and screen-reader results remain pending.
 
-Scope of this slice: CSS (`app/styles.css` and its generated `app/shell.css`), `manifest.webmanifest`, documentation, and the README. No HTML, JavaScript, server, service worker, test, or build changes were made here.
+## Verification status
 
-### CSS accessibility layer (appended to `app/styles.css`, regenerated into `app/shell.css`)
+| Area | Current status | Required evidence |
+| :--- | :--- | :--- |
+| Source and automated contracts | Static review completed | `npm run verify` for the final coordinated build |
+| Keyboard operation and focus | **NOT_RUN** | Keyboard-only pass in each supported browser |
+| Dialog and draw-overlay focus | **NOT_RUN** | Focus entry, containment, dismissal, and return checks |
+| Screen-reader semantics | **NOT_RUN** | NVDA with Firefox or Chrome, and VoiceOver with Safari |
+| Color contrast | **NOT_RUN** | Rendered measurements in both themes |
+| Responsive reflow and zoom | **NOT_RUN** | 320 CSS px, 200% zoom, and 400% text enlargement |
+| Touch targets | **NOT_RUN** | Coarse-pointer device or browser emulation |
+| Reduced motion | **NOT_RUN** | Operating-system or browser emulation |
+| Forced colors and increased contrast | **NOT_RUN** | Windows High Contrast or forced-colors emulation |
+| Print output | **NOT_RUN** | Print preview and printed or PDF output for each surface |
 
-The additions are an override layer at the end of the stylesheet so they win the legacy cascade without rewriting existing layout. Colors resolve from existing theme tokens (`--x-focus`, which tracks `--sa-primary`: `#171717` on white in light mode, `#fafafa` on `#0a0a0a` in dark mode); no hardcoded conflicting colors were introduced.
+No entry in this table claims that a browser, screen reader, or conformance check has passed. Update it only with dated results from the required checklist.
 
-1. **Skip link.** `.skip-link:focus` and `.skip-link:focus-visible` reveal the link (`transform:none`), add the shared 2px focus ring and underline so the first tab stop is visible and usable in both themes.
-2. **Keyboard focus rings.** Links, buttons, `[role="button"]`, `[role="tab"]`, `[role="menuitem"]`, `summary`, and `[tabindex]` get `2px solid var(--x-focus)` with `2px` offset. Inputs, selects, and textareas get the same ring plus a matching border color. This overrides the later studio rule that used `--sa-border-strong` (`#d4d4d4` in light mode, ~1.5:1 against white) for form controls.
-3. **Command palette.** `.v12-cmd-search:focus-within` gets a visible ring; `#cmd-search` itself suppresses `outline` in the base styles, so the wrapper carries the keyboard focus indicator (the soft `box-shadow` alone was too faint). The selected result keeps its existing `aria-selected`/selected styling in JS.
-4. **Dialogs.** `dialog:focus-visible` gets an inset ring (`outline-offset:-3px`) so the focus location stays visible when the dialog element holds focus before the first control is reached; controls inside the dialog keep the standard `2px` offset. Native `<dialog>` provides the modal focus trap and `Esc` behavior, and `closedby="any"` is used declaratively with a JS fallback.
-5. **Touch targets (coarse pointers).** Under `@media (pointer:coarse)`: checkbox/radio controls become `24px` (WCAG 2.2 SC 2.5.8 minimum), and row/toggle actions (`summary`, `[role="tab"]`, `[role="menuitem"]`, `.rq-row`, and the sort/group/score/mode buttons) get `44px` minimum block size, restoring the UHUI 2 touch target intent that later `button.small` / `button.ghost` `min-height` rules (`30px`/`32px`/`38px`) had overridden. Desktop density is unchanged because the block is scoped to coarse pointers.
-6. **Reduced motion.** The existing global `prefers-reduced-motion` kill switch covers elements but not the top-layer `dialog::backdrop`; the new block removes backdrop and skip-link transitions explicitly. Existing Roulette/Projector instant-result and draw-sequencer behavior is unchanged.
-7. **Higher contrast.** Under `prefers-contrast:more`, focused controls use a `3px` focus ring instead of `2px`.
-8. **Forced colors.** Under `forced-colors:active` (Windows High Contrast), the skip link uses `Canvas`/`CanvasText` with a `Highlight` ring, the command search wrapper and all focus rings use `Highlight`, dialogs get a `CanvasText` border, and checkbox/radio use `accent-color:Highlight`. This complements the existing forced-colors remap of studio and projector controls.
+## Interface contracts
 
-No exact duplicate top-level rules (same selector prelude and declaration body) were found among the 2,726 top-level rules in `app/styles.css`; repeated declaration bodies under different selectors are normal cascade, not redundant rules. Nothing was removed from existing rules. Both stylesheets were verified for balanced braces, comments, strings, parentheses, and brackets.
+### Language, structure, and navigation
 
-### Documentation and manifest
+- Pages declare `lang="vi"` and use left-to-right reading order.
+- Each surface provides a main landmark. Navigation and complementary regions use their corresponding landmarks.
+- Heading levels follow the information structure. A page has one top-level heading.
+- Studio and Roulette begin with a skip link to `#content`. Projector begins with a skip link to `#screen`.
+- Skip-link activation moves keyboard focus to the target. Focus must not remain on the hidden skip link.
+- Theme and mode controls use programmatic names. State controls expose `aria-pressed` where they represent a toggle.
 
-- `manifest.webmanifest` now declares `lang: "vi"`, `dir: "ltr"`, a localized description, and icons that actually exist (`icon.svg`, `assets/apple-touch-icon.png` 180×180), replacing references to missing `app-icon-192.png`/`app-icon-512.png`. It adds install shortcuts to existing routes (Phòng thi, Ngân hàng câu hỏi, Quay câu hỏi, Màn chiếu sinh viên). No maskable icon is declared because no full-bleed maskable asset exists yet.
-- This document, the operator runbook, and the operations/decisions docs were added, and the README/docs were corrected to describe the final architecture.
+### Keyboard focus
 
-### Known generator constraint (for future CSS work)
+- All interactive elements are reachable and operable with a keyboard.
+- Tab order follows the visual and reading order.
+- A visible `:focus-visible` indicator appears on links, buttons, inputs, selects, textareas, summaries, and custom focusable controls.
+- Focus remains visible against paper, dark, vermilion, and selected surfaces.
+- Sticky headers, floating timers, and the mobile sidebar do not cover the focused control.
+- A focused control is not hidden, clipped, or left behind an overlay.
+- Single-letter shortcuts do not fire while the user types in a field or uses an assistive-technology browse command.
+- `Space` on a focused button keeps its native activation behavior.
 
-`tools/page-css.mjs` builds `app/shell.css` for Roulette/Projector by scanning selectors against tokens found in those pages. It folds a leading comment into the next rule's prelude, so a comment immediately before a type or `@media` rule causes that rule to be dropped from the generated shell. The appended layer avoids comment-preceded rules (its only header comment is anchored to a `.skip-link` rule) and was verified to survive generation. If you add rules to this layer, keep that pattern or fix the generator separately.
+### Dialogs and overlays
 
-## Verification checklist
+- Studio and Roulette dialogs use native `<dialog>` elements opened with `showModal()`.
+- Dialog content has an accessible name through `aria-labelledby="dialog-title"`.
+- Focus moves to a suitable control when a dialog opens. Keyboard focus stays within the open modal.
+- `Esc` closes a modal dialog. The close button is keyboard operable.
+- Closing a dialog returns focus to the invoking control. If that control no longer exists, focus falls back to the main content.
+- The Studio command dialog traps `Tab` and `Shift+Tab` through its visible controls.
+- A pointer release on the backdrop closes the dialog only when the pointer started on the backdrop.
+- The Studio draw overlay declares `role="dialog"`, `aria-modal="true"`, and an accessible name. It makes background content `inert`, contains focus, and restores focus when it closes.
+- Long dialogs remain scrollable at narrow widths and high zoom.
 
-No real browser automation or screen-reader testing was available in this environment. The checklists below are the required manual/automated verification before claiming WCAG 2.2 AA conformance.
+### Command palette
 
-### Automated checks (run in CI / locally)
+- The search field has `role="combobox"`, `aria-expanded="true"`, `aria-controls="cmd-results"`, `aria-autocomplete="list"`, and `aria-haspopup="listbox"`.
+- The result container has `role="listbox"` and an accessible name.
+- Each result has `role="option"`. The active result has `aria-selected="true"`.
+- The input's `aria-activedescendant` identifies the active option. When there is no active option, that attribute is removed.
+- `ArrowDown` and `ArrowUp` move the active option and keep it in view.
+- `Enter` activates the active result. `Escape` closes the palette and restores focus.
+- A no-results state has readable text and does not leave a stale active descendant.
+- The selected option is distinguishable without relying on color alone.
 
-- [ ] `npm test` — domain, security, and integration tests (including the existing CSS contract assertions for `prefers-reduced-motion`, `prefers-contrast: more`, `forced-colors` projector toggle, coarse-pointer 44px targets, and dark-mode tokens).
-- [ ] `node tools/page-css.mjs --check` — generated `app/shell.css` is in sync with `app/styles.css`.
-- [ ] `npm run build` and `npm run lint` — production build and public-tree safety audit succeed.
-- [ ] Add (future) automated accessibility checks such as axe-core or Lighthouse in CI against a served build — **not yet present**; see gaps.
-- [ ] Brace/syntax sanity check of `app/styles.css` and `app/shell.css` (balanced braces/comments/strings; valid UTF-8).
+### Forms, errors, and status messages
 
-### Manual checks (required before a release; run against the built app over `http://localhost:3000`)
+- Inputs, selects, and textareas have programmatic labels.
+- Help and validation text are associated with their fields through `aria-describedby`.
+- Invalid fields expose `aria-invalid`. Validation identifies the affected field and provides a correction.
+- A failed write keeps the current selection and does not display a success message.
+- Success and progress messages use concise status updates. Errors use alert semantics.
+- Status updates do not move focus unexpectedly.
+- Live regions do not announce every countdown second. The projector timer uses `aria-live="off"`.
+- Draw results and view changes are announced without flooding the user with repeated decorative content.
 
-**Keyboard only (no mouse)**
+### Touch and pointer input
 
-- [ ] First `Tab` reveals and focuses the skip link on Studio, Roulette, and Projector; `Enter` moves focus to `<main id="content" tabindex="-1">` on Studio/Roulette and to `<section id="screen" tabindex="-1">` on Projector, then scrolls to it.
-- [ ] Focus ring is clearly visible on every link, button, input, select, textarea, summary, tab, menu item, and custom `[tabindex]` control in **both light and dark themes**, including on tinted/dark surfaces.
-- [ ] Tab order follows visual order; no keyboard trap except inside an open modal `<dialog>`; `Esc` closes dialogs and returns focus to the invoking control.
-- [ ] Command palette (`Ctrl+K` / `⌘+K`): the search wrapper shows a visible focus ring; `↑`/`↓` select results, `Enter` activates, `Esc` closes and restores focus.
-- [ ] Roulette draw (`Space`), search (`/`), cinema mode (`F`), timer (`T`); Projector skip draw (`Space`) and auto-read toggle (`A`). Confirm shortcuts do not fire while typing in inputs where they should not.
-- [ ] All actions (draw, reveal Q2, score, finalize, import, export, restore) are operable without a pointer.
+- Actions work without hover-only behavior.
+- Pointer targets do not overlap adjacent controls.
+- WCAG 2.2 SC 2.5.8 requires targets to be at least 24 by 24 CSS pixels, subject to its stated exceptions.
+- The classroom target is 44 by 44 CSS pixels for frequent actions on coarse pointers. Dense desktop controls may be smaller.
+- The mobile sidebar, grading controls, roulette toolbar, and projector controls remain reachable on touch screens.
 
-**Screen reader** (e.g. NVDA on Windows, VoiceOver on macOS/iOS; browser speech is separate from screen reader)
+### Zoom, reflow, and themes
 
-- [ ] Page has one `<h1>` and sensible heading order per view; landmarks (`main`, `nav`, `aside`) are announced.
-- [ ] The dialog is announced with its title (`aria-labelledby="dialog-title"`), modal semantics, and error/alert text.
-- [ ] Live regions (`role="status"`/`role="alert"`, `aria-live="polite"`) announce draw results and toasts without flooding verbose content. Note the whole question card and projector overlay are live regions — check for verbosity.
-- [ ] Sortable table headers announce `aria-sort`; selected quick-score buttons announce `aria-pressed`; quiz group controls are grouped with labels.
-- [ ] Theme/sound/auto-read toggles announce pressed state and an accessible name.
-- [ ] Projector announcements are usable for a second-screen audience without leaking instructor answers.
+- Content reflows at 320 CSS pixels without two-dimensional page scrolling. Data tables and code regions may scroll inside their own containers.
+- Text and controls remain usable at 200% browser zoom.
+- The interface remains usable at 400% text enlargement.
+- Dialogs and the command palette fit within the viewport and retain access to their actions.
+- Light and dark themes provide the same information, controls, and keyboard order.
+- Text contrast must reach 4.5:1 for normal text and 3:1 for large text in both themes.
+- Essential control boundaries, selected states, and focus indicators must reach 3:1 against adjacent colors.
+- These ratios are requirements to measure in the rendered application. They are not audited results.
 
-**200% zoom and reflow**
+### Reduced motion
 
-- [ ] Browser zoom 200% at 1280×1024 and at 320 CSS px width: no horizontal page scrolling for Studio, Roulette, or Projector; text is not clipped.
-- [ ] Sticky/shrinking top bars (`scroll-state` container) do not obscure focused controls; content remains reachable.
-- [ ] Dialogs and command palette fit at 200% zoom/reflow and remain scrollable.
+- With `prefers-reduced-motion: reduce`, decorative transitions, reel motion, particles, and non-essential animation are suppressed.
+- Roulette and the draw sequence reveal the committed result without waiting for an animation.
+- `Space` can skip the draw sequence. Skipping does not change the committed draw.
+- Motion does not block grading, navigation, or closing an overlay.
+- Browser speech is optional and starts OFF in a fresh profile. It must remain stoppable.
 
-**Reduced motion**
+### Forced colors and increased contrast
 
-- [ ] With `prefers-reduced-motion: reduce` (OS setting or devtools emulation): no draw/reel/backdrop animations play; dialog opens without fade/slide; Roulette lands instantly; draw sequencer reveals without motion; no autoplay sound.
-- [ ] With motion allowed: animations still respect `Space`/`Esc` skip and do not block grading.
+- In `forced-colors:active`, page surfaces use system colors such as `Canvas`, `CanvasText`, `ButtonFace`, and `ButtonText`.
+- Focus uses `Highlight`. Disabled controls use `GrayText`.
+- Essential borders, selected states, progress indicators, and toggle states remain distinguishable.
+- Decorative effects that do not carry information are removed.
+- Increased contrast preferences must not hide text, focus, or required state information.
+- These behaviors require verification in Windows High Contrast and in browsers that emulate forced colors.
 
-**Forced colors / high contrast**
+### Print
 
-- [ ] Windows High Contrast (`forced-colors: active`): focus rings use `Highlight`, skip link remains visible, dialog has a border, checkboxes/radios and projector toggle remain distinguishable, and no text disappears against the system background.
+- Print uses a light, high-contrast output even when the screen theme is dark.
+- Navigation, toolbars, overlays, notifications, and draw controls are omitted.
+- Question and grading content remain readable. Panels avoid page breaks where practical.
+- Table headers repeat across pages. Collapsed detail content is included when it is required for the printed record.
+- No interactive action depends on printed output.
 
-**Contrast**
+### Projector privacy and synchronization
 
-- [ ] Text and text-in-images meet 4.5:1 (or 4.5:1 large) in both themes. Verify with a contrast tool, especially `--sa-muted-fg`/`--sa-subtle-fg` metadata, disabled controls, and badges on tinted backgrounds.
-- [ ] UI components and focus indicators meet 3:1 against adjacent colors: focus ring `#171717` on `#ffffff` (light) and `#fafafa` on `#0a0a0a` (dark); borders of inputs, checkboxes, and score pills.
-- [ ] Projector question text and instructor-only panels have strong contrast in both themes, and answer text is never shown during projection.
+- Studio, Roulette, and Projector synchronize only within the same browser profile and origin.
+- There is no default network relay, cross-device sync, or cross-browser synchronization.
+- Projector channels and storage are scoped by course and demo mode. Mismatched payloads are rejected.
+- A direct projector open without a live token shows a local sample or waiting state. It does not restore a stale student question.
+- The projector receives only an answer-free data transfer object. It imports neither `core.js`, `db.js`, nor the question bank.
+- Expected answers and rubrics remain on instructor surfaces. Cinema mode hides instructor answers on Roulette.
+- Browser speech uses the device's `SpeechSynthesis` voices. Voice availability and quality vary by operating system and browser.
+- Browser speech is an optional aid. It does not replace captions, a transcript, or a screen reader.
 
-**Forms, targets, error handling**
+## Required browser QA checklist
 
-- [ ] Every input/select has a programmatic label (`label for`, `aria-label`, or the `field()` wrapper); required fields and validation errors identify the field and are announced (`aria-invalid`, `aria-describedby`, alert).
-- [ ] Coarse pointer / touch device: checkboxes/radios and row/toggle actions meet 24px/44px targets; no overlapping targets in the sidebar, gradebook, and Roulette header.
-- [ ] Status messages (toast, save confirmations, import results) are announced without moving focus unexpectedly.
-- [ ] The interface remains usable at 400% text-only zoom / increased system font sizes; check `.v12-kbd-hint` and dense tables.
+Run this checklist against the final built app over `http://localhost:3000`. Use synthetic data and the demo course. Record the browser version, operating system, assistive technology, theme, viewport, and result for each check.
 
-**Speech**
+### Keyboard and focus
 
-- [ ] Browser speech is the default and starts only when enabled (projector auto-read defaults OFF; toggle announces state). Voices vary by OS/browser; test on the exam machine.
-- [ ] Speech is stoppable and does not trap the user; speech works offline.
+- [ ] On Studio, Roulette, and Projector, press `Tab` from the address bar. The first focus is the visible skip link. Activate it and confirm that focus moves to the main content.
+- [ ] Reach every link, button, field, select, summary, tab, and custom control without a pointer.
+- [ ] Confirm a visible focus indicator on every control in light and dark themes.
+- [ ] Confirm that tab order follows the visual order and that no focused control is obscured.
+- [ ] Open and close every Studio and Roulette dialog with the keyboard. Confirm focus entry, containment, `Esc`, close buttons, and focus return.
+- [ ] Open the command palette with `Ctrl+K` or `Cmd+K`. Check the accessible name, combobox/listbox structure, active descendant, arrow keys, Enter, Escape, and no-results state.
+- [ ] Open the Studio draw overlay. Confirm that background content is inert, `Tab` stays inside, and focus returns after closing.
+- [ ] Exercise Roulette `Space`, `/`, `F`, and `T`, and Projector `Space` and `A`. Confirm shortcuts do not interrupt typing.
+- [ ] Complete a draw, question reveal, score, finalize, import, export, and restore without using a pointer.
 
-## Known gaps and honest limitations
+### Screen reader
 
-- **No real-browser or screen-reader verification was performed in this environment.** All claims above are static-code and generator-based; the manual checklist still has to be run in Chrome/Edge/Firefox and Safari, with NVDA/VoiceOver, at 200% zoom, and in Windows High Contrast.
-- **No automated accessibility gate in CI.** axe-core/Lighthouse/Playwright a11y checks are not configured; regressions could slip through tests.
-- **Legacy cascade and `!important` remain.** The stylesheet is a long, concatenated cascade with many `!important` rules. This slice only added a targeted override layer; it did not attempt a broad `!important` cleanup. Some legacy component rules use hardcoded colors (`#8ff0bb`, `#9db9ff`, `#9abfff`, `#b8ceff`) that may not meet contrast in all themes/surfaces and were left untouched to avoid visual regressions.
-- **Focus management is mostly in JS and was not changed.** Dialog focus return, command-palette navigation, sidebar focus trap, and `inert` handling exist but need manual keyboard/screen-reader verification; this slice only styles focus indicators.
-- **`dialog:focus-visible` is an edge case.** Most dialogs move focus to an inner control, so the inset dialog ring rarely shows; behavior varies across browsers. Native modal semantics and `closedby="any"` fallback still need per-browser checks.
-- **Projector skip link added.** `projector.html` now opens with `<a class="skip-link" href="#screen">Bỏ qua tới nội dung câu hỏi</a>` and the stage `<section id="screen" tabindex="-1">` receives focus so keyboard users can bypass the top bar; the remaining single-stage caveat is that the projector is still designed primarily for a passive audience.
-- **Live regions may be verbose.** The whole Roulette question card and projector draw overlay use `aria-live="polite"`/`role="status"`; screen readers may read more than desired when the card swaps. Needs manual tuning.
-- **`lang` switching.** Pages declare `lang="vi"`. If the app's language setting switches UI copy to English, the `html[lang]` attribute is not updated by CSS; verify in JS and update if the setting is exposed.
-- **Manifest/app icons.** Only SVG and 180×180 PNG icons exist; there is no 192/512 PNG pair and no maskable icon. The manifest now references only files that exist. Installing as a PWA on platforms that require PNG 192/512 or maskable icons needs those assets generated.
-- **Generated `app/shell.css` filter quirk.** As described above, comment-preceded type/`@media` rules can be dropped from the generated shell; future CSS additions must respect it or the tool should be fixed.
-- **Contrast numbers are targets, not audited values.** The manga palette (washi `#F7F3E8`, ink `#111114`, vermilion `#E63946` with `#FFFDF8` text, dark `#111114`/`#F7F4EC`) keeps its core text pairs at AA or better, but disabled states and legacy component colors still require an automated contrast audit in the browser.
-- **Print and forced-colors of complex components.** Print hides chrome and forced colors remap many legacy pieces; new components added later must be checked in both.
-- **No captions/transcripts, no voice-input support, and no custom color themes** beyond light/dark; browser speech quality/availability depends on the device and is not guaranteed on all platforms.
+- [ ] With NVDA and Firefox or Chrome, confirm the document language, page title, headings, landmarks, and skip links on all three surfaces.
+- [ ] Confirm that dialog names, modal behavior, form labels, required states, and validation messages are announced.
+- [ ] Confirm that command-palette filtering, active options, and selection are announced without duplicate input.
+- [ ] Confirm that theme, sound, auto-read, cinema, motion-mode, and score-state controls announce their names and states.
+- [ ] Confirm that status and error messages are announced once and at a useful time.
+- [ ] Confirm that timer seconds are not announced continuously.
+- [ ] With VoiceOver and Safari, repeat the navigation, dialog, command-palette, form, and status checks.
+- [ ] Confirm that the projector never announces expected answers, rubrics, or instructor notes.
+
+### Reflow, zoom, and touch
+
+- [ ] At 320 CSS pixels, use every Studio view, Roulette, and Projector. Check for clipped text, overlapping controls, and unintended horizontal page scrolling.
+- [ ] At 200% zoom on a 1280 by 1024 viewport, repeat the keyboard pass and open the command palette and longest dialogs.
+- [ ] Enlarge text to 400%. Check headings, labels, score controls, tables, dialogs, and notifications.
+- [ ] On a touch device, check target size and spacing in the sidebar, gradebook, roulette header, and projector bar.
+- [ ] Confirm that all actions remain available without hover.
+
+### Contrast, motion, forced colors, and print
+
+- [ ] Measure text contrast in both themes, including supporting text, disabled controls, badges, links, and selected rows.
+- [ ] Measure control boundaries, selected states, and focus indicators against adjacent colors.
+- [ ] Enable `prefers-reduced-motion: reduce`. Confirm that draws resolve without motion and that overlays and dialogs do not animate.
+- [ ] Enable Windows High Contrast. Confirm visible focus, distinguishable controls, readable text, and useful selected and disabled states.
+- [ ] Enable `prefers-contrast: more`. Confirm that no content or focus indicator disappears.
+- [ ] Print preview every surface in light and dark themes. Confirm that controls are omitted, content is complete, and page breaks remain readable.
+
+### Speech and release gate
+
+- [ ] In a fresh browser profile, confirm that projector auto-read starts OFF.
+- [ ] Enable speech, confirm playback, then stop it. Confirm that changing the question or leaving the page cancels speech.
+- [ ] Test speech on the actual exam computer. Record missing voices or unsupported languages.
+- [ ] Record every failure in the issue report with synthetic reproduction data.
+- [ ] Do not claim WCAG 2.2 AA conformance until the required checks have documented passing results.
+
+## Known limitations
+
+- Browser, screen-reader, contrast, responsive, touch, reduced-motion, forced-colors, and print QA have not been completed for this release.
+- Automated tests can check source contracts. They cannot establish screen-reader output, perceived contrast, or real-device usability.
+- The command palette and draw overlay depend on JavaScript focus management. Their behavior must be checked in each supported browser.
+- Live-region verbosity needs listening tests. Repeated draw or view updates may be too chatty for some screen-reader settings.
+- Browser speech availability depends on installed voices. There is no guaranteed offline voice, caption track, or transcript.
+- Voice input is not part of the interface.
+- The PWA has limited icon coverage. Installation appearance on platforms that require specific PNG or maskable assets may vary.
+- Print and forced-colors behavior for dense tables and complex overlays still requires manual inspection.
 
 ## Reporting accessibility issues
 
-File an issue with: page/URL, browser and version, assistive technology and version, theme (light/dark), zoom/forced-colors/reduced-motion settings, steps to reproduce, expected vs. actual behavior, and whether it is a blocker for exam operation. Do not include real student names, grades, or private question content — use demo mode and synthetic data.
+Report the page or URL, browser and version, operating system, assistive technology and version, theme, viewport or zoom, reduced-motion or forced-colors setting, reproduction steps, expected result, and actual result. State whether the issue blocks exam operation.
+
+Use demo mode and synthetic data. Do not include real student names, grades, or private question content.

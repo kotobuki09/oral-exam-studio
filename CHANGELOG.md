@@ -4,7 +4,7 @@ All notable changes to Oral Exam Studio are documented here.
 
 This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [2.1.0] - 2026-12-25
 
 ### Security
 
@@ -17,9 +17,25 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Backup format v2**: SHA-256 content checksum, format/course/app metadata and counts; restore validates integrity, shows a dry-run diff, and creates/downloads an automatic rollback snapshot before applying. Legacy v1 backups remain restorable.
 - **Durability foundation**: repository seam and non-prompting `storageHealth()` diagnostics in `app/db.js`, with the storage-record redesign explicitly evidence-gated.
 - **Operator runbook and operations docs**: `docs/OPERATOR_RUNBOOK.md`, `docs/OPERATIONS.md`, `docs/ACCESSIBILITY.md`, and `docs/DECISIONS.md`.
-- **Accessibility layer**: visible focus rings, skip-link reveal, coarse-pointer target sizing, reduced-motion/forced-colors/high-contrast handling; honest manual verification checklist in `docs/ACCESSIBILITY.md`.
+- **Keyboard and reading support**: visible focus rings, skip-link reveal, coarse-pointer target sizing, command-palette combobox/listbox semantics, native dialog focus handling, and reduced-motion/forced-colors/print styles. Manual verification evidence is recorded in `docs/ACCESSIBILITY.md`.
 - **Manifest integrity**: references only shipped icons and declares route shortcuts instead of dead 512px icon paths.
 - **Application version metadata** for backup metadata and diagnostics, stamped by the production build and local server.
+
+### Changed
+
+- **Komorebi Classroom design**: a shared token-based stylesheet replaces the accumulated visual override cascades. All four pages use the same warm paper, sumi ink, restrained vermilion, responsive light/dark themes, and Vietnamese classroom typography.
+- **Quieter interface**: removed decorative chapter labels, repeated English eyebrows, vertical labels, speed lines, and redundant overview badges. The countryside frames the workspace and original hedgehog illustrations identify actions. Exam controls remain visible and calm.
+- **Smaller shared CSS**: `app/shell.css` is now a generated compatibility alias for cached HTML. `app/styles.css` is the single design source for Studio, Roulette, and Projector.
+
+### Fixed
+
+- **Projector isolation**: channels and storage are scoped by course and demo mode. Mismatched payloads are rejected, and a direct projector open no longer restores a stale student question.
+- **Selected course persists** when moving between Studio and Roulette.
+- **Staged updates use the installed cache** while the new service worker waits for confirmation.
+- **Roulette backups use protected v2 export** with the content checksum and restore verification.
+- **Malformed Roulette URL hashes** show a recoverable state instead of throwing.
+- **Failed writes no longer clear selection or show success**.
+- **Command palette announces its active option** with combobox/listbox semantics and keyboard state.
 
 
 ## [2.0.0] - 2026-11-14
