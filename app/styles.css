@@ -1304,9 +1304,10 @@ body[data-page=cover]{scroll-padding-top:0}
 
 /* Masthead */
 .cover-bar{position:sticky;top:0;z-index:30;display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-2) var(--space-5);min-height:var(--topbar-height);padding-block:var(--space-2);background:var(--paper);border-bottom:2px solid var(--ink)}
-.cover-brand{display:flex;align-items:flex-start;gap:.3rem;margin-right:auto;color:var(--ink)}
-.cover-brand .wordmark{width:clamp(8rem,11vw,9.75rem)}
-.cover-seal{display:grid;place-content:center;flex:none;width:2.25rem;height:2.25rem;margin-top:.1rem;border-radius:.15rem;background:#bc3019;box-shadow:inset 0 0 0 .1rem var(--vermilion),inset 0 0 0 .16rem #fff;color:#fff;font:700 .74rem/1.08 var(--jp);text-align:center;letter-spacing:.02em}
+.cover-brand{display:flex;align-items:center;gap:.65rem;margin-right:auto;color:var(--ink)}
+.cover-logo{width:2.5rem;height:2.5rem;border-radius:.5rem}
+.cover-brand-name{font:700 1.1875rem/1.15 Lora,var(--font-sans);letter-spacing:.005em}
+:root[data-theme=dark] .cover-logo{outline:1px solid var(--frame)}
 .cover-nav{display:flex;gap:var(--space-1)}
 .cover-nav button{position:relative;min-height:2.5rem;padding:.45rem .8rem;border:0;border-radius:var(--radius-sm);background:none;color:var(--ink);font-size:var(--text-md);font-weight:500}
 .cover-nav button:hover{background:none;border-color:transparent;color:var(--ink)}
@@ -1392,8 +1393,8 @@ body[data-page=cover]{scroll-padding-top:0}
 
 /* Footer */
 .cover-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-4) var(--space-6);padding-block:var(--space-6) var(--space-7);border-top:1px solid var(--line-strong);font-size:var(--text-sm);color:var(--ink-soft)}
-.cover-foot-brand{display:grid;gap:var(--space-2);color:var(--ink)}
-.cover-foot-brand .wordmark{width:7.5rem}
+.cover-foot-brand{display:flex;align-items:center;gap:.6rem;color:var(--ink)}
+.cover-foot-brand .cover-logo{width:1.75rem;height:1.75rem;border-radius:.4rem}
 .cover-foot nav{display:flex;flex-wrap:wrap;gap:var(--space-4)}
 
 @media(max-width:80rem){
@@ -1417,7 +1418,6 @@ body[data-page=cover]{scroll-padding-top:0}
 }
 @media(max-width:42rem){
  .cover-nav{order:3;flex:1 1 100%;justify-content:center}
- .cover-brand .wordmark{width:9rem}
  .cover-title{width:min(100%,19rem)}
  .cover-toc{grid-template-columns:minmax(0,1fr)}
  .cover-card-art{height:11.5rem}

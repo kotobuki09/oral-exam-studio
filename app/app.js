@@ -143,7 +143,7 @@ function renderCover(){
  ];
  app.innerHTML=`<main id="content" class="cover" tabindex="-1">
  <header class="cover-bar">
-  <div class="cover-brand">${WORDMARK}<span class="cover-seal" lang="ja" aria-hidden="true">口頭<br>試問</span></div>
+  <div class="cover-brand"><img class="cover-logo" src="icon.svg" width="40" height="40" alt=""><span class="cover-brand-name">Oral Exam Studio</span></div>
   <nav class="cover-nav" aria-label="Nội dung trang">${[['about','Giới thiệu'],['features','Tính năng'],['guide','Hướng dẫn']].map(([act,label])=>`<button type="button" data-act="${act}">${label}</button>`).join('')}</nav>
   <div class="cover-bar-actions"><button type="button" class="cover-theme" data-act="theme" aria-pressed="${dark}" aria-label="${themeLabel}" title="${themeLabel}">${ico(dark?'sun':'moon')}</button><a class="cover-btn cover-btn-quiet" href="${h(demo)}">Dùng thử</a></div>
  </header>
@@ -196,7 +196,7 @@ function renderCover(){
    <div class="cover-actions"><a class="cover-btn primary" href="${h(studio)}">Mở Studio ${ico('arrow')}</a><a class="cover-btn" href="${h(demo)}">Dùng thử</a></div></div>
  </section>
  <footer class="cover-foot">
-  <div class="cover-foot-brand">${WORDMARK}<span>Oral Exam Studio${APP_VERSION==='unknown'?'':` · v${h(APP_VERSION)}`}</span></div>
+  <div class="cover-foot-brand"><img class="cover-logo" src="icon.svg" width="28" height="28" alt=""><span>Oral Exam Studio${APP_VERSION==='unknown'?'':` · v${h(APP_VERSION)}`}</span></div>
   <p>Dữ liệu của bạn ở lại trong trình duyệt này. Không máy chủ, không tài khoản.</p>
   <nav aria-label="Liên kết">${[['Studio',studio],['Quay câu hỏi',roulette],['Dùng thử',demo]].map(([label,url])=>`<a href="${h(url)}">${label}</a>`).join('')}</nav>
  </footer>
