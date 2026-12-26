@@ -32,7 +32,7 @@ function fnSource(name){
 test('F1 · nav array carries the templates entry',()=>{
  const nav=/const nav=\[([\s\S]*?)\];/.exec(appJs);
  assert.ok(nav,'render() must declare the nav array');
- assert.match(nav[1],/\['templates','Biểu mẫu','download'\]/,'nav needs [templates, Biểu mẫu, download]');
+ assert.match(nav[1],/\['templates',tr\('Biểu mẫu'\),'download'\]/,'nav needs [templates, Biểu mẫu, download]');
  assert.equal((nav[1].match(/\['templates'/g)||[]).length,1,'templates must appear exactly once in the nav');
 });
 
@@ -86,7 +86,7 @@ test('F2 · every download action calls the shared download() helper',()=>{
 
 test('F2 · every download button in the view is a real <button> with a distinct accessible name',()=>{
  const src=fnSource('templatesView');
- const acts=[...src.matchAll(/btn\('([^']+)','(template-download-[a-z0-9-]+)'/g)];
+ const acts=[...src.matchAll(/btn\(tr\('([^']+)'\),'(template-download-[a-z0-9-]+)'/g)];
  assert.equal(acts.length,DOWNLOADS.length,`expected ${DOWNLOADS.length} download buttons in the view`);
  for(const [,label,act] of acts){
   assert.ok(label.trim().length>8,`button for ${act} needs a descriptive visible name, got "${label}"`);
@@ -107,8 +107,8 @@ test('F2 · CSV downloads use C.toCSV so formula-injection protection applies',(
 
 test('F3 · both upload buttons are wired to the existing preview/confirm importers',()=>{
  const src=fnSource('templatesView');
- assert.match(src,/btn\('Nhập danh sách sinh viên','import-students'/,'roster upload button');
- assert.match(src,/btn\('Nhập ngân hàng câu hỏi','import-bank'/,'bank upload button');
+ assert.match(src,/btn\(tr\('Nhập danh sách sinh viên'\),'import-students'/,'roster upload button');
+ assert.match(src,/btn\(tr\('Nhập ngân hàng câu hỏi'\),'import-bank'/,'bank upload button');
  assert.match(appJs,/if\(act==='import-students'\)\{importStudents\(\);return;\}/,'import-students must call importStudents()');
  assert.match(appJs,/if\(act==='import-bank'\)\{importBank\(\);return;\}/,'import-bank must call importBank()');
 });
@@ -117,7 +117,7 @@ test('F3 · the importers pick files, preview them and only write on explicit co
  for(const [name,confirmAct] of [['importStudents','confirm-import-students'],['importBank','confirm-import-bank']]){
   const src=fnSource(name);
   assert.match(src,/pickFile\(/i,`${name} must open a file picker`);
-  assert.match(src,/modal\('Xem tr(?:ư|u|\\u01b0)/,`${name} must show a preview modal`);
+  assert.match(src,/modal\(tr\('Xem tr(?:ư|u|\\u01b0)/,`${name} must show a preview modal`);
   assert.match(src,new RegExp(`'${confirmAct}'`),`${name} must offer the ${confirmAct} button`);
   assert.match(src,/\bDRAFT|errors|collisions|changed/,`${name} preview must surface counts or errors`);
  }

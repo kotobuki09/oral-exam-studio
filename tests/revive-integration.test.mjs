@@ -64,10 +64,10 @@ test('backup v2 is wired into export and restore UI',()=>{
 
 test('dashboard preflight reports backup freshness and storage diagnostics are wired',()=>{
  assert.match(appSource,/import \{mode,read,transact,initialize,channel,storageHealth\} from '\.\/db\.js';/);
- assert.match(appSource,/label:'Bản sao lưu'/,'preflight includes a backup pill');
+ assert.match(appSource,/label:tr\('Bản sao lưu'\)/,'preflight includes a backup pill');
  assert.match(appSource,/const backupFresh=/);
  assert.match(appSource,/backupFresh,act:'nav',extra:'data-view="backup"'/);
- assert.match(appSource,/btn\('Kiểm tra lưu trữ','storage-health','','small'\)/);
+ assert.match(appSource,/btn\(tr\('Kiểm tra lưu trữ'\),'storage-health','','small'\)/);
  const start=appSource.indexOf("if(act==='storage-health'){");
  const end=appSource.indexOf("if(act==='persist'){",start);
  assert.ok(start>0&&end>start,'storage-health action exists');
@@ -170,5 +170,5 @@ test('destructive restore/reset flush pending feedback before reading state and 
 
 test('backup freshness is measured in milliseconds and rejects clock skew',()=>{
  assert.match(appSource,/lastBackupAge>=0&&lastBackupAge<=7\*86400000/,'freshness uses a millisecond window');
- assert.match(appSource,/lastBackupAge<0\?'/,'backwards clock is labelled explicitly');
+ assert.match(appSource,/lastBackupAge<0\?tr\('/,'backwards clock is labelled explicitly');
 });

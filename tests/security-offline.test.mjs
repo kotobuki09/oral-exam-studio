@@ -17,6 +17,7 @@ import {createServer} from 'node:net';
 import {fileURLToPath} from 'node:url';
 import vm from 'node:vm';
 import path from 'node:path';
+import {tr} from '../app/i18n.js';
 
 const rootPath=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const read=p=>readFileSync(path.join(rootPath,p),'utf8');
@@ -214,7 +215,7 @@ test('sw.js: core files and page shells are cache-first and never read a waiting
  {
   const active={active:true};
   let fetched=0;
-  const {listeners,state}=loadSw({fetchImpl:async()=>{fetched++;return response;},matchImpl:async(req,opts,name)=>name==='hsb-oral-studio-vdev-v17'?active:undefined});
+  const {listeners,state}=loadSw({fetchImpl:async()=>{fetched++;return response;},matchImpl:async(req,opts,name)=>name==='hsb-oral-studio-vdev-v18'?active:undefined});
   let respond;
   const request={method:'GET',url:'https://exam.test/app/app.js',mode:'cors',destination:'script'};
   listeners.fetch[0]({request,respondWith:p=>{respond=p;}});
@@ -226,7 +227,7 @@ test('sw.js: core files and page shells are cache-first and never read a waiting
   const shell={cached:true};
   let fetched=0;
   const {listeners,state}=loadSw({fetchImpl:async()=>{fetched++;throw Error('network must not be used');},matchImpl:async(req,opts,name)=>
-   name==='hsb-oral-studio-vdev-v17'&&String(req?.url||req).includes('/roulette.html')?shell:undefined});
+   name==='hsb-oral-studio-vdev-v18'&&String(req?.url||req).includes('/roulette.html')?shell:undefined});
   let respond;
   const request={method:'GET',url:'https://exam.test/roulette.html?course=HSB3102E&demo=1',mode:'navigate',destination:'document'};
   listeners.fetch[0]({request,respondWith:p=>{respond=p;}});
@@ -238,7 +239,7 @@ test('sw.js: core files and page shells are cache-first and never read a waiting
   const shell={cached:true},waiting={stale:true};
   let fetched=0;
   const {listeners,state}=loadSw({fetchImpl:async()=>{fetched++;throw Error('offline');},matchImpl:async(req,opts,name)=>{
-   if(name==='hsb-oral-studio-vdev-v17'&&(String(req?.url||req).includes('/index.html')||String(req?.url||req).includes('/roulette.html')))return shell;
+   if(name==='hsb-oral-studio-vdev-v18'&&(String(req?.url||req).includes('/index.html')||String(req?.url||req).includes('/roulette.html')))return shell;
    if(name==='hsb-oral-studio-waiting')return waiting;
   }});
   let respond;
@@ -252,7 +253,7 @@ test('sw.js: core files and page shells are cache-first and never read a waiting
   const shell={cached:true},waiting={stale:true};
   let fetched=0;
   const {listeners,state}=loadSw({fetchImpl:async()=>{fetched++;throw Error('offline');},matchImpl:async(req,opts,name)=>{
-   if(name==='hsb-oral-studio-vdev-v17'&&String(req?.url||req)==='https://exam.test/roulette.html')return shell;
+   if(name==='hsb-oral-studio-vdev-v18'&&String(req?.url||req)==='https://exam.test/roulette.html')return shell;
    if(name==='hsb-oral-studio-waiting')return waiting;
   }});
   let respond;
@@ -282,7 +283,7 @@ test('sw.js: core files and page shells are cache-first and never read a waiting
  }
  {
   const cached={cached:true};
-  const {listeners}=loadSw({fetchImpl:async()=>{throw Error('offline');},matchImpl:async(req,opts,name)=>name==='hsb-oral-studio-vdev-v17'?cached:undefined});
+  const {listeners}=loadSw({fetchImpl:async()=>{throw Error('offline');},matchImpl:async(req,opts,name)=>name==='hsb-oral-studio-vdev-v18'?cached:undefined});
   let respond;
   const request={method:'GET',url:'https://exam.test/runtime-extra.js',mode:'cors',destination:'script'};
   listeners.fetch[0]({request,respondWith:p=>{respond=p;}});
@@ -312,7 +313,7 @@ test('app: update notice is explicit, visible/accessible and gated by live attem
  const noticeSlice=appSource.slice(appSource.indexOf('function updateNoticeHTML(){'),appSource.indexOf('function dismissServiceWorkerUpdate('));
  assert.match(noticeSlice,/class="note /,'reuses the visible note primitive');
  assert.match(noticeSlice,/role="status" aria-live="polite"/,'announced to assistive tech');
- assert.match(noticeSlice,/btn\('Cập nhật ngay','apply-update'/,'explicit apply button');
+ assert.match(noticeSlice,/btn\(tr\('Cập nhật ngay'\),'apply-update'/,'explicit apply button');
  assert.match(noticeSlice,/sau khi kết thúc hoặc đóng lượt thi/,'live-attempt copy explains the delay');
  assert.match(appSource,/if\(act==='apply-update'\)\{applyServiceWorkerUpdate\(\);return;\}/);
  assert.match(appSource,/if\(act==='dismiss-update'\)\{dismissServiceWorkerUpdate\(\);return;\}/);
@@ -324,7 +325,7 @@ test('app: apply/notice logic enforces attempt status and exposes the right acti
  assert.ok(start>0&&end>start,'update helpers are contiguous and source-checkable');
  const snippet=appSource.slice(start,end);
  assert.match(snippet,/function updateNoticeHTML\(\)/);
- const factory=new Function('S','btn','h','render',`
+ const factory=new Function('S','btn','h','render','tr',`
 ${snippet}
 return {
  hasLiveAttempt,
@@ -337,7 +338,7 @@ return {
 };`);
  const messages=[];
  let renders=0;
- const api=factory(null,(text,act)=>`<button data-act="${act}">${text}</button>`,value=>String(value),()=>{renders++;});
+ const api=factory(null,(text,act)=>`<button data-act="${act}">${text}</button>`,value=>String(value),()=>{renders++;},tr);
 
  assert.equal(api.hasLiveAttempt(),false,'no state means no live attempt');
  for(const status of ['IN_PROGRESS','READY','PAUSED']){

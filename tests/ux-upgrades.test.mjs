@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {quickQuestionFromText,summarizeGrades,studentExamStatus,validateQuestion} from '../app/core.js';
 import * as core from '../app/core.js';
 import {DEFAULT_COURSE,courseDisplayLabel} from '../app/courses.js';
+import {tr,trf,langLabel,langCode} from '../app/i18n.js';
 
 test('quickQuestionFromText creates an immediately usable, schema-valid question',()=>{
  const qVi=quickQuestionFromText('Trình bày sự khác nhau giữa khóa chính và khóa ngoại?',{lecture:3,topic:'CSDL',time:150,examiner:'Cô Lan'});
@@ -117,7 +118,11 @@ function commandPaletteHarness(){
   ['modal',(title,body)=>{dialog.html=body;dialog.open=true;}],
   ['setTimeout',fn=>fn()],
   ['action',async(act,target)=>{clicks.push({act,target});}],
-  ['toast',(message,error)=>clicks.push({message,error})]
+  ['toast',(message,error)=>clicks.push({message,error})],
+  ['tr',tr],
+  ['trf',trf],
+  ['langLabel',langLabel],
+  ['langCode',langCode]
  ]);
  const api=new Function(...options.keys(),`let cmdQuery='';let cmdActiveIdx=0;\n${source}\nreturn {renderCommandResults,openCommands,setQuery(value){cmdQuery=value;cmdActiveIdx=0;},getActive(){return cmdActiveIdx;},getResultCount(){return document.querySelectorAll('#cmd-results [data-cmd-idx]').length;}};`)(...options.values());
  const dispatch=(key)=>{
@@ -190,14 +195,15 @@ async function approveSelectedHarness(){
  const selected=new Set(['Q1','Q2']);
  const renders=[],toasts=[];
  const C=await import('../app/core.js');
- const api=new Function('S','selected','render','refresh','toast','C','V',`let busy=false;
+ const {tr}=await import('../app/i18n.js');
+ const api=new Function('S','selected','render','refresh','toast','C','V','tr',`let busy=false;
 let transact=async fn=>fn(S);
 ${appJs.slice(writeStart,writeEnd)}
 async function action(act,el){
 ${appJs.slice(start,end)}
 }
 return {run(){return action('approve-selected',{});},setBusy(value){busy=value;},setTransact(fn){transact=fn;}};`)(
-  S,selected,()=>renders.push(true),async()=>{},(message,error)=>toasts.push({message,error}),C,{saved:''}
+  S,selected,()=>renders.push(true),async()=>{},(message,error)=>toasts.push({message,error}),C,{saved:''},tr
  );
  return {api,S,selected,renders,toasts};
 }

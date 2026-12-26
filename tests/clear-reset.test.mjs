@@ -165,9 +165,9 @@ test('a roster import can replace the classes it covers, in one transaction',()=
 test('Studio exposes each scoped delete action once, where the instructor needs it',()=>{
  for(const act of ['clear-questions','confirm-clear-questions','clear-students','confirm-clear-students','reset-draw-history','confirm-reset-draw-history','reset-exam','confirm-reset-exam'])
   assert.equal((appSource.match(new RegExp(`act==='${act}'`,'g'))||[]).length,1,`${act}: exactly one handler`);
- assert.match(appSource,/btn\('Xóa toàn bộ câu hỏi','clear-questions','','danger'\)/,'the bank page has the clear button beside its import controls');
- assert.match(appSource,/btn\('Xóa toàn bộ sinh viên','clear-students','','danger'\)/,'the roster page has the clear button beside its import controls');
- assert.match(appSource,/btn\('Đặt lại kỳ thi','reset-exam','','small danger'\)/,'the exam room can reset the selected exam');
+ assert.match(appSource,/btn\(tr\('Xóa toàn bộ câu hỏi'\),'clear-questions','','danger'\)/,'the bank page has the clear button beside its import controls');
+ assert.match(appSource,/btn\(tr\('Xóa toàn bộ sinh viên'\),'clear-students','','danger'\)/,'the roster page has the clear button beside its import controls');
+ assert.match(appSource,/btn\(tr\('Đặt lại kỳ thi'\),'reset-exam','','small danger'\)/,'the exam room can reset the selected exam');
  // The settings page gathers all five actions in one visible area.
  const zone=appSource.slice(appSource.indexOf('function dangerZoneHTML(){'),appSource.indexOf('function backupView(){'));
  const order=['clear-questions','clear-students','reset-draw-history','reset-exam','reset-workspace'].map(act=>zone.indexOf(`'${act}'`));
@@ -176,7 +176,7 @@ test('Studio exposes each scoped delete action once, where the instructor needs 
  for(const plan of ['clearQuestionsPlan','clearStudentsPlan','resetDrawHistoryPlan','resetExamPlan'])assert.ok(zone.includes(`C.${plan}(S`),`${plan} supplies the live record counts`);
  assert.match(appSource,/\$\{dangerZoneHTML\(\)\}<section class="panel m-panel" data-reveal="backup-storage">/,'the delete area sits on the settings page');
  assert.doesNotMatch(appSource,/btn\('Làm trống dữ liệu','reset-workspace'/,'the old hidden wipe button is gone');
- assert.match(appSource,/btn\('Làm trống học phần','reset-workspace','','danger',empty\)/,'the full wipe lives in the delete area');
+ assert.match(appSource,/btn\(tr\('Làm trống học phần'\),'reset-workspace','','danger',empty\)/,'the full wipe lives in the delete area');
  assert.equal(/\bconfirm\(/.test(appSource),false,'confirmation stays inside app dialogs');
  for(const [type,label] of [['QUESTION_BANK_CLEARED','Xóa toàn bộ câu hỏi'],['ROSTER_CLEARED','Xóa danh sách sinh viên'],['DRAW_HISTORY_RESET','Đặt lại lịch sử quay'],['EXAM_RESET','Đặt lại kỳ thi']])
   assert.ok(appSource.includes(`${type}:'${label}'`),`${type} has a readable audit label`);
@@ -243,7 +243,7 @@ test('the roulette page can clear its bank, reset its draw history and replace o
  assert.ok(first>=0&&reels>first,'the spin still commits before the reels move');
  const importBtn=rouletteSource.indexOf('data-act="import-bank"'),exportBtn=rouletteSource.indexOf('data-act="download-bank"'),clearBtn=rouletteSource.indexOf('data-act="clear-bank"');
  assert.ok(0<=importBtn&&importBtn<exportBtn&&exportBtn<clearBtn,'the clear button sits in the import/export group');
- assert.match(rouletteSource.slice(clearBtn,clearBtn+260),/aria-label="Xóa toàn bộ câu hỏi"/,'the compact button keeps the full accessible name');
+ assert.match(rouletteSource.slice(clearBtn,clearBtn+260),/aria-label="\$\{tr\('Xóa toàn bộ câu hỏi'\)\}"/,'the compact button keeps the full accessible name');
  const cycle=rouletteSource.indexOf('data-act="reset-cycle"'),history=rouletteSource.indexOf('data-act="reset-history"');
  assert.ok(0<=cycle&&history>cycle&&history-cycle<260,'the history reset sits beside the cycle reset');
  for(const act of ['clear-bank','confirm-clear-bank','reset-history','confirm-reset-history'])

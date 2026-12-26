@@ -77,7 +77,7 @@ test('Import wiring accepts .xlsx for rosters and questions and exposes the temp
  assert(js.includes("pickFile('.csv,.xlsx'"));
  assert(js.includes("pickFile('.json,.csv,.xlsx'"));
  assert(js.includes('C.parseBankRows(await spreadsheetRows(file)'));
- assert(js.includes("btn('Tải mẫu nhập','question-template')"));
+ assert(js.includes("btn(tr('Tải mẫu nhập'),'question-template')"));
  assert(js.includes("act==='question-template-xlsx'"));
 });
 test('Vietnamese simple CSV (ID, Chủ đề, STT chủ đề, Câu hỏi, Đáp án kỳ vọng) imports cleanly with zero errors',()=>{

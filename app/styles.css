@@ -1315,6 +1315,7 @@ body[data-page=cover]{scroll-padding-top:0}
 .cover-nav button:is(:hover,:focus-visible)::after{transform:scaleX(1)}
 .cover-bar-actions{display:flex;align-items:center;gap:var(--space-2)}
 .cover-theme{display:grid;place-items:center;width:2.5rem;min-height:2.5rem;padding:0;border-color:transparent;border-radius:var(--radius-sm);background:none;color:var(--ink)}
+.cover-lang,.sa-top-icon[data-act="lang"]{font-family:var(--font-mono);font-weight:700;font-size:.78rem;letter-spacing:.02em}
 .cover-theme:hover{background:var(--vermilion-soft);border-color:transparent;color:var(--ink)}
 
 /* Hero */

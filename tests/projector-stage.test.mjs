@@ -164,10 +164,15 @@ test('projector shell keeps accessible controls and a quiet answer-free stage', 
 
 test('projector imports neither the database nor grading core', () => {
   const imports = [...projJs.matchAll(/^import\s+.*?from\s+['"]([^'"]+)['"]/gm)].map(match => match[1]);
-  assert.deepEqual(imports.sort(), ['./courses.js', './projector-sync.js']);
+  assert.deepEqual(imports.sort(), ['./courses.js', './i18n.js', './projector-sync.js']);
   for (const forbidden of ['./db.js', './core.js']) {
     assert.ok(!imports.includes(forbidden), 'answer-free projector must not import ' + forbidden);
   }
+  // i18n.js is a leaf module: it imports nothing and never touches question data.
+  // Only import statements count; the word "import" appears inside English
+  // translations, always inside a string literal, never at line start.
+  const i18nJs = readFileSync(new URL('../app/i18n.js', import.meta.url), 'utf8');
+  assert.ok(!/(?:^|\n)\s*import\s/.test(i18nJs), 'the language module must stay a leaf with no imports');
 });
 
 test('empty overview owns the original artwork and decorative labels are absent', () => {
@@ -176,8 +181,8 @@ test('empty overview owns the original artwork and decorative labels are absent'
   const hero = appJs.slice(heroStart, heroEnd);
   assert.match(hero, /<figure class="komorebi-art">/);
   assert.match(hero, /src="assets\/komorebi-countryside\.webp"/);
-  assert.match(hero, /alt="Một ngôi lớp giữa ruộng bậc thang và một linh vật nhỏ đội lá\."/);
-  assert.match(hero, /<figcaption>Một không gian yên tĩnh để bắt đầu buổi học\.<\/figcaption>/);
+  assert.match(hero, /alt="\$\{tr\('Một ngôi lớp giữa ruộng bậc thang và một linh vật nhỏ đội lá\.'\)\}"/);
+  assert.match(hero, /<figcaption>\$\{tr\('Một không gian yên tĩnh để bắt đầu buổi học\.'\)\}<\/figcaption>/);
   assert.ok(hero.indexOf('class="komorebi-art"') < hero.indexOf('class="v8-hero-copy"'));
   assert.equal((appJs.match(/class="komorebi-art"/g) || []).length, 1);
   assert.doesNotMatch(appJs, /v8-kicker|v12-eyebrow|phase-index|EXAM ROOM/);

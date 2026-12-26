@@ -14,6 +14,7 @@ import {usableQuestions,pickNext,filterQuestions,excerpt,pushHistory,shuffleBag,
 import {speakQuestion,stopSpeech} from './speech.js';
 import {projectorChannelName,projectorStateKey,scopeProjectorDTO,projectorHref} from './projector-sync.js';
 import {createBackup,createRollbackSnapshot} from './backup.js';
+import {tr,trf,getLang,setLang,nextLang,langCode,langLabel} from './i18n.js';
 
 const $=s=>document.querySelector(s);
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -57,14 +58,14 @@ window.addEventListener('storage',e=>{if(e.key===THEME_KEY&&(e.newValue==='dark'
 /* ---------- shared chrome ---------- */
 function toast(msg,error=false){
  if(error){const el=$('#error-toast'),text=document.createElement('span'),dismiss=document.createElement('button');
-  text.id='error-message';text.textContent=msg;dismiss.type='button';dismiss.dataset.act='dismiss-error';dismiss.textContent='Đóng thông báo';
+  text.id='error-message';text.textContent=msg;dismiss.type='button';dismiss.dataset.act='dismiss-error';dismiss.textContent=tr('Đóng thông báo');
   el.replaceChildren(text,dismiss);el.classList.add('is-open');return;}
  const el=$('#toast');el.textContent=msg;el.classList.add('is-open');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('is-open'),3500);
 }
 function download(name,content,type='application/json'){const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),15000);}
 function modal(title,body,buttons=[]){
  dialog.returnFocus=document.activeElement;
- dialog.innerHTML=`<div class="modalhead"><h2 id="dialog-title">${title}</h2><button type="button" data-act="close" aria-label="Đóng hộp thoại">&times;</button></div><div class="modalbody">${body}<div id="dialog-error" class="error-toast" role="alert"></div></div><div class="modalfoot">${buttons.join('')}<button type="button" data-act="close">Đóng</button></div>`;
+ dialog.innerHTML=`<div class="modalhead"><h2 id="dialog-title">${title}</h2><button type="button" data-act="close" aria-label="${tr('Đóng hộp thoại')}">&times;</button></div><div class="modalbody">${body}<div id="dialog-error" class="error-toast" role="alert"></div></div><div class="modalfoot">${buttons.join('')}<button type="button" data-act="close">${tr('Đóng')}</button></div>`;
  dialog.showModal();
 }
 function pickFile(accept,fn){const i=document.createElement('input');i.type='file';i.accept=accept;i.hidden=true;i.onchange=async()=>{i.remove();if(!i.files?.length)return;try{await fn(i.files[0]);}catch(e){toast(e.message,true);}};i.addEventListener('cancel',()=>i.remove());document.body.append(i);i.click();}
@@ -74,20 +75,20 @@ async function spreadsheetRows(file){return readXlsxRows(new Uint8Array(await fi
 const inlineCode=s=>h(s).replace(/`([^`]+)`/g,(_,m)=>`<code>${m}</code>`); // m is already escaped — a second h() would print &lt; as text
 function tableHTML(t){return `<div class="tablewrap"><table><thead><tr>${(t.headers||[]).map(x=>`<th scope="col">${h(x)}</th>`).join('')}</tr></thead><tbody>${(t.rows||[]).map(r=>`<tr>${r.map(v=>v===null?'<code class="sql-null">NULL</code>':h(v)).join('')}</tr>`).join('')}</tbody></table></div>`;}
 function questionHTML(q,fresh=false){
- const lesson=q.integrated?`TÍCH HỢP · BÀI ${(q.lecture_ids||[]).join(', ')}`:`BÀI ${pad((q.lecture_ids||[1])[0])}`;
- const gLabel=q.question_group==='A'||q.question_group==='B'?`<span>NHÓM ${h(q.question_group)}</span>`:'';
+ const lesson=q.integrated?trf('TÍCH HỢP · BÀI {n}',{n:(q.lecture_ids||[]).join(', ')}):trf('BÀI {n}',{n:pad((q.lecture_ids||[1])[0])});
+ const gLabel=q.question_group==='A'||q.question_group==='B'?`<span>${h(trf('NHÓM {g}',{g:q.question_group}))}</span>`:'';
  const meta=`<header class="v12-source-meta"><span>${h(lesson)}</span>${gLabel}<span>${h(q.difficulty_label||q.difficulty_band||'')}</span>${q.question_form?`<span>${h(q.question_form)}</span>`:''}<span>${h(q.id)}</span></header>`;
- const prompt=q.prompt_vi||q.task_vi||q.prompt_en||q.task_en||'(Câu hỏi chưa có nội dung.)';
+ const prompt=q.prompt_vi||q.task_vi||q.prompt_en||q.task_en||tr('(Câu hỏi chưa có nội dung.)');
  const answerHint=q.response_instructions_vi||q.response_instructions;
- const focus=`<div class="v12-source-focus"><span>CÂU HỎI</span><h2 lang="vi" tabindex="-1">${inlineCode(prompt)}</h2><small>${h(q.topic_vi||q.topic||'')}</small>${answerHint?`<div class="v12-source-answer-hint"><span>CÁCH TRẢ LỜI</span><p>${h(answerHint)}</p></div>`:''}</div>`;
- const context=q.context_vi||q.context?`<section class="v12-source-fact"><h3>Tình huống</h3><p>${h(q.context_vi||q.context)}</p></section>`:'';
+ const focus=`<div class="v12-source-focus"><span>${tr('CÂU HỎI')}</span><h2 lang="vi" tabindex="-1">${inlineCode(prompt)}</h2><small>${h(q.topic_vi||q.topic||'')}</small>${answerHint?`<div class="v12-source-answer-hint"><span>${tr('CÁCH TRẢ LỜI')}</span><p>${h(answerHint)}</p></div>`:''}</div>`;
+ const context=q.context_vi||q.context?`<section class="v12-source-fact"><h3>${tr('Tình huống')}</h3><p>${h(q.context_vi||q.context)}</p></section>`:'';
  const facts=(q.tables||[]).map(t=>t.kind==='schema'
-  ?`<section class="v12-source-fact v12-source-schema"><h3>${h(t.caption_vi||`Lược đồ ${t.name}`)}</h3><span class="v12-source-fact-label">CÁC CỘT</span><div class="v12-source-columns">${(t.headers||[]).map(c=>`<code>${h(c)}</code>`).join('')}</div>${t.note_vi?`<p class="v12-source-note">${h(t.note_vi)}</p>`:''}<p class="v12-source-empty">Lược đồ không kèm dòng dữ liệu mẫu.</p></section>`
-  :`<section class="v12-source-fact"><h3>${h(t.caption_vi||t.name||'Bảng dữ kiện')}</h3>${tableHTML(t)}</section>`).join('');
- const sql=q.optional_sql?`<section class="v12-source-fact v12-source-sql"><h3>${q.question_form==='Tìm và sửa lỗi SQL'?'SQL cần sửa':'Câu lệnh SQL'}</h3><pre class="sql">${h(q.optional_sql)}</pre></section>`:'';
- const glossary=q.glossary?.length?`<details class="v12-source-glossary"><summary>Chú giải · ${q.glossary.length} mục</summary><div class="v4-glossary-grid">${q.glossary.map(g=>`<div class="v4-term"><code>${h(g.field)}</code><span lang="vi">${h(g.vi)}</span></div>`).join('')}</div></details>`:'';
- const support=(context||facts||sql||glossary)?`<section class="v12-source-support"><h3>Dữ kiện hỗ trợ</h3>${context}${facts?`<div class="v12-source-tables">${facts}</div>`:''}${sql}${glossary}</section>`:'';
- return `<article class="v12-source-question${fresh?' m-reveal':''}${support?' has-support':''}">${meta}${focus}${support}${fresh?'<span class="rq-seal" aria-hidden="true"><span>ĐÃ</span><span>RÚT</span></span>':''}</article>`;
+  ?`<section class="v12-source-fact v12-source-schema"><h3>${h(t.caption_vi||trf('Lược đồ {name}',{name:t.name}))}</h3><span class="v12-source-fact-label">${tr('CÁC CỘT')}</span><div class="v12-source-columns">${(t.headers||[]).map(c=>`<code>${h(c)}</code>`).join('')}</div>${t.note_vi?`<p class="v12-source-note">${h(t.note_vi)}</p>`:''}<p class="v12-source-empty">${tr('Lược đồ không kèm dòng dữ liệu mẫu.')}</p></section>`
+  :`<section class="v12-source-fact"><h3>${h(t.caption_vi||t.name||tr('Bảng dữ kiện'))}</h3>${tableHTML(t)}</section>`).join('');
+ const sql=q.optional_sql?`<section class="v12-source-fact v12-source-sql"><h3>${q.question_form==='Tìm và sửa lỗi SQL'?tr('SQL cần sửa'):tr('Câu lệnh SQL')}</h3><pre class="sql">${h(q.optional_sql)}</pre></section>`:'';
+ const glossary=q.glossary?.length?`<details class="v12-source-glossary"><summary>${trf('Chú giải · {n} mục',{n:q.glossary.length})}</summary><div class="v4-glossary-grid">${q.glossary.map(g=>`<div class="v4-term"><code>${h(g.field)}</code><span lang="vi">${h(g.vi)}</span></div>`).join('')}</div></details>`:'';
+ const support=(context||facts||sql||glossary)?`<section class="v12-source-support"><h3>${tr('Dữ kiện hỗ trợ')}</h3>${context}${facts?`<div class="v12-source-tables">${facts}</div>`:''}${sql}${glossary}</section>`:'';
+ return `<article class="v12-source-question${fresh?' m-reveal':''}${support?' has-support':''}">${meta}${focus}${support}${fresh?`<span class="rq-seal" aria-hidden="true"><span>${tr('ĐÃ')}</span><span>${tr('RÚT')}</span></span>`:''}</article>`;
 }
 /* Instructor-only answer panel. Rendered solely in the roulette instructor screen,
  * hidden automatically in cinema mode (body.rq-cinema), and never included in the
@@ -104,9 +105,9 @@ function instructorAnswerHTML(q){
   :answers.length>1
    ?`<ul class="rq-answer-list">${answers.map(a=>`<li>${a.vi?`<span lang="vi">${inlineCode(a.vi)}</span>`:''}${a.en?`${a.vi?'<br>':''}<span class="rq-answer-en" lang="en">${inlineCode(a.en)}</span>`:''}</li>`).join('')}</ul>`
    :'';
- const follow=(followVi||followEn)?`<p class="rq-answer-follow"><b>Gợi mở:</b> ${followVi?`<span lang="vi">${h(followVi)}</span>`:''}${followEn&&!followDup?`${followVi?' · ':''}<span lang="en">${h(followEn)}</span>`:''}</p>`:'';
- const warn=mistakes.length?`<p class="rq-answer-note"><b>Ngộ nhận thường gặp:</b> ${mistakes.map(h).join('; ')}</p>`:'';
- return `<details class="rq-answer-panel m-panel m-desk"><summary><span class="rq-answer-title">Đáp án kỳ vọng</span><span class="rq-answer-hint">Bấm để xem</span><span class="v12-answer-badge">Chỉ giảng viên · Không hiện trên màn chiếu</span></summary><div class="rq-answer-body">${body}${follow}${warn}</div></details>`;
+ const follow=(followVi||followEn)?`<p class="rq-answer-follow"><b>${tr('Gợi mở:')}</b> ${followVi?`<span lang="vi">${h(followVi)}</span>`:''}${followEn&&!followDup?`${followVi?' · ':''}<span lang="en">${h(followEn)}</span>`:''}</p>`:'';
+ const warn=mistakes.length?`<p class="rq-answer-note"><b>${tr('Ngộ nhận thường gặp:')}</b> ${mistakes.map(h).join('; ')}</p>`:'';
+ return `<details class="rq-answer-panel m-panel m-desk"><summary><span class="rq-answer-title">${tr('Đáp án kỳ vọng')}</span><span class="rq-answer-hint">${tr('Bấm để xem')}</span><span class="v12-answer-badge">${tr('Chỉ giảng viên · Không hiện trên màn chiếu')}</span></summary><div class="rq-answer-body">${body}${follow}${warn}</div></details>`;
 }
 
 /* ---------- optional draw sounds ----------
@@ -150,18 +151,18 @@ function reelValuesFor(q){
 /* Manga corner index (01/02/03) for every reel: decorative, never read aloud. */
 function reelIndexTag(i){return `<span class="m-tag m-omikuji-idx" aria-hidden="true">${pad(i+1)}</span>`;}
 function landedReels(values){
- const labels=['BÀI','MỨC ĐỘ','MÃ'];
+ const labels=[tr('BÀI'),tr('MỨC ĐỘ'),tr('MÃ')];
  // Resting offset is a CSS rule on .rq-reel-strip using --reel-h; inline style attributes
  // in markup would be dropped by CSP style-src 'self'.
  const settled=values.every(v=>v!=='—');
  const html=labels.map((l,i)=>`
   <div class="rq-reel m-omikuji is-landed">${reelIndexTag(i)}<span class="rq-reel-label">${l}</span><div class="rq-reel-window is-landed"><div class="rq-reel-strip">${Array.from({length:CELLS},(_,k)=>`<span class="rq-reel-cell${k===CENTER?' is-target':''}">${k===CENTER?h(values[i]):h(SEQ[(k*3+i*2)%SEQ.length])}</span>`).join('')}</div></div></div>`).join('');
  return settled
-  ?`<div class="rq-reels" role="img" aria-label="Kết quả quay: Bài ${h(values[0])} · Mức độ ${h(values[1])} · Mã ${h(values[2])}">${html}</div>`
+  ?`<div class="rq-reels" role="img" aria-label="${h(trf('Kết quả quay: Bài {lesson} · Mức độ {level} · Mã {code}',{lesson:values[0],level:values[1],code:values[2]}))}">${html}</div>`
   :`<div class="rq-reels" aria-hidden="true">${html}</div>`;
 }
 function rollingReels(){
- return `<div class="rq-reels is-rolling" aria-hidden="true">${['BÀI','MỨC ĐỘ','MÃ'].map((l,i)=>`
+ return `<div class="rq-reels is-rolling" aria-hidden="true">${[tr('BÀI'),tr('MỨC ĐỘ'),tr('MÃ')].map((l,i)=>`
   <div class="rq-reel m-omikuji">${reelIndexTag(i)}<span class="rq-reel-label">${l}</span><div class="rq-reel-window is-spinning"><div class="rq-reel-strip">${Array.from({length:CELLS},(_,k)=>`<span class="rq-reel-cell">${h(SEQ[(k*4+i)%SEQ.length])}</span>`).join('')}</div></div></div>`).join('')}</div>`;
 }
 /* Scale reel text down in clean CSS classes instead of letting long codes overflow. */
@@ -193,7 +194,7 @@ function fitReelLabels(scope=document){
 function animateReels(host,values){
  return new Promise(resolve=>{
   const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;
-  const labels=['BÀI','MỨC ĐỘ','MÃ'];
+  const labels=[tr('BÀI'),tr('MỨC ĐỘ'),tr('MÃ')];
   // Build a real long strip per reel with the target cell at the very bottom.
   host.innerHTML=labels.map((l,i)=>{
    const count=30+i*8,targetIndex=count-1;
@@ -218,7 +219,7 @@ function animateReels(host,values){
    const drawStep=document.querySelector('.rq-drawing [data-draw-step="'+i+'"]');
    if(drawStep)drawStep.classList.add('is-done');
    const drawLive=document.querySelector('.rq-drawing [data-draw-live]');
-   if(drawLive)drawLive.textContent=i===2?`Đã chốt mã ${values[2]} — đang mở phiếu…`:`Đã chốt ${['bài','mức độ','mã câu'][i]} ${values[i]}`;
+   if(drawLive)drawLive.textContent=i===2?trf('Đã chốt mã {code} — đang mở phiếu…',{code:values[2]}):trf('Đã chốt {what} {value}',{what:[tr('bài'),tr('mức độ'),tr('mã câu')][i],value:values[i]});
    drawSound(i===2?'win':'land');
    if(i===2){stop();fitReelLabels(host);done();}
   };
@@ -269,7 +270,7 @@ function syncToProjector(){
   context:q.context||'',context_vi:q.context_vi||'',instructions:q.response_instructions||'',
   instructions_vi:q.response_instructions_vi||'',table:q.table||null,sql:q.optional_sql||'',
   diagram:q.diagram||null,time:{remaining:timerEnd?timerLeft():120,end_at:timerEnd||null},paused:false,
-  student_name:'Quay câu hỏi nhanh',student_id:'',attempt_no:1
+  student_name:tr('Quay câu hỏi nhanh'),student_id:'',attempt_no:1
  };
   Object.assign(dto,scopeProjectorDTO(dto,{courseId:COURSE_ID,mode}));
  projSync?.postMessage(dto);
@@ -284,22 +285,22 @@ function prefersReducedMotion(){
 /** Calm "drawing" panel shown inside the hero card while the reels spin, so the
  *  question area never collapses into an empty gap and each locked axis reports live. */
 function drawingHTML(q){
- const lesson=q.integrated?`Tích hợp · Bài ${(q.lecture_ids||[]).join(', ')}`:`Bài ${pad((q.lecture_ids||[1])[0])}`;
+ const lesson=q.integrated?trf('Tích hợp · Bài {n}',{n:(q.lecture_ids||[]).join(', ')}):trf('Bài {n}',{n:pad((q.lecture_ids||[1])[0])});
  return `<div class="rq-drawing" data-drawing>
-  <div class="rq-drawing-head"><span class="rq-drawing-eyebrow">Đang rút phiếu</span><span class="rq-drawing-cycle">${h(lesson)} · Không lặp trong vòng</span></div>
-  <h3 class="rq-drawing-title">Ba trục omikuji đang lăn</h3>
+  <div class="rq-drawing-head"><span class="rq-drawing-eyebrow">${tr('Đang rút phiếu')}</span><span class="rq-drawing-cycle">${h(trf('{lesson} · Không lặp trong vòng',{lesson}))}</span></div>
+  <h3 class="rq-drawing-title">${tr('Ba trục omikuji đang lăn')}</h3>
   <div class="rq-drawing-steps" aria-hidden="true">
-   ${['BÀI','MỨC ĐỘ','MÃ CÂU'].map((label,i)=>`<span class="rq-draw-step" data-draw-step="${i}"><i></i>${label}</span>`).join('')}
+   ${[tr('BÀI'),tr('MỨC ĐỘ'),tr('MÃ CÂU')].map((label,i)=>`<span class="rq-draw-step" data-draw-step="${i}"><i></i>${label}</span>`).join('')}
   </div>
-  <p class="rq-drawing-live" data-draw-live role="status" aria-live="polite">Đang khoá kết quả…</p>
-  <p class="rq-drawing-hint"><kbd>Esc</kbd> hoặc chạm để dừng sớm</p>
+  <p class="rq-drawing-live" data-draw-live role="status" aria-live="polite">${tr('Đang khoá kết quả…')}</p>
+  <p class="rq-drawing-hint"><kbd>Esc</kbd> ${tr('hoặc chạm để dừng sớm')}</p>
  </div>`;
 }
 /** Compact echo of the three drawn axes above the question so the result stays
  *  readable after the reels scroll out of view. */
 function drawnStripHTML(q,fresh){
  const [lesson,diff,id]=reelValuesFor(q);
- return `<div class="rq-drawn-strip${fresh?' is-fresh':''}" aria-hidden="true"><span>Bài ${h(lesson)}</span><i></i><span>Mức độ ${h(diff)}</span><i></i><span>Mã ${h(id)}</span></div>`;
+ return `<div class="rq-drawn-strip${fresh?' is-fresh':''}" aria-hidden="true"><span>${h(trf('Bài {n}',{n:lesson}))}</span><i></i><span>${h(trf('Mức độ {n}',{n:diff}))}</span><i></i><span>${h(trf('Mã {n}',{n:id}))}</span></div>`;
 }
 async function spin(){
  if(busy)return;
@@ -312,7 +313,7 @@ async function spin(){
   let picked=null;
   await transact(s=>{
    const ids=usableQuestions(s).map(q=>q.id);
-   if(!ids.length)throw new Error('Ngân hàng chưa có câu hỏi để quay. Hãy nạp câu hỏi trước.');
+   if(!ids.length)throw new Error(tr('Ngân hàng chưa có câu hỏi để quay. Hãy nạp câu hỏi trước.'));
    const r=pickNext(s.settings?.roulette_bag,ids);
    picked=r.id;
    if(!s.settings)s.settings={};
@@ -323,7 +324,7 @@ async function spin(){
   });
   S=await read();
   const q=S.questions.find(x=>x.id===picked);
-  C.assert(q,'Câu vừa quay không còn trong ngân hàng.');
+  C.assert(q,tr('Câu vừa quay không còn trong ngân hàng.'));
   currentId=picked;
   justDrawn=true;
   // Broadcast a question-free rolling cue so an open projector tab lights up & spins in sync.
@@ -331,7 +332,7 @@ async function spin(){
    type:'rolling',phase:'spinning',slot:1,total_slots:1,
    lecture_ids:q.lecture_ids||[1],topic_vi:q.topic_vi||q.topic||'',
    question_id:q.id,values:reelValuesFor(q),
-   student_name:'Quay câu hỏi nhanh',student_id:'',preview:false
+   student_name:tr('Quay câu hỏi nhanh'),student_id:'',preview:false
   };
   Object.assign(rollCue,scopeProjectorDTO(rollCue,{courseId:COURSE_ID,mode}));
   projSync?.postMessage(rollCue);
@@ -366,7 +367,7 @@ function tickTimer(){
  const el=$('.rq-timer-float');
  if(!el){if(timerEnd)render();return;}
  const left=timerLeft();
- if(left<=0){stopTimer();toast('Hết 2 phút — câu trả lời vẫn tiếp tục.');return;}
+  if(left<=0){stopTimer();toast(tr('Hết 2 phút — câu trả lời vẫn tiếp tục.'));return;}
  el.querySelector('b').textContent=fmtClock(left);
  el.classList.toggle('is-last-10',left<=10);
 }
@@ -390,81 +391,81 @@ function render(){
  const shown=results.slice(0,shownLimit);
  const qById=new Map(usable.map(u=>[u.id,u]));
  const history=(S.settings?.roulette_history||[]).filter(x=>qById.has(x.id)&&x.id!==currentId);
- const historyChips=history.length?`<div class="rq-history m-history" aria-label="Các câu vừa quay trước đó"><span class="rq-history-label">VỪA QUAY:</span>${history.slice(0,6).map(x=>`<button type="button" class="rq-history-chip" data-act="view" data-id="${h(x.id)}" title="${h(excerpt(qById.get(x.id),90))}">${h(x.id.split('-').slice(-2).join('-'))}</button>`).join('')}</div>`:'';
+ const historyChips=history.length?`<div class="rq-history m-history" aria-label="${tr('Các câu vừa quay trước đó')}"><span class="rq-history-label">${tr('VỪA QUAY:')}</span>${history.slice(0,6).map(x=>`<button type="button" class="rq-history-chip" data-act="view" data-id="${h(x.id)}" title="${h(excerpt(qById.get(x.id),90))}">${h(x.id.split('-').slice(-2).join('-'))}</button>`).join('')}</div>`:'';
  const bagEmpty=usable.length>0&&!bag.length;
  app.innerHTML=`<div class="rq-page">
   <header class="rq-topbar">
-   <div class="rq-brand"><img src="icon.svg" width="32" height="32" alt=""><div><strong>Oral Exam</strong><span>${h(COURSE_META.label)} · Bàn quay vấn đáp</span></div></div>
+   <div class="rq-brand"><img src="icon.svg" width="32" height="32" alt=""><div><strong>Oral Exam</strong><span>${h(COURSE_META.label)} · ${tr('Bàn quay vấn đáp')}</span></div></div>
    <div class="rq-top-actions">
-    ${mode==='demo'?'<span class="rq-chip rq-chip-demo">Dùng thử</span>':''}
-    <div class="rq-tool-group" role="group" aria-label="Hiển thị và âm thanh">
-     <button type="button" class="rq-btn rq-btn-ghost rq-theme-toggle" data-act="theme" aria-pressed="${getTheme()==='dark'}" aria-label="${getTheme()==='dark'?'Chuyển sang giao diện sáng':'Chuyển sang giao diện tối'}" title="${getTheme()==='dark'?'Chuyển sang giao diện sáng':'Chuyển sang giao diện tối'}">${rIco(getTheme()==='dark'?'moon':'sun')}<span>${getTheme()==='dark'?'Tối':'Sáng'}</span></button>
-     <button type="button" class="rq-btn rq-btn-ghost" data-act="sound" aria-pressed="${soundEnabled()}" aria-label="${soundEnabled()?'Tắt âm thanh quay':'Bật âm thanh quay'}" title="${soundEnabled()?'Âm thanh quay đang bật — bấm để tắt':'Âm thanh quay đang tắt — bấm để bật'}">${rIco(soundEnabled()?'sound':'soundOff')}<span>${soundEnabled()?'Âm thanh':'Tắt tiếng'}</span></button>
+    ${mode==='demo'?`<span class="rq-chip rq-chip-demo">${tr('Dùng thử')}</span>`:''}
+    <div class="rq-tool-group" role="group" aria-label="${tr('Hiển thị và âm thanh')}">
+     <button type="button" class="rq-btn rq-btn-ghost rq-theme-toggle" data-act="theme" aria-pressed="${getTheme()==='dark'}" aria-label="${getTheme()==='dark'?tr('Chuyển sang giao diện sáng'):tr('Chuyển sang giao diện tối')}" title="${getTheme()==='dark'?tr('Chuyển sang giao diện sáng'):tr('Chuyển sang giao diện tối')}">${rIco(getTheme()==='dark'?'moon':'sun')}<span>${getTheme()==='dark'?tr('Tối'):tr('Sáng')}</span></button><button type="button" class="rq-btn rq-btn-ghost" data-act="lang" aria-label="${tr('Ngôn ngữ hiển thị')}: ${langLabel()}" title="${tr('Ngôn ngữ hiển thị')}: ${langLabel()}">${langCode()}</button>
+     <button type="button" class="rq-btn rq-btn-ghost" data-act="sound" aria-pressed="${soundEnabled()}" aria-label="${soundEnabled()?tr('Tắt âm thanh quay'):tr('Bật âm thanh quay')}" title="${soundEnabled()?tr('Âm thanh quay đang bật — bấm để tắt'):tr('Âm thanh quay đang tắt — bấm để bật')}">${rIco(soundEnabled()?'sound':'soundOff')}<span>${soundEnabled()?tr('Âm thanh'):tr('Tắt tiếng')}</span></button>
     </div>
-    <div class="rq-tool-group" role="group" aria-label="Tệp ngân hàng">
-     <button type="button" class="rq-btn rq-btn-ghost" data-act="import-bank" title="Nạp file câu hỏi (JSON, CSV hoặc Excel)" aria-label="Nạp file câu hỏi">${rIco('upload')}<span>Nạp file</span></button>
-     <button type="button" class="rq-btn rq-btn-ghost" data-act="download-bank" title="Xuất ngân hàng câu hỏi ra file" aria-label="Xuất ngân hàng câu hỏi">${rIco('download')}<span>Xuất</span></button>${usable.length?`<button type="button" class="rq-btn rq-btn-ghost rq-btn-danger" data-act="clear-bank" title="Xóa toàn bộ câu hỏi trong ngân hàng" aria-label="Xóa toàn bộ câu hỏi">${rIco('trash')}<span>Xóa ngân hàng</span></button>`:''}
+    <div class="rq-tool-group" role="group" aria-label="${tr('Tệp ngân hàng')}">
+     <button type="button" class="rq-btn rq-btn-ghost" data-act="import-bank" title="${tr('Nạp file câu hỏi (JSON, CSV hoặc Excel)')}" aria-label="${tr('Nạp file câu hỏi')}">${rIco('upload')}<span>${tr('Nạp file')}</span></button>
+     <button type="button" class="rq-btn rq-btn-ghost" data-act="download-bank" title="${tr('Xuất ngân hàng câu hỏi ra file')}" aria-label="${tr('Xuất ngân hàng câu hỏi')}">${rIco('download')}<span>${tr('Xuất')}</span></button>${usable.length?`<button type="button" class="rq-btn rq-btn-ghost rq-btn-danger" data-act="clear-bank" title="${tr('Xóa toàn bộ câu hỏi trong ngân hàng')}" aria-label="${tr('Xóa toàn bộ câu hỏi')}">${rIco('trash')}<span>${tr('Xóa ngân hàng')}</span></button>`:''}
     </div>
-    <button type="button" class="rq-btn ${mode==='demo'?'rq-btn-demo is-active':'rq-btn-ghost'}" data-act="toggle-demo" title="${mode==='demo'?'Quay lại ngân hàng dữ liệu thật':'Chuyển sang không gian dùng thử tách biệt'}">${mode==='demo'?'Thoát dùng thử':'Dùng thử'}</button>
-    <button type="button" class="rq-btn rq-btn-projector" data-act="open-projector" title="Mở màn chiếu cho sinh viên">${rIco('screen')}<span>Màn chiếu</span></button>
-    <button type="button" class="rq-btn rq-btn-ghost rq-btn-studio" data-act="goto-studio" title="Ngân hàng, lớp, đợt thi, chấm điểm, màn chiếu">Studio →</button>
+    <button type="button" class="rq-btn ${mode==='demo'?'rq-btn-demo is-active':'rq-btn-ghost'}" data-act="toggle-demo" title="${mode==='demo'?tr('Quay lại ngân hàng dữ liệu thật'):tr('Chuyển sang không gian dùng thử tách biệt')}">${mode==='demo'?tr('Thoát dùng thử'):tr('Dùng thử')}</button>
+    <button type="button" class="rq-btn rq-btn-projector" data-act="open-projector" title="${tr('Mở màn chiếu cho sinh viên')}">${rIco('screen')}<span>${tr('Màn chiếu')}</span></button>
+    <button type="button" class="rq-btn rq-btn-ghost rq-btn-studio" data-act="goto-studio" title="${tr('Ngân hàng, lớp, đợt thi, chấm điểm, màn chiếu')}">Studio →</button>
    </div>
   </header>
   <main id="content" class="rq-main" tabindex="-1">
-   <section class="rq-hero m-panel${q?' has-question':''}" aria-label="Câu hỏi đang xem">
-    <div class="rq-hero-top"><h1>${mode==='demo'?'Quay dùng thử':'Quay câu hỏi'}</h1><span class="rq-hero-tip"><kbd>Space</kbd> Quay · <kbd>Esc</kbd> Dừng</span></div>
+   <section class="rq-hero m-panel${q?' has-question':''}" aria-label="${tr('Câu hỏi đang xem')}">
+    <div class="rq-hero-top"><h1>${mode==='demo'?tr('Quay dùng thử'):tr('Quay câu hỏi')}</h1><span class="rq-hero-tip"><kbd>Space</kbd> ${tr('Quay')} · <kbd>Esc</kbd> ${tr('Dừng')}</span></div>
     <div class="rq-reel-host">${landedReels(values)}</div>
     <div class="rq-card${justDrawn?' is-just-drawn':''}">${q?`<div class="rq-live" aria-live="polite" aria-atomic="true">${drawnStripHTML(q,justDrawn)}${questionHTML(q,justDrawn)}</div>${instructorAnswerHTML(q)}`:`
      <div class="rq-empty">
-      <h2 class="m-prompt">${usable.length?'Sẵn sàng rút câu':'Nạp câu hỏi để bắt đầu'}</h2>
-      <p>${usable.length?'Mỗi lượt rút một câu. Câu đã rút sẽ không lặp lại trong vòng này.':'Nạp JSON, CSV hoặc Excel. Hoặc bấm Dùng thử để xem trước.'}</p>
-      ${usable.length?'':`${bootError?`<div class="rq-boot-warn">Không nạp được bộ câu hỏi sẵn có: ${h(bootError.message)}</div>`:''}<div class="btnrow"><button type="button" class="rq-btn rq-btn-primary" data-act="import-bank">Nạp câu hỏi</button><button type="button" class="rq-btn rq-btn-ghost" data-act="toggle-demo">Dùng thử</button></div>`}
+      <h2 class="m-prompt">${usable.length?tr('Sẵn sàng rút câu'):tr('Nạp câu hỏi để bắt đầu')}</h2>
+      <p>${usable.length?tr('Mỗi lượt rút một câu. Câu đã rút sẽ không lặp lại trong vòng này.'):tr('Nạp JSON, CSV hoặc Excel. Hoặc bấm Dùng thử để xem trước.')}</p>
+      ${usable.length?'':`${bootError?`<div class="rq-boot-warn">${h(trf('Không nạp được bộ câu hỏi sẵn có: {error}',{error:bootError.message}))}</div>`:''}<div class="btnrow"><button type="button" class="rq-btn rq-btn-primary" data-act="import-bank">${tr('Nạp câu hỏi')}</button><button type="button" class="rq-btn rq-btn-ghost" data-act="toggle-demo">${tr('Dùng thử')}</button></div>`}
      </div>`}</div>
     ${q?`<div class="rq-card-actions">
-     <button type="button" class="rq-btn rq-btn-ghost" data-act="timer">${rIco('clock')}<span>${timerEnd?fmtClock(timerLeft())+' · Dừng':'Hẹn giờ 2 phút'}</span></button>
-     <button type="button" class="rq-btn rq-btn-ghost" data-act="speak">${rIco('play')}<span>Đọc to</span></button>
-     <button type="button" class="rq-btn rq-btn-ghost" data-act="stop-speech">${rIco('stop')}<span>Dừng đọc</span></button>
-     <button type="button" class="rq-btn rq-btn-ghost" data-act="copy">${rIco('copy')}<span>Sao chép</span></button>
-     <button type="button" class="rq-btn rq-btn-ghost" data-act="cinema">${rIco('expand')}<span>Toàn màn hình</span></button>
+     <button type="button" class="rq-btn rq-btn-ghost" data-act="timer">${rIco('clock')}<span>${timerEnd?trf('{clock} · Dừng',{clock:fmtClock(timerLeft())}):tr('Hẹn giờ 2 phút')}</span></button>
+     <button type="button" class="rq-btn rq-btn-ghost" data-act="speak">${rIco('play')}<span>${tr('Đọc to')}</span></button>
+     <button type="button" class="rq-btn rq-btn-ghost" data-act="stop-speech">${rIco('stop')}<span>${tr('Dừng đọc')}</span></button>
+     <button type="button" class="rq-btn rq-btn-ghost" data-act="copy">${rIco('copy')}<span>${tr('Sao chép')}</span></button>
+     <button type="button" class="rq-btn rq-btn-ghost" data-act="cinema">${rIco('expand')}<span>${tr('Toàn màn hình')}</span></button>
     </div>`:''}
     <div class="rq-actions">
      <button type="button" class="rq-spin m-cta" data-act="spin" ${usable.length&&!busy?'':'disabled'}>
-      <svg class="rq-spin-svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.34 5.66"/><path d="M20 4v7h-7"/></svg><span>${bagEmpty?'Xáo vòng mới':(q?'Quay câu khác':'Quay câu')}</span>
+      <svg class="rq-spin-svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.34 5.66"/><path d="M20 4v7h-7"/></svg><span>${bagEmpty?tr('Xáo vòng mới'):(q?tr('Quay câu khác'):tr('Quay câu'))}</span>
      </button>
-     ${usable.length?`<p class="rq-cycle">${bag.length?`Còn <b>${bag.length.toLocaleString('vi-VN')}</b>/${usable.length.toLocaleString('vi-VN')} câu trong vòng · <kbd>Space</kbd>`:'Hết vòng · quay để xáo vòng mới'}</p>`:''}
+     ${usable.length?`<p class="rq-cycle">${bag.length?trf('Còn <b>{n}</b>/{total} câu trong vòng · <kbd>Space</kbd>',{n:bag.length.toLocaleString('vi-VN'),total:usable.length.toLocaleString('vi-VN')}):tr('Hết vòng · quay để xáo vòng mới')}</p>`:''}
     </div>
     ${historyChips}
    </section>
    ${usable.length?`
-   <section class="rq-library m-panel m-sheet" aria-label="Ngân hàng câu hỏi">
+   <section class="rq-library m-panel m-sheet" aria-label="${tr('Ngân hàng câu hỏi')}">
     <div class="rq-library-head">
-     <h2>Ngân hàng câu <span class="rq-count">${results.length.toLocaleString('vi-VN')}</span></h2>
-     <div class="rq-search">${search?`<button type="button" class="rq-search-clear" data-act="clear-search" aria-label="Xoá tìm kiếm">×</button>`:''}<input id="rq-search" type="search" value="${h(search)}" placeholder="Tìm nội dung hoặc mã câu ( / )" aria-label="Tìm câu hỏi"></div>
+     <h2>${tr('Ngân hàng câu')} <span class="rq-count">${results.length.toLocaleString('vi-VN')}</span></h2>
+     <div class="rq-search">${search?`<button type="button" class="rq-search-clear" data-act="clear-search" aria-label="${tr('Xoá tìm kiếm')}">×</button>`:''}<input id="rq-search" type="search" value="${h(search)}" placeholder="${tr('Tìm nội dung hoặc mã câu ( / )')}" aria-label="${tr('Tìm câu hỏi')}"></div>
     </div>
     <div class="rq-list" role="list">
-     ${shown.map(x=>`<div class="rq-row${x.id===currentId?' is-current':''}" role="listitem" data-act="view" data-id="${h(x.id)}" ${x.id===currentId?'aria-current="true"':''} title="Xem câu này">
+     ${shown.map(x=>`<div class="rq-row${x.id===currentId?' is-current':''}" role="listitem" data-act="view" data-id="${h(x.id)}" ${x.id===currentId?'aria-current="true"':''} title="${tr('Xem câu này')}">
        <span class="rq-row-id">${h(x.id)}</span>
-       <span class="rq-row-meta">${x.integrated?'Tích hợp':`Bài ${pad((x.lecture_ids||[1])[0])}`}${x.question_form||x.difficulty_label?` · ${h(x.question_form||x.difficulty_label)}`:x.question_group==='A'||x.question_group==='B'?` · Nhóm ${h(x.question_group)}`:''}</span>
+       <span class="rq-row-meta">${x.integrated?tr('Tích hợp'):trf('Bài {n}',{n:pad((x.lecture_ids||[1])[0])})}${x.question_form||x.difficulty_label?` · ${h(x.question_form||x.difficulty_label)}`:x.question_group==='A'||x.question_group==='B'?` · ${trf('Nhóm {g}',{g:h(x.question_group)})}`:''}</span>
        <span class="rq-row-text">${h(excerpt(x))}</span>
-       <button type="button" class="rq-row-view" data-act="view" data-id="${h(x.id)}" ${x.id===currentId?'disabled':''}>${x.id===currentId?'Đang xem':'Xem'}</button>
-      </div>`).join('')||`<p class="rq-list-empty">Không có câu nào khớp “${h(search)}”.</p>`}
-     ${results.length>shown.length?`<div class="rq-list-more"><span>Đang hiện ${shown.length} / ${results.length.toLocaleString('vi-VN')} câu</span><button type="button" class="rq-btn rq-btn-ghost" data-act="more-bank">Hiện thêm 48 câu</button></div>`:''}
+       <button type="button" class="rq-row-view" data-act="view" data-id="${h(x.id)}" ${x.id===currentId?'disabled':''}>${x.id===currentId?tr('Đang xem'):tr('Xem')}</button>
+      </div>`).join('')||`<p class="rq-list-empty">${trf('Không có câu nào khớp “{q}”.',{q:h(search)})}</p>`}
+     ${results.length>shown.length?`<div class="rq-list-more"><span>${trf('Đang hiện {shown} / {total} câu',{shown:shown.length,total:results.length.toLocaleString('vi-VN')})}</span><button type="button" class="rq-btn rq-btn-ghost" data-act="more-bank">${tr('Hiện thêm 48 câu')}</button></div>`:''}
     </div>
    </section>`:''}
   </main>
-  ${timerEnd?`<div class="rq-timer-float m-timer" role="timer" aria-label="Thời gian trả lời còn lại"><b>${fmtClock(timerLeft())}</b><span>còn lại</span></div>`:''}
+  ${timerEnd?`<div class="rq-timer-float m-timer" role="timer" aria-label="${tr('Thời gian trả lời còn lại')}"><b>${fmtClock(timerLeft())}</b><span>${tr('còn lại')}</span></div>`:''}
   <footer class="rq-foot">
-   <button type="button" class="rq-link" data-act="reset-cycle">Xáo vòng mới</button>${S.settings?.roulette_history?.length||S.settings?.roulette_last?`<span class="rq-sep">·</span><button type="button" class="rq-link rq-link-danger" data-act="reset-history">Đặt lại lịch sử quay</button>`:''}
+   <button type="button" class="rq-link" data-act="reset-cycle">${tr('Xáo vòng mới')}</button>${S.settings?.roulette_history?.length||S.settings?.roulette_last?`<span class="rq-sep">·</span><button type="button" class="rq-link rq-link-danger" data-act="reset-history">${tr('Đặt lại lịch sử quay')}</button>`:''}
    <span class="rq-sep">·</span>
-   <button type="button" class="rq-link" data-act="backup">Sao lưu dữ liệu</button>
+   <button type="button" class="rq-link" data-act="backup">${tr('Sao lưu dữ liệu')}</button>
    <span class="rq-sep">·</span>
-   <a class="rq-link" href="index.html">Studio (lớp · chấm điểm · màn chiếu)</a>
+   <a class="rq-link" href="index.html">${tr('Studio (lớp · chấm điểm · màn chiếu)')}</a>
    <span class="rq-sep">·</span>
-   <a class="rq-link" href="${mode==='demo'?'./roulette.html':'./roulette.html?demo=1'}">${mode==='demo'?'Chuyển sang dữ liệu thật':'Dùng thử với dữ liệu mẫu'}</a>
-   <span class="rq-foot-note">Dữ liệu lưu trên trình duyệt này.</span>
+   <a class="rq-link" href="${mode==='demo'?'./roulette.html':'./roulette.html?demo=1'}">${mode==='demo'?tr('Chuyển sang dữ liệu thật'):tr('Dùng thử với dữ liệu mẫu')}</a>
+   <span class="rq-foot-note">${tr('Dữ liệu lưu trên trình duyệt này.')}</span>
   </footer>
  </div>
- <div class="rq-cinema-bar"><button type="button" class="rq-btn" data-act="exit-cinema">⤡ Thoát toàn màn hình (Esc)</button><span>Space: quay câu khác</span></div>`;
+ <div class="rq-cinema-bar"><button type="button" class="rq-btn" data-act="exit-cinema">${tr('⤡ Thoát toàn màn hình (Esc)')}</button><span>${tr('Space: quay câu khác')}</span></div>`;
  const searchInput=$('#rq-search');
  if(searchInput){
   searchInput.addEventListener('input',()=>{
@@ -491,9 +492,10 @@ const IMPORT_ERROR_VI={
  'Import contains no questions':'File không chứa câu hỏi nào.',
  'Bảng câu hỏi trống':'File không có dòng dữ liệu nào.'
 };
-const importErrorVi=e=>IMPORT_ERROR_VI[String(e?.message||e)]||String(e?.message||e);
+const importErrorVi=e=>tr(IMPORT_ERROR_VI[String(e?.message||e)]||String(e?.message||e));
 async function action(act,el){
  if(act==='theme'){toggleTheme();return;}
+ if(act==='lang'){setLang(nextLang());if(S&&!busy)render();return;}
  if(act==='sound'){rememberSound(!soundEnabled());if(!busy)render();return;}
  if(act==='open-projector'){syncToProjector();window.open(projectorHref({courseId:COURSE_ID,mode}),'_blank','noopener');return;}
  if(act==='goto-studio'){stopSpeech();location.assign(courseUrl(COURSE_ID,{demo:mode==='demo',page:'index.html'})+'#home');return;}
@@ -528,16 +530,16 @@ async function action(act,el){
    count=ids.length;
   });
   await refresh();render();
-  toast(`Đã xáo vòng mới: ${count.toLocaleString('vi-VN')} câu, chưa câu nào được hiện.`);
+  toast(trf('Đã xáo vòng mới: {n} câu, chưa câu nào được hiện.',{n:count.toLocaleString('vi-VN')}));
   return;
  }
  /* Scoped delete actions. Each dialog names the exact scope and the counts it
   * affects; the record-deleting step downloads a rollback snapshot first. */
  if(act==='clear-bank'){
   if(busy)return; // a render mid-spin would detach the animating reels
-  const p=C.clearQuestionsPlan(S);C.assert(p.questions,'Ngân hàng đang trống.');
-  modal('Xóa toàn bộ câu hỏi',`<div class="note error"><b>${p.questions.toLocaleString('vi-VN')} câu hỏi</b> sẽ bị xóa khỏi ngân hàng.${p.history?` Kèm theo <b>${p.history}</b> lượt trong lịch sử quay và vòng quay hiện tại.`:' Lịch sử quay được đặt lại.'}</div><p><b>Giữ nguyên:</b> ${p.studentsKept.toLocaleString('vi-VN')} sinh viên, ${p.examsKept} đợt thi, ${p.attemptsKept} lượt thi và toàn bộ điểm.</p><p class="tiny muted">Trước khi xóa, ứng dụng tự tải một bản sao hoàn tác (file JSON). Sau khi xóa, nạp ngân hàng mới bằng nút “Nạp câu hỏi”.</p>`,
-   [`<button type="button" class="rq-btn rq-btn-danger" data-act="confirm-clear-bank">Xóa ${p.questions.toLocaleString('vi-VN')} câu hỏi</button>`]);
+  const p=C.clearQuestionsPlan(S);C.assert(p.questions,tr('Ngân hàng đang trống.'));
+  modal(tr('Xóa toàn bộ câu hỏi'),`<div class="note error">${trf('<b>{n} câu hỏi</b> sẽ bị xóa khỏi ngân hàng.',{n:p.questions.toLocaleString('vi-VN')})}${p.history?` ${trf('Kèm theo <b>{n}</b> lượt trong lịch sử quay và vòng quay hiện tại.',{n:p.history})}`:` ${tr('Lịch sử quay được đặt lại.')}`}</div><p><b>${tr('Giữ nguyên:')}</b> ${trf('{sv} sinh viên, {ex} đợt thi, {at} lượt thi và toàn bộ điểm.',{sv:p.studentsKept.toLocaleString('vi-VN'),ex:p.examsKept,at:p.attemptsKept})}</p><p class="tiny muted">${tr('Trước khi xóa, ứng dụng tự tải một bản sao hoàn tác (file JSON). Sau khi xóa, nạp ngân hàng mới bằng nút “Nạp câu hỏi”.')}</p>`,
+   [`<button type="button" class="rq-btn rq-btn-danger" data-act="confirm-clear-bank">${trf('Xóa {n} câu hỏi',{n:p.questions.toLocaleString('vi-VN')})}</button>`]);
   return;
  }
  if(act==='confirm-clear-bank'){
@@ -547,36 +549,36 @@ async function action(act,el){
   download(`${COURSE_ID}_Rollback_BeforeClearQuestions_${mode}_${new Date().toISOString().replace(/[:.]/g,'-')}.json`,JSON.stringify(rollback,null,2));
   await transact(s=>C.clearQuestions(s,{rollbackChecksum:rollback.checksum}));
   currentId='';justDrawn=false;dialog.close();await refresh();render();
-  toast(`Đã xóa ${removed.toLocaleString('vi-VN')} câu hỏi và đặt lại lịch sử quay. Bản sao hoàn tác đã được tải về.`);
+  toast(trf('Đã xóa {n} câu hỏi và đặt lại lịch sử quay. Bản sao hoàn tác đã được tải về.',{n:removed.toLocaleString('vi-VN')}));
   return;
  }
  if(act==='reset-history'){
-  const p=C.resetDrawHistoryPlan(S);C.assert(p.history||p.bag||p.last,'Lịch sử quay đang trống.');
-  modal('Đặt lại lịch sử quay',`<p><b>${p.history}</b> lượt trong lịch sử quay${p.cycle?` và vòng quay hiện tại (còn ${p.bag.toLocaleString('vi-VN')} câu)`:''} sẽ bị xóa. Bàn quay bắt đầu một vòng mới với toàn bộ câu hỏi.</p><div class="note ok">Không xóa câu hỏi, lượt thi hay điểm.</div>`,
-   [`<button type="button" class="rq-btn rq-btn-primary" data-act="confirm-reset-history">Đặt lại lịch sử quay</button>`]);
+  const p=C.resetDrawHistoryPlan(S);C.assert(p.history||p.bag||p.last,tr('Lịch sử quay đang trống.'));
+  modal(tr('Đặt lại lịch sử quay'),`<p>${trf('<b>{n}</b> lượt trong lịch sử quay{cycle} sẽ bị xóa.',{n:p.history,cycle:p.cycle?` ${trf('và vòng quay hiện tại (còn {n} câu)',{n:p.bag.toLocaleString('vi-VN')})}`:''})} ${tr('Bàn quay bắt đầu một vòng mới với toàn bộ câu hỏi.')}</p><div class="note ok">${tr('Không xóa câu hỏi, lượt thi hay điểm.')}</div>`,
+   [`<button type="button" class="rq-btn rq-btn-primary" data-act="confirm-reset-history">${tr('Đặt lại lịch sử quay')}</button>`]);
   return;
  }
  if(act==='confirm-reset-history'){
   await transact(s=>C.resetDrawHistory(s));
   currentId='';justDrawn=false;dialog.close();await refresh();render();
-  toast('Đã đặt lại lịch sử quay. Bàn quay bắt đầu một vòng mới.');
+  toast(tr('Đã đặt lại lịch sử quay. Bàn quay bắt đầu một vòng mới.'));
   return;
  }
  if(act==='speak'){
-  const q=currentQuestion();C.assert(q,'Chưa có câu hỏi nào được hiển thị.');
+  const q=currentQuestion();C.assert(q,tr('Chưa có câu hỏi nào được hiển thị.'));
   const text=(q.prompt_vi||q.task_vi||q.prompt_en||q.task_en||'').trim();
-  C.assert(text,'Câu hỏi này chưa có nội dung để đọc.');
+  C.assert(text,tr('Câu hỏi này chưa có nội dung để đọc.'));
   const lang=/[ăâđêôơưáàảãạắằẳẵặấầẩẫậéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵ]/i.test(text)?'vi':'en';
   const engine=await speakQuestion(text,lang);
-  if(engine==='browser')toast('Đang đọc bằng giọng trình duyệt.');
-  else if(engine!=='cancelled')toast('Đang đọc câu hỏi…');
+  if(engine==='browser')toast(tr('Đang đọc bằng giọng trình duyệt.'));
+  else if(engine!=='cancelled')toast(tr('Đang đọc câu hỏi…'));
   return;
  }
- if(act==='stop-speech'){stopSpeech();toast('Đã dừng đọc.');return;}
+ if(act==='stop-speech'){stopSpeech();toast(tr('Đã dừng đọc.'));return;}
  if(act==='copy'){
-  const q=currentQuestion();C.assert(q,'Chưa có câu hỏi nào được hiển thị.');
+  const q=currentQuestion();C.assert(q,tr('Chưa có câu hỏi nào được hiển thị.'));
   const parts=[q.prompt_vi||q.task_vi||q.prompt_en||q.task_en||''];
-  if(q.context_vi||q.context)parts.unshift('Tình huống: '+(q.context_vi||q.context));
+  if(q.context_vi||q.context)parts.unshift(trf('Tình huống: {ctx}',{ctx:(q.context_vi||q.context)}));
   if(q.optional_sql)parts.push('SQL: '+q.optional_sql);
   const text=`[${q.id}] `+parts.filter(Boolean).join('\n\n');
   try{
@@ -588,9 +590,9 @@ async function action(act,el){
    ta.style.position='fixed';ta.style.opacity='0';
    document.body.append(ta);ta.select();
    const ok=document.execCommand('copy');ta.remove();
-   C.assert(ok,'Không sao chép nội dung. Hãy bấm lại sau khi chuyển sang trang này.');
+   C.assert(ok,tr('Không sao chép nội dung. Hãy bấm lại sau khi chuyển sang trang này.'));
   }
-  toast('Đã sao chép nội dung câu hỏi.');
+  toast(tr('Đã sao chép nội dung câu hỏi.'));
   return;
  }
  if(act==='cinema'){
@@ -620,7 +622,7 @@ async function action(act,el){
     C.event(s,'BANK_IMPORTED',{filename:dialog.importFile,created:ready.length,replaced_bank:true});
    });
    currentId='';dialog.close();await refresh();render();
-   toast(`Đã thay thế ngân hàng bằng ${ready.length.toLocaleString('vi-VN')} câu từ file. Bản sao hoàn tác đã được tải về.`);
+   toast(trf('Đã thay thế ngân hàng bằng {n} câu từ file. Bản sao hoàn tác đã được tải về.',{n:ready.length.toLocaleString('vi-VN')}));
    return;
   }
   const fresh=dialog.importQuestions||[];
@@ -641,15 +643,15 @@ async function action(act,el){
    C.event(s,'BANK_IMPORTED',{filename:dialog.importFile,created:added});
   });
   dialog.close();await refresh();render();
-  toast(added?`Đã nạp ${added} câu mới vào ngân hàng.`:'Không có câu mới nào được nạp (mã đã tồn tại hoặc dữ liệu lỗi).',!added);
+  toast(added?trf('Đã nạp {n} câu mới vào ngân hàng.',{n:added}):tr('Không có câu mới nào được nạp (mã đã tồn tại hoặc dữ liệu lỗi).'),!added);
   return;
  }
  if(act==='download-bank'){
   const bank=S.questions.filter(q=>q.review_status!=='ARCHIVED');
-  C.assert(bank.length,'Ngân hàng đang trống.');
+  C.assert(bank.length,tr('Ngân hàng đang trống.'));
   download(`${COURSE_ID}_QuestionBank_${new Date().toISOString().slice(0,10)}.json`,
    JSON.stringify({schema_version:C.SCHEMA_VERSION,kind:'QUESTION_BANK_EXPORT',course_id:COURSE_ID,exported_at:C.now(),questions:bank},null,2));
-  toast(`Đã tải ${bank.length} câu (không kèm điểm hay dữ liệu lượt thi).`);
+  toast(trf('Đã tải {n} câu (không kèm điểm hay dữ liệu lượt thi).',{n:bank.length}));
   return;
  }
  if(act==='backup'){
@@ -658,7 +660,7 @@ async function action(act,el){
    const backup=await createBackup(S,{mode,courseId:COURSE_ID,appVersion:APP_VERSION,exportedAt:C.now()});
   download(`${COURSE_ID}_Backup_${mode}_${new Date().toISOString().replace(/[:.]/g,'-')}.json`,
     JSON.stringify(backup,null,2));
-   toast(`Đã tạo file backup v2 có checksum SHA-256 (${backup.counts.questions} câu hỏi). Hãy kiểm tra thư mục tải xuống.`);
+   toast(trf('Đã tạo file backup v2 có checksum SHA-256 ({n} câu hỏi). Hãy kiểm tra thư mục tải xuống.',{n:backup.counts.questions}));
   return;
  }
 }
@@ -666,24 +668,24 @@ function importBank(){
  pickFile('.json,.csv,.xlsx',async file=>{
   let parsed;
   try{parsed=/\.xlsx$/i.test(file.name)?C.parseBankRows(await spreadsheetRows(file),file.name):C.parseBank(await file.text(),file.name);}
-  catch(e){toast(`Không đọc được file “${h(file.name)}”: ${importErrorVi(e)}`,true);return;}
+  catch(e){toast(trf('Không đọc được file “{name}”: {error}',{name:h(file.name),error:importErrorVi(e)}),true);return;}
   const existing=new Set(S.questions.map(q=>q.id));
   const fresh=parsed.questions.filter(q=>!existing.has(q.id));
   const valid=fresh.filter(q=>C.validateQuestion(q,false).length===0);
   const invalid=fresh.length-valid.length;
   const withAnswer=parsed.questions.filter(q=>C.questionAnswers(q).length>0).length;
   const validAll=parsed.questions.filter(q=>C.validateQuestion(q,false).length===0);
-  const body=`<p><b>${parsed.questions.length}</b> câu trong file (<b>${withAnswer}</b> câu có đáp án) · <b>${valid.length}</b> câu mới sẽ nạp · <b>${parsed.questions.length-valid.length}</b> bỏ qua (mã đã có hoặc lỗi cấu trúc)</p>`
-   +`<div class="field"><label for="import-mode">Cách nạp</label><select id="import-mode"><option value="append">Thêm vào ngân hàng hiện có</option><option value="replace">Thay thế toàn bộ ngân hàng hiện có</option></select></div><div class="note error" id="import-replace-note" hidden>Xóa <b>${S.questions.length.toLocaleString('vi-VN')}</b> câu hỏi hiện có và lịch sử quay, rồi nạp <b>${validAll.length.toLocaleString('vi-VN')}</b> câu hợp lệ từ file. Điểm và lượt thi đã chốt được giữ nguyên. Ứng dụng tự tải một bản sao hoàn tác trước khi thay thế.</div>`
-   +`<p class="tiny muted">Đáp án là tùy chọn (có hay không đều nạp được và chỉ hiện cho giảng viên).</p><p class="tiny muted" id="import-append-note">Mã đã tồn tại không bị ghi đè — ngân hàng cũ giữ nguyên.</p>`
-   +(invalid||parsed.errors.length?`<div class="importerrors">${[...parsed.errors.slice(0,8),invalid?`${invalid} câu mới bị bỏ vì thiếu cấu trúc bắt buộc (id, bài học, nhóm, nội dung).`:''].filter(Boolean).map(h).join('<br>')}</div>`:'')
-   +`<div class="tablewrap"><table><caption>10 câu đầu sẽ nạp</caption><thead><tr><th>Mã</th><th>Chủ đề</th><th>Nội dung</th><th>Đáp án (GV)</th></tr></thead><tbody>${valid.slice(0,10).map(x=>{const ans=C.questionAnswers(x);const ansText=ans.length?(ans[0].vi||ans[0].en):'';return `<tr><td>${h(x.id)}</td><td>${h(x.topic_vi||x.topic||'—')}</td><td>${h(excerpt(x,90))}</td><td>${ansText?h(ansText.length>72?ansText.slice(0,71)+'…':ansText):'<span class="muted">—</span>'}</td></tr>`;}).join('')}</tbody></table></div>`;
-  modal('Xem trước ngân hàng nạp vào',body,[`<button type="button" class="rq-btn rq-btn-primary" data-act="confirm-import-bank" ${valid.length?'':'disabled'}>Nạp ${valid.length} câu mới</button>`]);
+  const body=`<p>${trf('<b>{total}</b> câu trong file (<b>{withAns}</b> câu có đáp án) · <b>{valid}</b> câu mới sẽ nạp · <b>{skipped}</b> bỏ qua (mã đã có hoặc lỗi cấu trúc)',{total:parsed.questions.length,withAns:withAnswer,valid:valid.length,skipped:parsed.questions.length-valid.length})}</p>`
+   +`<div class="field"><label for="import-mode">${tr('Cách nạp')}</label><select id="import-mode"><option value="append">${tr('Thêm vào ngân hàng hiện có')}</option><option value="replace">${tr('Thay thế toàn bộ ngân hàng hiện có')}</option></select></div><div class="note error" id="import-replace-note" hidden>${trf('Xóa <b>{n}</b> câu hỏi hiện có và lịch sử quay, rồi nạp <b>{m}</b> câu hợp lệ từ file. Điểm và lượt thi đã chốt được giữ nguyên. Ứng dụng tự tải một bản sao hoàn tác trước khi thay thế.',{n:S.questions.length.toLocaleString('vi-VN'),m:validAll.length.toLocaleString('vi-VN')})}</div>`
+   +`<p class="tiny muted">${tr('Đáp án là tùy chọn (có hay không đều nạp được và chỉ hiện cho giảng viên).')}</p><p class="tiny muted" id="import-append-note">${tr('Mã đã tồn tại không bị ghi đè — ngân hàng cũ giữ nguyên.')}</p>`
+   +(invalid||parsed.errors.length?`<div class="importerrors">${[...parsed.errors.slice(0,8),invalid?trf('{n} câu mới bị bỏ vì thiếu cấu trúc bắt buộc (id, bài học, nhóm, nội dung).',{n:invalid}):''].filter(Boolean).map(h).join('<br>')}</div>`:'')
+   +`<div class="tablewrap"><table><caption>${tr('10 câu đầu sẽ nạp')}</caption><thead><tr><th>${tr('Mã')}</th><th>${tr('Chủ đề')}</th><th>${tr('Nội dung')}</th><th>${tr('Đáp án (GV)')}</th></tr></thead><tbody>${valid.slice(0,10).map(x=>{const ans=C.questionAnswers(x);const ansText=ans.length?(ans[0].vi||ans[0].en):'';return `<tr><td>${h(x.id)}</td><td>${h(x.topic_vi||x.topic||'—')}</td><td>${h(excerpt(x,90))}</td><td>${ansText?h(ansText.length>72?ansText.slice(0,71)+'…':ansText):'<span class="muted">—</span>'}</td></tr>`;}).join('')}</tbody></table></div>`;
+  modal(tr('Xem trước ngân hàng nạp vào'),body,[`<button type="button" class="rq-btn rq-btn-primary" data-act="confirm-import-bank" ${valid.length?'':'disabled'}>${trf('Nạp {n} câu mới',{n:valid.length})}</button>`]);
   dialog.importQuestions=valid;dialog.importFile=file.name;dialog.importReplaceQuestions=validAll;
   $('#import-mode')?.addEventListener('change',ev=>{
    const replace=ev.target.value==='replace';$('#import-replace-note').hidden=!replace;const appendNote=$('#import-append-note');if(appendNote)appendNote.hidden=replace;
    const b=$('[data-act="confirm-import-bank"]');
-   if(b){b.textContent=replace?`Thay thế ngân hàng bằng ${validAll.length.toLocaleString('vi-VN')} câu`:`Nạp ${valid.length} câu mới`;b.disabled=replace?!validAll.length:!valid.length;}
+   if(b){b.textContent=replace?trf('Thay thế ngân hàng bằng {n} câu',{n:validAll.length.toLocaleString('vi-VN')}):trf('Nạp {n} câu mới',{n:valid.length});b.disabled=replace?!validAll.length:!valid.length;}
   });
  });
 }
@@ -731,7 +733,7 @@ async function seedVietnameseBank(){
  const state=await read();
  if(state?.settings?.[VIETNAMESE_BANK_SEED_FLAG]&&Number(state.settings[VIETNAMESE_BANK_REVISION_FLAG])>=5)return;
  const r=await fetch('./data/curated-bank.json',{cache:'no-cache'});
- C.assert(r.ok,'Không thể tải ngân hàng HSB3102E gồm 500 câu tiếng Việt.');
+ C.assert(r.ok,tr('Không thể tải ngân hàng HSB3102E gồm 500 câu tiếng Việt.'));
  const payload=await r.json();
  validateVietnamesePayload(payload);
  await transact(s=>s.settings[VIETNAMESE_BANK_SEED_FLAG]
@@ -761,8 +763,8 @@ async function cleanRealStarterData(){
  if(hasStarter)await transact(s=>purgeUntouchedStarterData(s));
 }
 async function boot(){
- document.title=`${COURSE_META.label} · Quay câu hỏi | Oral Exam`;
- if(location.protocol==='file:'){$('#boot-message').textContent='Hãy chạy máy chủ cục bộ (npm start), không mở file:// trực tiếp.';return;}
+ document.title=`${COURSE_META.label} · ${tr('Quay câu hỏi')} | Oral Exam`;
+ if(location.protocol==='file:'){$('#boot-message').textContent=tr('Hãy chạy máy chủ cục bộ (npm start), không mở file:// trực tiếp.');return;}
  try{
   const existing=await read();
   if(!existing)await initialize([]);
@@ -774,7 +776,7 @@ async function boot(){
   if(hashId&&S?.questions.some(q=>q.id===hashId&&q.review_status!=='ARCHIVED'&&!q.conversion_required))currentId=hashId;
   render();
   if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
- }catch(error){bootError=error;$('#boot-message').textContent='Không thể mở ngân hàng: '+error.message;console.error(error);}
+ }catch(error){bootError=error;$('#boot-message').textContent=trf('Không thể mở ngân hàng: {error}',{error:error.message});console.error(error);}
 }
 document.addEventListener('click',async e=>{const el=e.target.closest('[data-act]');if(!el||el.disabled)return;try{await action(el.dataset.act,el);}catch(error){toast(error.message,true);}});
 boot();

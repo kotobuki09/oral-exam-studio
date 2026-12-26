@@ -11,6 +11,7 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Clear/reset controls**: scoped destructive actions for the question bank, the roster (students with recorded attempts are kept to protect grades), the draw history, one exam, and the whole course workspace — gathered in "Cài đặt & sao lưu", each with an exact preview of what is deleted and kept, a typed `XOA` confirmation for the workspace wipe, an automatic undo backup, and audit-log entries.
 - **Rebuilt Manga Editorial cover**: native-size artwork with 1.5× `-hd` companions (never upscaled at 1×), a hand-traced vector wordmark (`app/wordmark.js`), the favicon-mark brand lockup, a sticky cover bar, and a built-in quick guide. Regeneration scripts live in `tools/cover-art/`.
 - **Multilingual README**: full English, Italian, and Vietnamese editions with a language switcher (`docs/README.it.md`, `docs/README.vi.md`) and refreshed screenshots of every surface in both themes.
+- **Trilingual app UI**: Vietnamese, English, and Italian across Studio, Roulette, the draw overlay, and the Projector. A leaf `i18n` module (998-entry dictionaries keyed by the Vietnamese source, graceful Vietnamese fallback for uncovered strings) keeps the answer-free projector boundary; the choice is a per-browser preference with a `VI → EN → IT` switcher beside the theme toggle on every surface, and tests enforce that every wrapped string has both translations.
 
 ### Fixed
 

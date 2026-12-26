@@ -1,7 +1,7 @@
 /* HSB3102E offline support. Core files and page shells are stable until an explicit update. */
 /* tools/build.mjs appends the package.json version to CACHE_PREFIX; no version literal lives here. */
 const CACHE_PREFIX = 'hsb-oral-studio-v';
-const CACHE = CACHE_PREFIX+'dev-v17';
+const CACHE = CACHE_PREFIX+'dev-v18';
 const FILES=[
  './',
  './index.html',
@@ -29,6 +29,7 @@ const FILES=[
  './app/structured-quality.js',
  './app/xlsx.js',
  './app/wordmark.js',
+ './app/i18n.js',
  './app/vendor/lenis.js',
  './app/vendor/motion.js',
  './data/demo-bank.json',

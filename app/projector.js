@@ -14,6 +14,7 @@ const PROJ_SCENES=['DATA','QUALITY','MODELS','RELATIONS','NORMALIZE','SQL','ANAL
  */
 import {COURSE_ID} from './courses.js';
 import {projectorChannelName,projectorStateKey,isProjectorScope,projectorMode} from './projector-sync.js';
+import {tr,trf,getLang,setLang,nextLang,langCode,langLabel} from './i18n.js';
 const mode=projectorMode(location.search);
 const token=location.hash.slice(1);
 const channel=token?new BroadcastChannel(token):null;
@@ -77,8 +78,8 @@ function paintTheme(t=getTheme()){
  const b=$('proj-theme');
  if(!b)return;
  b.setAttribute('aria-pressed',String(dark));
- b.textContent=dark?'Giao diện: Tối':'Giao diện: Sáng';
- b.title=dark?'Chuyển sang giao diện sáng':'Chuyển sang giao diện tối';
+ b.textContent=dark?tr('Giao diện: Tối'):tr('Giao diện: Sáng');
+ b.title=dark?tr('Chuyển sang giao diện sáng'):tr('Chuyển sang giao diện tối');
 }
 function applyTheme(t,persist=false){
  const next=t==='dark'?'dark':'light';
@@ -102,9 +103,9 @@ function paintAutoRead(){
  const b=$('autoread');
  if(!b)return;
  b.setAttribute('aria-pressed',String(autoRead));
- b.textContent=autoRead?'Tự động đọc: BẬT':'Tự động đọc: TẮT';
+ b.textContent=autoRead?tr('Tự động đọc: BẬT'):tr('Tự động đọc: TẮT');
  b.classList.toggle('is-off',!autoRead);
- b.title=autoRead?'Tự động đọc câu hỏi khi xuất hiện':'Không tự đọc. Bấm để bật lại.';
+ b.title=autoRead?tr('Tự động đọc câu hỏi khi xuất hiện'):tr('Không tự đọc. Bấm để bật lại.');
 }
 function toggleAutoRead(){
  autoRead=!autoRead;
@@ -481,17 +482,17 @@ function pair(en,vi,cls=''){
 
 function renderWaiting(p){
  if(!token)return `<div class="proj-idle proj-preview-lobby">
-   <span class="proj-preview-kicker">Màn chiếu thử</span>
-  <h2 class="m-prompt">Đang xem thử màn chiếu</h2>
-  <p class="proj-caption">Rút thử một câu để xem bố cục trình chiếu.</p>
-  <button type="button" class="proj-preview-cta m-cta" data-projector-preview>Rút câu mẫu →</button>
-  <p class="proj-preview-note">Câu mẫu, không phải đề thi thật. Mở màn chiếu từ tab Quay câu hỏi để nhận câu thi.</p>
+   <span class="proj-preview-kicker">${tr('Màn chiếu thử')}</span>
+  <h2 class="m-prompt">${tr('Đang xem thử màn chiếu')}</h2>
+  <p class="proj-caption">${tr('Rút thử một câu để xem bố cục trình chiếu.')}</p>
+  <button type="button" class="proj-preview-cta m-cta" data-projector-preview>${tr('Rút câu mẫu')} →</button>
+  <p class="proj-preview-note">${tr('Câu mẫu, không phải đề thi thật. Mở màn chiếu từ tab Quay câu hỏi để nhận câu thi.')}</p>
  </div>`;
  return `<div class="proj-idle">
    <div class="proj-idle-mark" aria-hidden="true">葉</div>
-  <h2 class="m-prompt">${p.type==='rolling'?'Đang rút câu…':'Sẵn sàng'}</h2>
-  <p class="proj-caption">${p.type==='rolling'?'Câu hỏi hiện ngay sau đây.':'Chờ giảng viên rút câu.'}</p>
-  <button type="button" class="proj-sound-unlock m-cta" id="sound-unlock">Bật âm thanh</button>
+  <h2 class="m-prompt">${p.type==='rolling'?tr('Đang rút câu…'):tr('Sẵn sàng')}</h2>
+  <p class="proj-caption">${p.type==='rolling'?tr('Câu hỏi hiện ngay sau đây.'):tr('Chờ giảng viên rút câu.')}</p>
+  <button type="button" class="proj-sound-unlock m-cta" id="sound-unlock">${tr('Bật âm thanh')}</button>
  </div>`;
 }
 
@@ -505,33 +506,33 @@ function renderRolling(p={}){
 function renderVietnameseSourceQuestion(p){
  const prompt=p.prompt_vi||p.task_vi||p.prompt_en||p.task_en||p.prompt||'';
  const promptHTML=h(prompt).replace(/`([^`]+)`/g,'<code>$1</code>');
- const lesson=p.integrated?`TÍCH HỢP · BÀI ${(p.lecture_ids||[]).join(', ')}`:`BÀI ${String((p.lecture_ids||[])[0]||1).padStart(2,'0')}`;
+ const lesson=p.integrated?trf('TÍCH HỢP · BÀI {lec}',{lec:(p.lecture_ids||[]).join(', ')}):trf('BÀI {lec}',{lec:String((p.lecture_ids||[])[0]||1).padStart(2,'0')});
  const rawTables=Array.isArray(p.tables)&&p.tables.length?p.tables:(p.table?[p.table]:[]);
  const tables=rawTables.map(t=>t.kind==='schema'
-  ?`<section class="proj-vn-fact proj-vn-schema"><h3>${h(t.caption_vi||('Lược đồ '+t.name))}</h3><span class="proj-vn-fact-label">CÁC CỘT</span><div class="proj-vn-columns">${(t.headers||[]).map(column=>`<code>${h(column)}</code>`).join('')}</div>${t.note_vi?`<p class="proj-vn-note">${h(t.note_vi)}</p>`:''}<p class="proj-vn-empty">Nguồn chỉ có lược đồ, không có dòng dữ liệu mẫu.</p></section>`
-  :`<section class="proj-vn-fact"><h3>${h(t.caption_vi||t.name||'Bảng dữ kiện')}</h3><div class="proj-tablewrap"><table><thead><tr>${(t.headers||[]).map(x=>`<th scope="col">${h(x)}</th>`).join('')}</tr></thead><tbody>${(t.rows||[]).map(r=>`<tr>${r.map(x=>`<td>${evidenceCell(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`).join('');
+  ?`<section class="proj-vn-fact proj-vn-schema"><h3>${h(t.caption_vi||trf('Lược đồ {name}',{name:t.name}))}</h3><span class="proj-vn-fact-label">${tr('CÁC CỘT')}</span><div class="proj-vn-columns">${(t.headers||[]).map(column=>`<code>${h(column)}</code>`).join('')}</div>${t.note_vi?`<p class="proj-vn-note">${h(t.note_vi)}</p>`:''}<p class="proj-vn-empty">${tr('Nguồn chỉ có lược đồ, không có dòng dữ liệu mẫu.')}</p></section>`
+  :`<section class="proj-vn-fact"><h3>${h(t.caption_vi||t.name||tr('Bảng dữ kiện'))}</h3><div class="proj-tablewrap"><table><thead><tr>${(t.headers||[]).map(x=>`<th scope="col">${h(x)}</th>`).join('')}</tr></thead><tbody>${(t.rows||[]).map(r=>`<tr>${r.map(x=>`<td>${evidenceCell(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`).join('');
  const ctxText=clean(p.context_vi)||clean(p.case_intro_vi)||clean(p.context)||clean(p.case_intro_en);
- const context=ctxText?`<section class="proj-vn-fact"><h3>Tình huống</h3><p>${h(ctxText)}</p></section>`:'';
- const sqlTitle=p.question_form==='Tìm và sửa lỗi SQL'?'SQL cần sửa':'Câu lệnh SQL';
+ const context=ctxText?`<section class="proj-vn-fact"><h3>${tr('Tình huống')}</h3><p>${h(ctxText)}</p></section>`:'';
+ const sqlTitle=p.question_form==='Tìm và sửa lỗi SQL'?tr('SQL cần sửa'):tr('Câu lệnh SQL');
  const sql=clean(p.sql)?`<section class="proj-vn-fact proj-vn-sql"><h3>${sqlTitle}</h3><pre class="proj-sql">${h(p.sql)}</pre></section>`:'';
- const diagram=p.diagram?.nodes?.length?`<section class="proj-vn-fact"><h3>Sơ đồ</h3><div class="proj-diagram">${p.diagram.nodes.map((n,i)=>(i?'<span aria-hidden="true">→</span>':'')+`<span class="node">${h(n)}</span>`).join('')}</div></section>`:'';
- const glossary=(p.glossary||[]).length?`<details class="proj-vn-glossary"><summary>Chú giải · ${p.glossary.length} mục</summary><div>${p.glossary.map(g=>`<p><code>${h(g.field)}</code> ${h(g.vi||g.en||'')}</p>`).join('')}</div></details>`:'';
+ const diagram=p.diagram?.nodes?.length?`<section class="proj-vn-fact"><h3>${tr('Sơ đồ')}</h3><div class="proj-diagram">${p.diagram.nodes.map((n,i)=>(i?'<span aria-hidden="true">→</span>':'')+`<span class="node">${h(n)}</span>`).join('')}</div></section>`:'';
+ const glossary=(p.glossary||[]).length?`<details class="proj-vn-glossary"><summary>${trf('Chú giải · {n} mục',{n:p.glossary.length})}</summary><div>${p.glossary.map(g=>`<p><code>${h(g.field)}</code> ${h(g.vi||g.en||'')}</p>`).join('')}</div></details>`:'';
  const hasSupport=tables||context||sql||diagram||glossary;
  const instructions=clean(p.instructions_vi)||clean(p.response_instructions_vi)||clean(p.instructions)||'';
- return `<div class="proj-question proj-vn-question${hasSupport?' has-support':''}"><div class="proj-vn-meta"><span>${h(lesson)}</span>${p.question_group==='A'||p.question_group==='B'?`<span>NHÓM ${h(p.question_group)}</span>`:''}${p.difficulty_label?`<span>${h(p.difficulty_label)}</span>`:''}${p.question_form?`<span>${h(p.question_form)}</span>`:''}</div><section class="proj-vn-focus"><span class="proj-section-label">CÂU HỎI</span><h2 lang="vi">${promptHTML}</h2>${p.topic_vi?`<small>${h(p.topic_vi)}</small>`:''}${instructions?`<div class="proj-vn-answer-hint"><span>CÁCH TRẢ LỜI</span><p>${h(instructions)}</p></div>`:''}</section>${hasSupport?`<section class="proj-vn-support"><h3>Dữ kiện hỗ trợ</h3>${context}${tables?`<div class="proj-vn-tables">${tables}</div>`:''}${sql}${diagram}${glossary}</section>`:''}</div>`;
+ return `<div class="proj-question proj-vn-question${hasSupport?' has-support':''}"><div class="proj-vn-meta"><span>${h(lesson)}</span>${p.question_group==='A'||p.question_group==='B'?`<span>${trf('NHÓM {g}',{g:h(p.question_group)})}</span>`:''}${p.difficulty_label?`<span>${h(p.difficulty_label)}</span>`:''}${p.question_form?`<span>${h(p.question_form)}</span>`:''}</div><section class="proj-vn-focus"><span class="proj-section-label">${tr('CÂU HỎI')}</span><h2 lang="vi">${promptHTML}</h2>${p.topic_vi?`<small>${h(p.topic_vi)}</small>`:''}${instructions?`<div class="proj-vn-answer-hint"><span>${tr('CÁCH TRẢ LỜI')}</span><p>${h(instructions)}</p></div>`:''}</section>${hasSupport?`<section class="proj-vn-support"><h3>${tr('Dữ kiện hỗ trợ')}</h3>${context}${tables?`<div class="proj-vn-tables">${tables}</div>`:''}${sql}${diagram}${glossary}</section>`:''}</div>`;
 }
 
 function renderStructuredQuestion(p){
  const slot=p.slot||1,total=p.total_slots||2;
  const fallback=p.tables?.length===1&&p.tables[0]?.name==='GivenFacts';
-  const intro=fallback||!clean(p.case_intro_vi)?'':`<div class="proj-premise"><strong class="proj-section-label">TÌNH HUỐNG</strong>${pair(p.case_intro_en,p.case_intro_vi)}</div>`;
+  const intro=fallback||!clean(p.case_intro_vi)?'':`<div class="proj-premise"><strong class="proj-section-label">${tr('TÌNH HUỐNG')}</strong>${pair(p.case_intro_en,p.case_intro_vi)}</div>`;
   const tables=(p.tables||[]).map(t=>`<div class="proj-v4-data proj-data"><strong class="proj-section-label proj-data-label">${h(t.caption_vi||t.name)}</strong><p lang="en" class="proj-lang-hidden">${h(t.caption_en||'Given data')}</p>
  <div class="proj-tablewrap"><table><thead><tr>${t.headers.map(x=>`<th scope="col">${h(x)}</th>`).join('')}</tr></thead>
  <tbody>${t.rows.map(r=>`<tr>${r.map(x=>`<td>${evidenceCell(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
  ${t.note_vi?`<p class="proj-v4-note"><span lang="vi">${h(t.note_vi)}</span></p>`:''}</div>`).join('');
-  const sql=clean(p.sql)?`<section class="proj-v4-sql"><strong class="proj-section-label">SQL ĐƯỢC CUNG CẤP</strong><pre class="proj-sql">${h(p.sql)}</pre></section>`:'';
-  const glossary=(p.glossary||[]).length?`<section class="proj-v4-terms"><strong class="proj-section-label">CHÚ GIẢI KÝ HIỆU</strong><div class="proj-v4-glossary">${p.glossary.map(g=>`<div class="proj-v4-term"><code>${h(g.field)}</code><span lang="vi">${h(g.vi)}</span></div>`).join('')}</div></section>`:'';
-  const task=`<div class="proj-v4-task proj-task"><strong class="proj-section-label proj-task-label">CÂU HỎI</strong>${pair(p.task_en,p.task_vi)}</div>`;
+  const sql=clean(p.sql)?`<section class="proj-v4-sql"><strong class="proj-section-label">${tr('SQL ĐƯỢC CUNG CẤP')}</strong><pre class="proj-sql">${h(p.sql)}</pre></section>`:'';
+  const glossary=(p.glossary||[]).length?`<section class="proj-v4-terms"><strong class="proj-section-label">${tr('CHÚ GIẢI KÝ HIỆU')}</strong><div class="proj-v4-glossary">${p.glossary.map(g=>`<div class="proj-v4-term"><code>${h(g.field)}</code><span lang="vi">${h(g.vi)}</span></div>`).join('')}</div></section>`:'';
+  const task=`<div class="proj-v4-task proj-task"><strong class="proj-section-label proj-task-label">${tr('CÂU HỎI')}</strong>${pair(p.task_en,p.task_vi)}</div>`;
   return `<div class="proj-question proj-v4-question"><div class="proj-v4-title"><h3 lang="vi">${h(p.title_vi||p.title_en)}</h3><p lang="en" class="proj-lang-hidden">${h(p.title_en)}</p></div>${intro}${tables}${sql}${glossary}${task}</div>`;
 }
 function renderQuestion(p){
@@ -558,7 +559,7 @@ function paintTimer(){
  const running=payload.type==='question'&&!payload.paused&&phase==='question'&&payload.time;
  if(!running){
   if(el){el.textContent='';el.classList.remove('is-low','is-out');}
-  if(cardTimer){cardTimer.innerHTML='Còn <strong>--:--</strong>';cardTimer.classList.remove('is-low','is-out');}
+  if(cardTimer){cardTimer.innerHTML=trf('Còn {time}',{time:'<strong>--:--</strong>'});cardTimer.classList.remove('is-low','is-out');}
   return;
  }
  const step=()=>{
@@ -570,7 +571,7 @@ function paintTimer(){
    el.classList.toggle('is-out',n===0);
   }
   if(cardTimer){
-   cardTimer.innerHTML=`Còn <strong>${timeStr}</strong>`;
+   cardTimer.innerHTML=trf('Còn {time}',{time:`<strong>${timeStr}</strong>`});
    cardTimer.classList.toggle('is-low',n<=10&&n>0);
    cardTimer.classList.toggle('is-out',n===0);
   }
@@ -627,7 +628,7 @@ let hasRenderedOnce=false;
 /* Short reel label: the first meaningful segment ("NOT EXISTS · …" -> "NOT EXISTS"),
  * trimmed on a word boundary so a spinning reel never shows a mid-word cut. The full
  * topic stays visible on the question card. */
-function shortTopicLabel(raw,fallback='CHỦ ĐỀ'){
+function shortTopicLabel(raw,fallback=tr('CHỦ ĐỀ')){
  const s=clean(raw).replace(/\s+/g,' ');
  if(!s)return fallback;
  const first=(s.split(/\s*[·•|]\s*/)[0]||'').trim();
@@ -639,7 +640,7 @@ function shortTopicLabel(raw,fallback='CHỦ ĐỀ'){
 }
 function buildDrawValues(dto={}){
  const lecId=Array.isArray(dto.lecture_ids)&&dto.lecture_ids.length?dto.lecture_ids[0]:(dto.lecture||1);
- const topic=dto.topic_vi?shortTopicLabel(dto.topic_vi):(PROJ_SCENES[(Number(lecId)-1)%PROJ_SCENES.length]||'CHỦ ĐỀ');
+ const topic=dto.topic_vi?shortTopicLabel(dto.topic_vi):(PROJ_SCENES[(Number(lecId)-1)%PROJ_SCENES.length]||tr('CHỦ ĐỀ'));
  const qid=clean(dto.question_id||dto.id)||'01';
  return [c9pad(lecId),topic,qid];
 }
@@ -877,8 +878,8 @@ function c9Sound(type){
 function syncSoundButtons(){
  document.querySelectorAll('.c9-sound').forEach(button=>{
   button.setAttribute('aria-pressed',String(soundOn));
-  button.setAttribute('aria-label',soundOn?'Tắt âm thanh rút đề':'Bật âm thanh rút đề');
-  button.textContent=soundOn?'♪ ÂM THANH BẬT':'♪ ÂM THANH TẮT';
+  button.setAttribute('aria-label',soundOn?tr('Tắt âm thanh rút đề'):tr('Bật âm thanh rút đề'));
+  button.textContent=soundOn?`♪ ${tr('ÂM THANH BẬT')}`:`♪ ${tr('ÂM THANH TẮT')}`;
  });
 }
 function setSoundEnabled(enabled,preview=false,persist=true){
@@ -1443,26 +1444,26 @@ function buildUnsealStage(p){
  const slot=p.slot||1,total=p.total_slots||2;
  const lec=(p.lecture_ids||[]).join(', ');
  const qid=h(p.question_id||'—');
- return `<div class="c9-unseal-stage" id="unseal-stage" data-unseal-phase="intro" role="region" aria-label="Nghi thức mở niêm phong câu hỏi">
+ return `<div class="c9-unseal-stage" id="unseal-stage" data-unseal-phase="intro" role="region" aria-label="${tr('Nghi thức mở niêm phong câu hỏi')}">
   <div class="c9-unseal-ambience" aria-hidden="true"></div>
   <div class="c9-dossier-wrapper" id="dossier-wrapper">
    <div class="c9-env-back">
-    <div class="c9-env-emboss">ORAL EXAM STUDIO · KỲ THI VẤN ĐÁP CHÍNH THỨC</div>
+    <div class="c9-env-emboss">ORAL EXAM STUDIO · ${tr('KỲ THI VẤN ĐÁP CHÍNH THỨC')}</div>
    </div>
    <div class="c9-dossier-card" id="dossier-card">
     <div class="c9-card-face c9-card-back">
      <div class="c9-card-watermark">
       <div class="c9-watermark-crest">
        <span class="c9-crest-badge">OES</span>
-       <h3>BỘ CÂU HỎI THI VẤN ĐÁP CHÍNH THỨC</h3>
+       <h3>${tr('BỘ CÂU HỎI THI VẤN ĐÁP CHÍNH THỨC')}</h3>
        <p>OFFICIAL ORAL EXAMINATION DOSSIER</p>
       </div>
       <div class="c9-watermark-ribbon">
-       <span>CÂU 0${slot} / 0${total}</span>
-       <span>BÀI ${h(lec)}</span>
-       <span>MÃ: ${qid}</span>
+       <span>${trf('CÂU 0{slot} / 0{total}',{slot,total})}</span>
+       <span>${trf('BÀI {lec}',{lec:h(lec)})}</span>
+       <span>${trf('MÃ: {qid}',{qid})}</span>
       </div>
-      <small class="c9-watermark-notice">NIÊM PHONG HỌC THUẬT · BẢO MẬT ĐỀ THI</small>
+      <small class="c9-watermark-notice">${tr('NIÊM PHONG HỌC THUẬT · BẢO MẬT ĐỀ THI')}</small>
      </div>
     </div>
     <div class="c9-card-face c9-card-front">
@@ -1471,8 +1472,8 @@ function buildUnsealStage(p){
    </div>
    <div class="c9-env-front">
     <div class="c9-env-pocket">
-     <span class="c9-env-label">HỌC VIỆN HSB · HỘI ĐỒNG CHẤM THI VẤN ĐÁP</span>
-     <span class="c9-env-slot-tag">CÂU 0${slot}</span>
+     <span class="c9-env-label">${tr('HỌC VIỆN HSB · HỘI ĐỒNG CHẤM THI VẤN ĐÁP')}</span>
+     <span class="c9-env-slot-tag">${trf('CÂU 0{slot}',{slot})}</span>
     </div>
    </div>
    <div class="c9-env-flap" id="dossier-flap">
@@ -1575,7 +1576,7 @@ function c9BuildScreen(dto, questionBody, isJustRevealed=false){
  const pad=n=>String(n).padStart(2,'0');
  const topic=dto.topic_vi?shortTopicLabel(dto.topic_vi):(PROJ_SCENES[(lecId-1)%PROJ_SCENES.length]||('TOPIC'+lecId));
  const qid=dto.question_id||dto.id||'';
- const soundBtn=`<button type="button" class="c9-sound proj-quiet-btn" aria-pressed="${soundOn}" aria-label="${soundOn?'Tắt âm thanh rút đề':'Bật âm thanh rút đề'}">${soundOn?'♪ ÂM THANH BẬT':'♪ ÂM THANH TẮT'}</button>`;
+ const soundBtn=`<button type="button" class="c9-sound proj-quiet-btn" aria-pressed="${soundOn}" aria-label="${soundOn?tr('Tắt âm thanh rút đề'):tr('Bật âm thanh rút đề')}">${soundOn?`♪ ${tr('ÂM THANH BẬT')}`:`♪ ${tr('ÂM THANH TẮT')}`}</button>`;
 
  if(isQuestion){
   // Calm Japanese examination slip: one context bar, one question sheet, one footer.
@@ -1583,23 +1584,23 @@ function c9BuildScreen(dto, questionBody, isJustRevealed=false){
    <div class="proj-confetti-layer" aria-hidden="true"></div>
    <div class="c9-stage">
     <div class="proj-sheet-top">
- <div class="proj-sheet-context"><span class="proj-sheet-who">${dto.preview?'Bản xem thử · Câu mẫu':`Câu ${pad(slot)}`} · ${genericName?'Cả lớp':`${name}${sid?` · ${sid}`:''}`}</span></div>
+ <div class="proj-sheet-context"><span class="proj-sheet-who">${dto.preview?tr('Bản xem thử · Câu mẫu'):trf('Câu {n}',{n:pad(slot)})} · ${genericName?tr('Cả lớp'):`${name}${sid?` · ${sid}`:''}`}</span></div>
      <div class="proj-sheet-tools">${soundBtn}</div>
     </div>
     <article class="c9-result" data-c9-result>
      <div class="c9-ticket-content">
       <div class="c9-result-head">
-       <span class="c9-result-kicker" data-roll-kicker>${dto.preview?'Câu mẫu':slot===2?'Câu 02 · Bạn trình bày':'Câu 01 · Bạn trình bày'}</span>
+       <span class="c9-result-kicker" data-roll-kicker>${dto.preview?tr('Câu mẫu'):(slot===2?tr('Câu 02 · Bạn trình bày'):tr('Câu 01 · Bạn trình bày'))}</span>
        <strong class="c9-qid-chip" data-roll-title data-c9-qid>${h(qid)}</strong>
       </div>
       <span class="c9-ticket-topic-badge" data-c9-icon data-roll-badge hidden>${topicIconSVG(lecId)}</span>
       <div data-roll-description class="c9-result-question-body">${questionBody||renderQuestion(dto)}</div>
      </div>
      <div class="c9-ticket-footer">
-      <span class="c9-ticket-owner"><small>Thí sinh trình bày</small>${genericName?'Cả lớp':name}</span>
+      <span class="c9-ticket-owner"><small>${tr('Thí sinh trình bày')}</small>${genericName?tr('Cả lớp'):name}</span>
       <div class="c9-ticket-actions">
-       ${dto.preview?'<button type="button" class="c9-preview-again" data-projector-preview>Quay thử lại</button>':''}
-       <span class="c9-ticket-timer-display" id="proj-card-timer">Còn <strong>--:--</strong></span>
+       ${dto.preview?`<button type="button" class="c9-preview-again" data-projector-preview>${tr('Quay thử lại')}</button>`:''}
+       <span class="c9-ticket-timer-display" id="proj-card-timer">${trf('Còn {time}',{time:'<strong>--:--</strong>'})}</span>
       </div>
      </div>
     </article>
@@ -1610,34 +1611,34 @@ function c9BuildScreen(dto, questionBody, isJustRevealed=false){
  const checkSvg='<svg class="draw-check-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg>';
  const reelCells=value=>Array.from({length:C9.CELLS},()=>`<span class="c9-reel-symbol">${value}</span>`).join('');
  const cols=[
-  {idx:0,num:'01',label:'Bài',val:'—',idleSub:'Phạm vi bài',stopLabel:'Chốt bài học'},
-  {idx:1,num:'02',label:'Chủ đề',val:'—',idleSub:'Trọng tâm',stopLabel:'Chốt chủ đề'},
-  {idx:2,num:'03',label:'Mã câu',val:'—',idleSub:'Mã câu hỏi',stopLabel:'Chốt mã câu hỏi'}
+  {idx:0,num:'01',label:tr('Bài'),val:'—',idleSub:tr('Phạm vi bài'),stopLabel:tr('Chốt bài học')},
+  {idx:1,num:'02',label:tr('Chủ đề'),val:'—',idleSub:tr('Trọng tâm'),stopLabel:tr('Chốt chủ đề')},
+  {idx:2,num:'03',label:tr('Mã câu'),val:'—',idleSub:tr('Mã câu hỏi'),stopLabel:tr('Chốt mã câu hỏi')}
  ];
  return `<div class="c9-overlay proj-roll is-draw-screen ${isJustRevealed?'is-just-revealed':''}" data-phase="locking" data-locks="0" data-active-col="0" aria-live="off">
   <div class="proj-confetti-layer" aria-hidden="true"></div>
   <div class="c9-stage">
    <div class="c9-stage-top">
- <div class="proj-sheet-context"><span class="proj-sheet-who">${dto.preview?'Bản xem thử · Câu mẫu':slot===2?'Câu 02 · Mở câu':'Câu 01 · Rút câu'} · ${genericName?'Cả lớp':name}</span></div>
+ <div class="proj-sheet-context"><span class="proj-sheet-who">${dto.preview?tr('Bản xem thử · Câu mẫu'):(slot===2?tr('Câu 02 · Mở câu'):tr('Câu 01 · Rút câu'))} · ${genericName?tr('Cả lớp'):name}</span></div>
     <div class="c9-stage-controls">${soundBtn}</div>
    </div>
    <div class="c9-stage-intro">
-    <span class="c9-stage-kicker"><i class="draw-live-dot" aria-hidden="true"></i> Ba trục omikuji đang lựa chọn</span>
-    <p class="c9-student-label">Ngẫu nhiên · Không lặp trong vòng · Chạm cột để chốt sớm</p>
+    <span class="c9-stage-kicker"><i class="draw-live-dot" aria-hidden="true"></i> ${tr('Ba trục omikuji đang lựa chọn')}</span>
+    <p class="c9-student-label">${tr('Ngẫu nhiên · Không lặp trong vòng · Chạm cột để chốt sớm')}</p>
    </div>
-   <div class="c9-slot draw-deck" role="group" aria-label="Ba vòng chọn bài học, chủ đề và mã câu hỏi">
+   <div class="c9-slot draw-deck" role="group" aria-label="${tr('Ba vòng chọn bài học, chủ đề và mã câu hỏi')}">
     <div class="draw-progress" aria-hidden="true"><span></span></div>
-    <div class="draw-deck-head"><div class="draw-deck-title"><strong>Đang rút câu</strong><span>Giữ kín nội dung tới khi ba trục chốt xong</span></div><div class="draw-deck-meta"><span class="draw-lock-count" data-draw-count>0/3 cột</span></div></div>
+    <div class="draw-deck-head"><div class="draw-deck-title"><strong>${tr('Đang rút câu')}</strong><span>${tr('Giữ kín nội dung tới khi ba trục chốt xong')}</span></div><div class="draw-deck-meta"><span class="draw-lock-count" data-draw-count>${trf('{n}/3 cột',{n:0})}</span></div></div>
     <div class="c9-slot-reels">
      ${cols.map(c=>`<div class="proj-reel c9-reel m-omikuji ${c.idx===0?'is-active':''}" data-c9-stop-reel="${c.idx}" role="button" tabindex="0" aria-label="${c.stopLabel}"><div class="draw-col-head"><span class="m-omikuji-num">${c.num}</span><span class="c9-reel-label">${c.label}</span><span class="draw-col-check" aria-hidden="true">${checkSvg}</span></div><div class="c9-reel-window" data-reel="${c.idx}"><div class="c9-reel-strip">${reelCells(c.val)}</div></div><small class="c9-proj-reel-sub">${c.idleSub}</small></div>`).join('')}
     </div>
-    <div class="draw-deck-foot"><span class="c9-slot-indicator" data-c9-status data-roll-status role="status" aria-live="polite">Đang rút…</span><button type="button" class="draw-skip-btn" data-draw-skip>Chốt ngay · <kbd>Space</kbd></button></div>
+    <div class="draw-deck-foot"><span class="c9-slot-indicator" data-c9-status data-roll-status role="status" aria-live="polite">${tr('Đang rút…')}</span><button type="button" class="draw-skip-btn" data-draw-skip>${tr('Chốt ngay')} · <kbd>Space</kbd></button></div>
    </div>
    <div class="c9-result" data-c9-result hidden>
     <div class="c9-ticket-content">
-     <div class="c9-result-head"><span class="c9-result-kicker" data-roll-kicker></span><strong data-roll-title data-c9-qid>${h(qid||'Đang chuẩn bị rút đề')}</strong></div>
+     <div class="c9-result-head"><span class="c9-result-kicker" data-roll-kicker></span><strong data-roll-title data-c9-qid>${h(qid||tr('Đang chuẩn bị rút đề'))}</strong></div>
      <span class="c9-ticket-topic-badge" data-c9-icon data-roll-badge hidden>${topicIconSVG(lecId)}</span>
-     <div data-roll-description class="c9-result-question-body"><p class="c9-proj-result-hint">Bài ${pad(lecId)} · Đang mở câu hỏi…</p></div>
+     <div data-roll-description class="c9-result-question-body"><p class="c9-proj-result-hint">${trf('Bài {n} · Đang mở câu hỏi…',{n:pad(lecId)})}</p></div>
     </div>
    </div>
   </div>
@@ -1666,7 +1667,7 @@ async function runCasinoOnProjector(dto){
  screen.innerHTML=c9BuildScreen(dto);
  arenaLighting.init();
  arenaLighting.setState('locking');
- const meta=$('meta');if(meta)meta.textContent='Đang rút câu…';
+ const meta=$('meta');if(meta)meta.textContent=tr('Đang rút câu…');
 
  const windows=[...screen.querySelectorAll('.c9-reel-window')];
  const reelEls=[...screen.querySelectorAll('.c9-reel')];
@@ -1716,7 +1717,7 @@ async function runCasinoOnProjector(dto){
    overlayRoot.dataset.locks=String(lockedCount);
    overlayRoot.dataset.activeCol=nextActive===-1?'done':String(nextActive);
   }
-  if(countEl)countEl.textContent=`${lockedCount}/3 cột`;
+  if(countEl)countEl.textContent=trf('{n}/3 cột',{n:lockedCount});
   reelEls.forEach((el,idx)=>{el.classList.toggle('is-active',!landed[idx]&&idx===nextActive);});
  }
 
@@ -1737,14 +1738,14 @@ async function runCasinoOnProjector(dto){
   reelEls[i]?.classList.remove('is-active');
   reelEls[i]?.classList.add('is-confirmed');
   const sub=reelEls[i]?.querySelector('.c9-proj-reel-sub');
-  if(sub)sub.textContent='Đã chốt';
+  if(sub)sub.textContent=tr('Đã chốt');
   fitReelWidth(i);
   syncDeckState();
   if(statusEl){
    const remaining=landed.filter(v=>!v).length;
    statusEl.textContent=remaining
-    ?`Đã chốt ${['Bài','Chủ đề','Mã câu'][i]} ${values[i]} · còn ${remaining} cột`
-    :`Xong · ${values[2]}`;
+    ?trf('Đã chốt {col} {val} · còn {n} cột',{col:tr(['Bài','Chủ đề','Mã câu'][i]),val:values[i],n:remaining})
+    :trf('Xong · {id}',{id:values[2]});
   }
   if(i===2&&stageEl)stageEl.dataset.finale='landed';
   c9Sound(i===2?'win':'land');
@@ -1784,7 +1785,7 @@ async function runCasinoOnProjector(dto){
    });
   });
   windows.forEach(w=>w.classList.add('is-spinning'));
-  if(statusEl)statusEl.textContent='Đang quay… chạm cột để chốt sớm';
+  if(statusEl)statusEl.textContent=tr('Đang quay… chạm cột để chốt sớm');
   if(overlayRoot)overlayRoot.dataset.phase='spinning';
   startBallTrackNoise(1.4);
 
@@ -1826,7 +1827,7 @@ async function runCasinoOnProjector(dto){
   if(resultEl)resultEl.hidden=false;
   if(stageEl)stageEl.dataset.phase='revealed';
   if(overlayRoot)overlayRoot.dataset.phase='revealed';
-  if(statusEl)statusEl.textContent=`Xong · ${values[2]||'—'}`;
+  if(statusEl)statusEl.textContent=trf('Xong · {id}',{id:values[2]||'—'});
   if(!c9SkipFlag&&!reduced){projCelebrate.burst('full');}
 
   // Brief composed pause so the class registers the locked 3-column summary before opening the card.
@@ -1919,8 +1920,8 @@ function render(){
   if(meta){
    const lecLabel=(p.lecture_ids||[]).filter(Boolean).map(n=>String(n).padStart(2,'0')).join(', ')||'01';
    meta.textContent=p.type==='question'
-    ?`Câu ${String(p.slot||1).padStart(2,'0')} · Bài ${lecLabel}`
-    :p.type==='rolling'?'Đang rút câu…':'Màn chiếu';
+    ?trf('Câu {n} · Bài {lec}',{n:String(p.slot||1).padStart(2,'0'),lec:lecLabel})
+    :p.type==='rolling'?tr('Đang rút câu…'):tr('Màn chiếu');
   }
 
   if(phase==='rolling'){
@@ -1940,7 +1941,7 @@ function render(){
    if(prevPhase!=='question'||isNewQuestion)revealStatusText='';
    lastRevealedQid=p.question_id||'';
    paint(c9BuildScreen(p, renderQuestion(p), isNewQuestion));
-   revealStatus(p.preview?'Câu mẫu':`Câu ${String(p.slot||1).padStart(2,'0')} · ${(p.slot||1)===2?'Đã mở':'Sẵn sàng'}`);
+   revealStatus(p.preview?tr('Câu mẫu'):trf('Câu {n} · {state}',{n:String(p.slot||1).padStart(2,'0'),state:(p.slot||1)===2?tr('Đã mở'):tr('Sẵn sàng')}));
    if(isNewQuestion){
     markJustRevealed();
     projConfettiBurst();
@@ -1954,7 +1955,7 @@ function render(){
    }
   }else if(phase==='question'&&p.paused){
    hasRenderedOnce=true;
-   paint(`<div class="proj-idle"><div class="proj-idle-mark" aria-hidden="true">❚❚</div><h2 class="m-prompt">Tạm dừng</h2><p class="proj-caption">Giảng viên sẽ tiếp tục.</p></div>`);
+   paint(`<div class="proj-idle"><div class="proj-idle-mark" aria-hidden="true">❚❚</div><h2 class="m-prompt">${tr('Tạm dừng')}</h2><p class="proj-caption">${tr('Giảng viên sẽ tiếp tục.')}</p></div>`);
   }else{
    arenaLighting.setState('standby');
    revealStatus('');
@@ -2042,9 +2043,9 @@ const fsBtn=$('fullscreen');
 function paintFullscreen(){
  if(!fsBtn)return;
  const on=Boolean(document.fullscreenElement);
- fsBtn.textContent=on?'Thu nhỏ (Esc)':'Toàn màn hình';
+ fsBtn.textContent=on?tr('Thu nhỏ (Esc)'):tr('Toàn màn hình');
  fsBtn.setAttribute('aria-pressed',String(on));
- fsBtn.title=on?'Thu nhỏ màn chiếu (Esc)':'Bật toàn màn hình cho màn chiếu';
+ fsBtn.title=on?tr('Thu nhỏ màn chiếu (Esc)'):tr('Bật toàn màn hình cho màn chiếu');
 }
 if(fsBtn)fsBtn.onclick=()=>{
  const start=()=>document.documentElement.requestFullscreen?.().catch(()=>{});
@@ -2060,6 +2061,50 @@ paintTheme();
 const autoBtn=$('autoread');
 if(autoBtn)autoBtn.onclick=toggleAutoRead;
 paintAutoRead();
+
+/* Static bar chrome (draw button, skip link, understage strip) lives in
+ * projector.html; repaint it so the language switch covers the whole page.
+ * The Vietnamese text baked into the markup remains the pre-JS fallback. */
+function paintBarTexts(){
+ const draw=$('proj-draw-btn');
+ if(draw){
+  draw.title=tr('Rút một câu mẫu trên màn này — không đổi câu hỏi trực tiếp của giảng viên');
+  draw.textContent=`↻ ${tr('Rút câu mẫu')}`;
+ }
+ const skip=document.querySelector('.skip-link');
+ if(skip)skip.textContent=tr('Bỏ qua tới nội dung câu hỏi');
+ const sig=document.querySelector('.proj-understage-sig span');
+ if(sig)sig.textContent=tr('MÀN CHIẾU SINH VIÊN');
+ const note=document.querySelector('.proj-understage-note');
+ if(note)note.textContent=tr('Không hiển thị đáp án · Đồng bộ trong cùng trình duyệt');
+}
+paintBarTexts();
+
+/* Language switcher mirrors the theme toggle: same bar classes, beside its button. */
+const langBtn=document.createElement('button');
+langBtn.type='button';
+langBtn.id='proj-lang';
+langBtn.className='proj-toggle proj-lang-toggle';
+langBtn.dataset.act='lang';
+function paintLang(){
+ langBtn.setAttribute('aria-label',`${tr('Ngôn ngữ hiển thị')}: ${langLabel()}`);
+ langBtn.title=`${tr('Ngôn ngữ hiển thị')}: ${langLabel()}`;
+ langBtn.textContent=langCode();
+}
+function toggleLang(){
+ setLang(nextLang());
+ paintTheme();
+ paintAutoRead();
+ paintFullscreen();
+ paintBarTexts();
+ paintLang();
+ lastKey='';   // force a full repaint so every label re-renders in the new language
+ render();
+}
+paintLang();
+if(themeBtn)themeBtn.after(langBtn);
+else document.querySelector('.proj-bar-right')?.append(langBtn);
+langBtn.onclick=toggleLang;
 
 // Keyboard shortcuts: A toggles automatic reading, Space skips active roll.
 window.addEventListener('keydown',e=>{
