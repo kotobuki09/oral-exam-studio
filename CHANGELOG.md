@@ -4,6 +4,19 @@ All notable changes to Oral Exam Studio are documented here.
 
 This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+
+- **Clear/reset controls**: scoped destructive actions for the question bank, the roster (students with recorded attempts are kept to protect grades), the draw history, one exam, and the whole course workspace — gathered in "Cài đặt & sao lưu", each with an exact preview of what is deleted and kept, a typed `XOA` confirmation for the workspace wipe, an automatic undo backup, and audit-log entries.
+- **Rebuilt Manga Editorial cover**: native-size artwork with 1.5× `-hd` companions (never upscaled at 1×), a hand-traced vector wordmark (`app/wordmark.js`), the favicon-mark brand lockup, a sticky cover bar, and a built-in quick guide. Regeneration scripts live in `tools/cover-art/`.
+- **Multilingual README**: full English, Italian, and Vietnamese editions with a language switcher (`docs/README.it.md`, `docs/README.vi.md`) and refreshed screenshots of every surface in both themes.
+
+### Fixed
+
+- **Random selection made honest end to end**: imported questions merge into the running non-repeating bag at random positions (`mergeIntoBag`) instead of appending as a file-order tail; `capacity` now counts guaranteed seats by consumed families without reuse (and by questions with reuse) and no longer over-reports — 0 over-reports across a 5,000-case brute-force audit, runtime-verified on fresh browser profiles.
+- **Reliable sticky top bar and dark-theme parity** across Studio, Roulette, Projector, and the cover, including native scrollbars.
+
 ## [2.1.0] - 2026-12-25
 
 ### Security
