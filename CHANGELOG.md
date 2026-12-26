@@ -16,6 +16,7 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - **Random selection made honest end to end**: imported questions merge into the running non-repeating bag at random positions (`mergeIntoBag`) instead of appending as a file-order tail; `capacity` now counts guaranteed seats by consumed families without reuse (and by questions with reuse) and no longer over-reports — 0 over-reports across a 5,000-case brute-force audit, runtime-verified on fresh browser profiles.
+- **No more wasted width on wide screens**: the content caps that squeezed every surface into a narrow centered column are gone — studio pages now run to `--content-max` (the Forest skin's own 100rem override included), the roulette page and its drawn-question card fill their column (the 52rem/68rem theme caps raised), the reel grows to 56rem, and the projector stage covers ~90% of the screen (arena side padding 5vw → 1.5vw). Long presentation prompts stay readable with a 56ch cap.
 - **Reliable sticky top bar and dark-theme parity** across Studio, Roulette, Projector, and the cover, including native scrollbars.
 
 ## [2.1.0] - 2026-12-25
