@@ -256,7 +256,7 @@ test('the roulette page can clear its bank, reset its draw history and replace o
  assert.match(rouletteSource,/dialog\.importReplaceQuestions=validAll;/,'the replace mode keeps the validated file questions');
  const replace=handler(rouletteSource,'confirm-import-bank');
  assert.ok(replace.indexOf('await createRollbackSnapshot(current,')<replace.indexOf('C.clearQuestions(s,{rollbackChecksum:rollback.checksum});'),'a replace import snapshots first');
- assert.match(rouletteSource,/roulette_bag=\[\.\.\.\(s\.settings\.roulette_bag\|\|\[\]\),\.\.\.addedIds\]/,'the append path is unchanged');
+ assert.match(rouletteSource,/mergeIntoBag\(s\.settings\.roulette_bag,addedIds\)/,'imported ids merge into the running cycle at random spots');
 });
 
 test('the delete area and danger controls use design tokens and keep danger for these actions',()=>{

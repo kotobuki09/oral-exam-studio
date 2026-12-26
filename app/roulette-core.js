@@ -37,6 +37,16 @@ export function shuffleBag(ids, rng){
  }
  return bag;
 }
+/** Newly imported ids join the running cycle at random positions. The queue keeps its
+ *  order and each new id is spliced in at a random spot, so a fresh import never comes
+ *  out as a deterministic file-order run at the tail of the cycle. */
+export function mergeIntoBag(bag, addedIds, rng){
+ const next=[...(bag||[])];
+ for(const id of shuffleBag(addedIds||[], rng)){
+  next.splice((rng||(n=>C.randomIndex(n)))(next.length+1),0,id);
+ }
+ return next;
+}
 /** Pick the next question id and return the bag to persist.
  *  Ids that meanwhile became unusable (archived, removed) are dropped silently; an
  *  empty or exhausted bag starts a fresh shuffled cycle over every usable id. */

@@ -307,18 +307,37 @@ export function choosePair(bank, exam, attempts=[], index=randomIndex) {
  assert(Array.isArray(pair)&&pair.length===2,'Không đủ cặp câu hợp lệ.');
  return pair.map(clone);
 }
-/* Exact capacity: maximum bipartite matching for A/B mode, or greedy/exact distinct-family
-   pairing for flexible (any / subject-all) mode. */
-export function capacity(bank, exam, attempts=[]) {
- const candidates=eligible(bank,exam);
- const used=new Set(usedAssignments(attempts,exam.id).map(a=>a.snapshot.family_id));
- const avail=exam.allow_reuse?candidates:candidates.filter(q=>!used.has(q.family_id));
- const countA=candidates.filter(q=>normalizeQuestionGroup(q.question_group)==='A').length;
- const countB=candidates.filter(q=>normalizeQuestionGroup(q.question_group)==='B').length;
- const countAll=candidates.filter(q=>normalizeQuestionGroup(q.question_group)==='ALL').length;
- const mode=exam.pair_mode||'auto';
- const useAB=mode==='ab'||(mode==='auto'&&countA>0&&countB>0&&countAll===0);
- let guaranteedPairs=0;
+/* Capacity of one exam: how many more students are guaranteed a fresh pair.
+   Without reuse a draw consumes a WHOLE family (choosePair excludes every used family), so
+   the seats are families — a family holding both an A and a B cannot serve two different
+   students — and the greedy family pairing is a guaranteed lower bound, never optimistic.
+   With reuse allowed nothing is consumed, so the count stays on questions as before. */
+function guaranteedFamilyPairs(avail, exam, needAB){
+ const slots=new Map();
+ for(const q of avail){
+  let s=slots.get(q.family_id);
+  if(!s)slots.set(q.family_id,s={A:[],B:[],any:[]});
+  const g=normalizeQuestionGroup(q.question_group);
+  (g==='A'?s.A:g==='B'?s.B:s.any).push(q);
+  s.any.push(q);
+ }
+ const fits=(x,y)=>exam.allow_same_lecture||!x.lecture_ids.some(l=>y.lecture_ids.includes(l));
+ const pairs=(s,t)=>needAB
+  ?(s.A.some(a=>t.B.some(b=>fits(a,b)))||t.A.some(a=>s.B.some(b=>fits(a,b))))
+  :s.any.some(a=>t.any.some(b=>fits(a,b)));
+ const fams=[...slots.keys()],taken=new Set();
+ let pairsCount=0;
+ for(const f of fams){
+  if(taken.has(f))continue;
+  for(const g of fams){
+   if(g===f||taken.has(g))continue;
+   if(pairs(slots.get(f),slots.get(g))){taken.add(f);taken.add(g);pairsCount++;break;}
+  }
+ }
+ return pairsCount;
+}
+function reusableQuestionPairs(avail, exam, useAB){
+ let pairs=0;
  if(useAB){
   const A=avail.filter(q=>normalizeQuestionGroup(q.question_group)==='A'), B=avail.filter(q=>normalizeQuestionGroup(q.question_group)==='B');
   const edges=new Map(A.map(a=>[a.id,B.filter(b=>b.family_id!==a.family_id&&(exam.allow_same_lecture||!a.lecture_ids.some(l=>b.lecture_ids.includes(l))))]));
@@ -331,28 +350,39 @@ export function capacity(bank, exam, attempts=[]) {
    }
    return false;
   };
-  for(const a of A)if(augment(a.id,new Set()))guaranteedPairs++;
+  for(const a of A)if(augment(a.id,new Set()))pairs++;
  }
- if(!useAB||(mode==='auto'&&guaranteedPairs===0)){
-  const byFamily=new Map();
-  for(const q of avail)if(!byFamily.has(q.family_id))byFamily.set(q.family_id,q);
-  const fams=[...byFamily.values()];
-  if(exam.allow_same_lecture){
-   guaranteedPairs=Math.floor(fams.length/2);
-  }else{
-   const taken=new Set();
-   let pairs=0;
-   for(let i=0;i<fams.length;i++){
-    if(taken.has(i))continue;
-    for(let j=i+1;j<fams.length;j++){
-     if(taken.has(j))continue;
-     if(!fams[i].lecture_ids.some(l=>fams[j].lecture_ids.includes(l))){
-      taken.add(i);taken.add(j);pairs++;break;
-     }
+ if(!useAB||(exam.pair_mode==='auto'&&pairs===0)){
+  // Reuse mode consumes nothing, so the seats are questions: greedy first-fit over
+  // distinct-family question pairs, a guaranteed lower bound of the distinct seating.
+  const taken=new Set();
+  for(let i=0;i<avail.length;i++){
+   if(taken.has(i))continue;
+   for(let j=i+1;j<avail.length;j++){
+    if(taken.has(j)||avail[i].family_id===avail[j].family_id)continue;
+    if(exam.allow_same_lecture||!avail[i].lecture_ids.some(l=>avail[j].lecture_ids.includes(l))){
+     taken.add(i);taken.add(j);pairs++;break;
     }
    }
-   guaranteedPairs=pairs;
   }
+ }
+ return pairs;
+}
+export function capacity(bank, exam, attempts=[]) {
+ const candidates=eligible(bank,exam);
+ const used=new Set(usedAssignments(attempts,exam.id).map(a=>a.snapshot.family_id));
+ const avail=exam.allow_reuse?candidates:candidates.filter(q=>!used.has(q.family_id));
+ const countA=candidates.filter(q=>normalizeQuestionGroup(q.question_group)==='A').length;
+ const countB=candidates.filter(q=>normalizeQuestionGroup(q.question_group)==='B').length;
+ const countAll=candidates.filter(q=>normalizeQuestionGroup(q.question_group)==='ALL').length;
+ const mode=exam.pair_mode||'auto';
+ const useAB=mode==='ab'||(mode==='auto'&&countA>0&&countB>0&&countAll===0);
+ let guaranteedPairs;
+ if(exam.allow_reuse){
+  guaranteedPairs=reusableQuestionPairs(avail,exam,useAB);
+ }else{
+  guaranteedPairs=useAB?guaranteedFamilyPairs(avail,exam,true):0;
+  if(!useAB||(mode==='auto'&&guaranteedPairs===0))guaranteedPairs=guaranteedFamilyPairs(avail,exam,false);
  }
  return {
   approved:candidates.length,

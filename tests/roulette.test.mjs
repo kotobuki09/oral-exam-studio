@@ -71,6 +71,30 @@ test('shuffleBag is a permutation and honours the injected rng',()=>{
  assert.deepEqual(R.shuffleBag(ids,()=>0),R.shuffleBag(ids,()=>0),'deterministic under a fixed rng');
 });
 
+test('imported ids merge into the running cycle at random spots, never as a file-order tail',()=>{
+ // rng sequence drives shuffleBag(3 ids: 2 draws) then 3 splice positions.
+ const seq=[0,1,2,3,4];
+ let i=0;
+ const rng=n=>seq[i++%seq.length]%n;
+ const next=R.mergeIntoBag(['Q1','Q2','Q3'],['N1','N2','N3'],rng);
+ assert.equal(next.length,6);
+ assert.deepEqual(next.filter(id=>id.startsWith('Q')),['Q1','Q2','Q3'],'the running order of the old cycle is preserved');
+ assert.deepEqual([...next].sort(),['N1','N2','N3','Q1','Q2','Q3'].sort(),'every id is present exactly once');
+ assert.ok(!next.slice(-3).every(id=>id.startsWith('N')),'the new ids do not sit together at the tail');
+});
+
+test('mergeIntoBag handles an empty or missing bag and defaults to the crypto rng',()=>{
+ assert.deepEqual(R.mergeIntoBag([],['N1']),['N1']);
+ assert.deepEqual(R.mergeIntoBag(null,['N1']),['N1']);
+ const next=R.mergeIntoBag(['Q1'],['N1','N2']);
+ assert.deepEqual([...next].sort(),['N1','N2','Q1'].sort());
+});
+
+test('the import handler merges new ids into the bag instead of appending them',()=>{
+ assert.match(rouletteSource,/mergeIntoBag\(s\.settings\.roulette_bag,addedIds\)/,'the import handler merges new ids into the running cycle');
+ assert.ok(!rouletteSource.includes('roulette_bag=[...(s.settings.roulette_bag||[]),...addedIds]'),'the old file-order append is gone');
+});
+
 test('search matches content, id and topic; empty query returns everything',()=>{
  const qs=[{...question('DB-42'),prompt_vi:'Giải thích khóa chính',topic_vi:'Khóa & ràng buộc'},
   {...question('DB-43'),prompt_en:'Explain normalization steps'}];
@@ -340,6 +364,6 @@ test('print shows the question and reels on paper without chrome',()=>{
 test('import feedback is Vietnamese, merges new ids into the running cycle, and view writes only on change',()=>{
  assert.match(rouletteSource,/IMPORT_ERROR_VI/,'common parse failures are mapped to Vietnamese guidance');
  assert.match(rouletteSource,/Không đọc được file/,'a failed file read is explained, not thrown raw');
- assert.match(rouletteSource,/roulette_bag=\[\.\.\.\(s\.settings\.roulette_bag\|\|\[\]\),\.\.\.addedIds\]/,'newly imported questions join the current no-repeat cycle');
+ assert.match(rouletteSource,/mergeIntoBag\(s\.settings\.roulette_bag,addedIds\)/,'newly imported questions join the current no-repeat cycle at random spots');
  assert.match(rouletteSource,/if\(id!==currentId\)/,'viewing the already-shown question does not rewrite the workspace');
 });

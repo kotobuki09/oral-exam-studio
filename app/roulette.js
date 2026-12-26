@@ -10,7 +10,7 @@ import {validateVietnamesePayload,installVietnameseBank,updateVietnameseBankCont
  VIETNAMESE_BANK_SEED_FLAG,VIETNAMESE_BANK_REVISION_FLAG,
  validateStarterPayload,installStarterBank,purgeUntouchedStarterData,STARTER_BANK_FLAG,STARTER_BANK_KIND} from './course-bank.js';
 import {COURSE_ID,currentCourse,DEFAULT_COURSE,courseUrl,courseDisplayLabel} from './courses.js';
-import {usableQuestions,pickNext,filterQuestions,excerpt,pushHistory,shuffleBag,fmtClock} from './roulette-core.js';
+import {usableQuestions,pickNext,filterQuestions,excerpt,pushHistory,shuffleBag,mergeIntoBag,fmtClock} from './roulette-core.js';
 import {speakQuestion,stopSpeech} from './speech.js';
 import {projectorChannelName,projectorStateKey,scopeProjectorDTO,projectorHref} from './projector-sync.js';
 import {createBackup,createRollbackSnapshot} from './backup.js';
@@ -634,8 +634,9 @@ async function action(act,el){
     added++;addedIds.push(raw.id);
    }
    if(added&&s.settings){
-    // Newly loaded questions belong in the running cycle, not after it.
-    s.settings.roulette_bag=[...(s.settings.roulette_bag||[]),...addedIds];
+    // Newly loaded questions join the running cycle at random positions, not as a
+    // file-order run at its tail.
+    s.settings.roulette_bag=mergeIntoBag(s.settings.roulette_bag,addedIds);
    }
    C.event(s,'BANK_IMPORTED',{filename:dialog.importFile,created:added});
   });

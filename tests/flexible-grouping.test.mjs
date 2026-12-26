@@ -88,3 +88,27 @@ test('lectures · parseLectureIds handles flexible user input safely',()=>{
  assert.deepEqual(C.parseLectureIds('Bài 2, 5; 2',8),[2,5]);
  assert.deepEqual(C.parseLectureIds('99',8),[1]);
 });
+
+test('capacity · a family holding both an A and a B seats one student, never two',()=>{
+ const q=(id,fam,group,lec)=>({id,family_id:fam,question_group:group,lecture_ids:[lec],
+  difficulty_band:'standard',review_status:'APPROVED',prompt_en:'Question '+id});
+ // Two families, each with an A and a B: one pair consumes both families either way.
+ const bank=[q('A1','F1','A',2),q('B1','F1','B',2),q('A2','F2','A',1),q('B2','F2','B',3)];
+ const exam={id:'EX',name:'AB',class_name:'C1',lectures:[1,2,3],difficulty:['standard'],
+  allow_same_lecture:false,allow_reuse:false,time_limit_seconds:120,pair_mode:'auto'};
+ assert.equal(C.capacity(bank,exam,[]).guaranteedPairs,1);
+ assert.equal(C.capacity(bank,exam,[{exam_id:'EX',assignments:[{snapshot:{family_id:'F1'}}]}]).guaranteedPairs,0,'after one family is used, nothing is left');
+ assert.equal(C.capacity(bank,{...exam,pair_mode:'ab'},[]).guaranteedPairs,1);
+ assert.equal(C.capacity(bank,{...exam,allow_reuse:true},[]).guaranteedPairs,2,'with reuse every family can serve again');
+});
+
+test('capacity · pairing may use any question of a family, not only its first row',()=>{
+ const q=(id,fam,lec)=>({id,family_id:fam,question_group:'ALL',lecture_ids:[lec],
+  difficulty_band:'standard',review_status:'APPROVED',prompt_en:'Question '+id});
+ // F1 and F2 each have one question per lecture: a valid distinct-lecture pair exists.
+ const bank=[q('X1','F1',1),q('X2','F1',2),q('Y1','F2',1),q('Y2','F2',2)];
+ const exam={id:'EX',name:'Any',class_name:'C1',lectures:[1,2],difficulty:['standard'],
+  allow_same_lecture:false,allow_reuse:false,time_limit_seconds:120,pair_mode:'any'};
+ const cap=C.capacity(bank,exam,[]);
+ assert.equal(cap.guaranteedPairs,1,'the lecture-2 questions can still form the pair');
+});
