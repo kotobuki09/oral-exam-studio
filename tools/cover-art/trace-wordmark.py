@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'assets' / 'wordmark-brush.svg'
 
 BOX = (104, 118, 762, 458)      # x0, y0, x1, y1 in sheet pixels
-EPS = 0.6                       # simplification tolerance in sheet pixels
+EPS = 0.45                      # simplification tolerance in sheet pixels
 MIN_LOOP = 120                  # enclosed areas below this are dry-brush pinholes
 
 
@@ -68,13 +68,17 @@ def fmt(v):
 
 
 def path_d(loop):
-    """Closed Catmull-Rom spline through the simplified points, emitted as cubic Beziers."""
+    """Closed Catmull-Rom spline through the simplified points, emitted as cubic Beziers.
+
+    Tension 1/8 instead of the classic 1/6: thin brush tails cannot overshoot into their own
+    outline. fill-rule nonzero in the outputs then forgives any remaining overlap between strokes.
+    """
     n = len(loop)
     out = [f'M{fmt(loop[0][0])} {fmt(loop[0][1])}']
     for i in range(n):
         p0, p1, p2, p3 = (loop[(i - 1) % n], loop[i], loop[(i + 1) % n], loop[(i + 2) % n])
-        c1 = p1 + (p2 - p0) / 6
-        c2 = p2 - (p3 - p1) / 6
+        c1 = p1 + (p2 - p0) / 8
+        c2 = p2 - (p3 - p1) / 8
         out.append(f'c{fmt(c1[0] - p1[0])} {fmt(c1[1] - p1[1])} {fmt(c2[0] - p1[0])} {fmt(c2[1] - p1[1])} '
                    f'{fmt(p2[0] - p1[0])} {fmt(p2[1] - p1[1])}')
     return ''.join(out) + 'z'
@@ -116,7 +120,8 @@ def main():
     rgb = sheet[y0:y1, x0:x1]
     red = (rgb[..., 0] - rgb[..., 1]) > 60
     ink_field = ink_alpha(rgb, red)
-    ink_field[y1 - y0 - (y1 - 410):, :] = 0          # keep the vermilion underline out of the ink
+    # The vermilion underline is already outside the ink field: ink_alpha only keeps non-red
+    # pixels. Never blank a whole band below the letters — the S tail reaches under it.
     # The comic panel starts right of the lettering: mask its tilted border and its art.
     yy, xx = np.mgrid[y0:y1, x0:x1]
     panel = xx >= 746 - 0.293 * (yy - 250) - 3
@@ -136,8 +141,8 @@ def main():
     ink_d = ''.join(path_d(l - (minx, miny)) for l in ink_loops)
     red_d = ''.join(path_d(l - (minx, miny)) for l in red_loops)
     w, h = fmt(maxx - minx), fmt(maxy - miny)
-    paths = (f'<path class="wordmark-under" fill="currentColor" fill-rule="evenodd" d="{red_d}"/>'
-             f'<path class="wordmark-ink" fill="currentColor" fill-rule="evenodd" d="{ink_d}"/>')
+    paths = (f'<path class="wordmark-under" fill="currentColor" fill-rule="nonzero" d="{red_d}"/>'
+             f'<path class="wordmark-ink" fill="currentColor" fill-rule="nonzero" d="{ink_d}"/>')
     svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}">{paths}</svg>\n'
     # The cover inlines the wordmark so CSS can colour it per theme (an <img> cannot inherit colour).
     module = ('// GENERATED from assets/wordmark-brush.svg by the trace script named in DESIGN.md. Do not edit.\n'

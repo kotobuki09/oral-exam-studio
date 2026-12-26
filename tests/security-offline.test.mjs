@@ -214,7 +214,7 @@ test('sw.js: core files and page shells are cache-first and never read a waiting
  {
   const active={active:true};
   let fetched=0;
-  const {listeners,state}=loadSw({fetchImpl:async()=>{fetched++;return response;},matchImpl:async(req,opts,name)=>name==='hsb-oral-studio-vdev-v14'?active:undefined});
+  const {listeners,state}=loadSw({fetchImpl:async()=>{fetched++;return response;},matchImpl:async(req,opts,name)=>name==='hsb-oral-studio-vdev-v15'?active:undefined});
   let respond;
   const request={method:'GET',url:'https://exam.test/app/app.js',mode:'cors',destination:'script'};
   listeners.fetch[0]({request,respondWith:p=>{respond=p;}});
@@ -226,7 +226,7 @@ test('sw.js: core files and page shells are cache-first and never read a waiting
   const shell={cached:true};
   let fetched=0;
   const {listeners,state}=loadSw({fetchImpl:async()=>{fetched++;throw Error('network must not be used');},matchImpl:async(req,opts,name)=>
-   name==='hsb-oral-studio-vdev-v14'&&String(req?.url||req).includes('/roulette.html')?shell:undefined});
+   name==='hsb-oral-studio-vdev-v15'&&String(req?.url||req).includes('/roulette.html')?shell:undefined});
   let respond;
   const request={method:'GET',url:'https://exam.test/roulette.html?course=HSB3102E&demo=1',mode:'navigate',destination:'document'};
   listeners.fetch[0]({request,respondWith:p=>{respond=p;}});
@@ -238,7 +238,7 @@ test('sw.js: core files and page shells are cache-first and never read a waiting
   const shell={cached:true},waiting={stale:true};
   let fetched=0;
   const {listeners,state}=loadSw({fetchImpl:async()=>{fetched++;throw Error('offline');},matchImpl:async(req,opts,name)=>{
-   if(name==='hsb-oral-studio-vdev-v14'&&(String(req?.url||req).includes('/index.html')||String(req?.url||req).includes('/roulette.html')))return shell;
+   if(name==='hsb-oral-studio-vdev-v15'&&(String(req?.url||req).includes('/index.html')||String(req?.url||req).includes('/roulette.html')))return shell;
    if(name==='hsb-oral-studio-waiting')return waiting;
   }});
   let respond;
@@ -252,7 +252,7 @@ test('sw.js: core files and page shells are cache-first and never read a waiting
   const shell={cached:true},waiting={stale:true};
   let fetched=0;
   const {listeners,state}=loadSw({fetchImpl:async()=>{fetched++;throw Error('offline');},matchImpl:async(req,opts,name)=>{
-   if(name==='hsb-oral-studio-vdev-v14'&&String(req?.url||req)==='https://exam.test/roulette.html')return shell;
+   if(name==='hsb-oral-studio-vdev-v15'&&String(req?.url||req)==='https://exam.test/roulette.html')return shell;
    if(name==='hsb-oral-studio-waiting')return waiting;
   }});
   let respond;
@@ -282,7 +282,7 @@ test('sw.js: core files and page shells are cache-first and never read a waiting
  }
  {
   const cached={cached:true};
-  const {listeners}=loadSw({fetchImpl:async()=>{throw Error('offline');},matchImpl:async(req,opts,name)=>name==='hsb-oral-studio-vdev-v14'?cached:undefined});
+  const {listeners}=loadSw({fetchImpl:async()=>{throw Error('offline');},matchImpl:async(req,opts,name)=>name==='hsb-oral-studio-vdev-v15'?cached:undefined});
   let respond;
   const request={method:'GET',url:'https://exam.test/runtime-extra.js',mode:'cors',destination:'script'};
   listeners.fetch[0]({request,respondWith:p=>{respond=p;}});
