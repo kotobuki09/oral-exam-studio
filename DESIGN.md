@@ -57,6 +57,32 @@ Spacing scale: `--space-1` through `--space-8` map to .25rem, .5rem, .75rem, 1re
 
 ## Artwork
 
+### Cover assets
+
+The landing page must not stretch the print sheet: every cover asset is a standalone file cut from
+`assets/manga.webp` at native size, plus a sharpened 1.5x `-hd` companion chosen by `srcset` for
+high-density screens. `assets/wordmark-brush.svg` is the brush wordmark traced from the sheet, and
+`app/wordmark.js` inlines it so CSS can colour it per theme (an `<img>` cannot inherit colour).
+
+Regenerate all of them with Pillow, NumPy, SciPy and matplotlib installed:
+
+```
+python tools/cover-art/trace-wordmark.py     # assets/wordmark-brush.svg + app/wordmark.js
+python tools/cover-art/build-cover-assets.py # assets/cover-*.webp and their -hd files
+```
+
+Sheet regions, in pixels of the 1587 × 991 print sheet:
+
+| Asset | Sheet box | Notes |
+| --- | --- | --- |
+| `cover-hero.webp` | (600, 74) – (1587, 728) | The comic panel. Left of the tilted border is transparent; the mockup's sun, title and the "am"/"ên" leftovers are removed. The raised hand is kept as line art on transparency. |
+| `cover-bank.webp` | (322, 748) – (700, 924) | Books and desk; the baked "01" numeral is erased. |
+| `cover-exam.webp` | (788, 746) – (1136, 924) | Classroom window; the baked "02" numeral is erased. |
+| `cover-grades.webp` | (1234, 738) – (1562, 929) | Grade clipboard; the baked "03" numeral and the beige clouds are removed. |
+
+Never scale these files above their pixel size at 1x; the hero block is capped at 61.6875rem (987 px).
+
+
 The empty Studio overview uses this hook.
 
 ```html

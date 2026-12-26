@@ -13,7 +13,7 @@ import {COURSE_ID,currentCourse,DEFAULT_COURSE,courseUrl,courseDisplayLabel} fro
 import {usableQuestions,pickNext,filterQuestions,excerpt,pushHistory,shuffleBag,fmtClock} from './roulette-core.js';
 import {speakQuestion,stopSpeech} from './speech.js';
 import {projectorChannelName,projectorStateKey,scopeProjectorDTO,projectorHref} from './projector-sync.js';
-import {createBackup} from './backup.js';
+import {createBackup,createRollbackSnapshot} from './backup.js';
 
 const $=s=>document.querySelector(s);
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -37,7 +37,8 @@ const R_ICONS={
  play:'<path d="M7 4.5v15l12-7.5-12-7.5Z"/>',
  stop:'<rect x="6" y="6" width="12" height="12" rx="1.5"/>',
  copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
- expand:'<path d="M8 3H3v5m13-5h5v5M8 21H3v-5m13 5h5v-5"/>'
+ expand:'<path d="M8 3H3v5m13-5h5v5M8 21H3v-5m13 5h5v-5"/>',
+ trash:'<path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/>'
 };
 /* Theme sync — stays in lockstep with Studio & Projector via oral-studio-theme.
  * Boot only resolves this tab's theme; it never writes localStorage, so simply opening
@@ -402,7 +403,7 @@ function render(){
     </div>
     <div class="rq-tool-group" role="group" aria-label="Tệp ngân hàng">
      <button type="button" class="rq-btn rq-btn-ghost" data-act="import-bank" title="Nạp file câu hỏi (JSON, CSV hoặc Excel)" aria-label="Nạp file câu hỏi">${rIco('upload')}<span>Nạp file</span></button>
-     <button type="button" class="rq-btn rq-btn-ghost" data-act="download-bank" title="Xuất ngân hàng câu hỏi ra file" aria-label="Xuất ngân hàng câu hỏi">${rIco('download')}<span>Xuất</span></button>
+     <button type="button" class="rq-btn rq-btn-ghost" data-act="download-bank" title="Xuất ngân hàng câu hỏi ra file" aria-label="Xuất ngân hàng câu hỏi">${rIco('download')}<span>Xuất</span></button>${usable.length?`<button type="button" class="rq-btn rq-btn-ghost rq-btn-danger" data-act="clear-bank" title="Xóa toàn bộ câu hỏi trong ngân hàng" aria-label="Xóa toàn bộ câu hỏi">${rIco('trash')}<span>Xóa ngân hàng</span></button>`:''}
     </div>
     <button type="button" class="rq-btn ${mode==='demo'?'rq-btn-demo is-active':'rq-btn-ghost'}" data-act="toggle-demo" title="${mode==='demo'?'Quay lại ngân hàng dữ liệu thật':'Chuyển sang không gian dùng thử tách biệt'}">${mode==='demo'?'Thoát dùng thử':'Dùng thử'}</button>
     <button type="button" class="rq-btn rq-btn-projector" data-act="open-projector" title="Mở màn chiếu cho sinh viên">${rIco('screen')}<span>Màn chiếu</span></button>
@@ -453,7 +454,7 @@ function render(){
   </main>
   ${timerEnd?`<div class="rq-timer-float m-timer" role="timer" aria-label="Thời gian trả lời còn lại"><b>${fmtClock(timerLeft())}</b><span>còn lại</span></div>`:''}
   <footer class="rq-foot">
-   <button type="button" class="rq-link" data-act="reset-cycle">Xáo vòng mới</button>
+   <button type="button" class="rq-link" data-act="reset-cycle">Xáo vòng mới</button>${S.settings?.roulette_history?.length||S.settings?.roulette_last?`<span class="rq-sep">·</span><button type="button" class="rq-link rq-link-danger" data-act="reset-history">Đặt lại lịch sử quay</button>`:''}
    <span class="rq-sep">·</span>
    <button type="button" class="rq-link" data-act="backup">Sao lưu dữ liệu</button>
    <span class="rq-sep">·</span>
@@ -530,6 +531,37 @@ async function action(act,el){
   toast(`Đã xáo vòng mới: ${count.toLocaleString('vi-VN')} câu, chưa câu nào được hiện.`);
   return;
  }
+ /* Scoped delete actions. Each dialog names the exact scope and the counts it
+  * affects; the record-deleting step downloads a rollback snapshot first. */
+ if(act==='clear-bank'){
+  if(busy)return; // a render mid-spin would detach the animating reels
+  const p=C.clearQuestionsPlan(S);C.assert(p.questions,'Ngân hàng đang trống.');
+  modal('Xóa toàn bộ câu hỏi',`<div class="note error"><b>${p.questions.toLocaleString('vi-VN')} câu hỏi</b> sẽ bị xóa khỏi ngân hàng.${p.history?` Kèm theo <b>${p.history}</b> lượt trong lịch sử quay và vòng quay hiện tại.`:' Lịch sử quay được đặt lại.'}</div><p><b>Giữ nguyên:</b> ${p.studentsKept.toLocaleString('vi-VN')} sinh viên, ${p.examsKept} đợt thi, ${p.attemptsKept} lượt thi và toàn bộ điểm.</p><p class="tiny muted">Trước khi xóa, ứng dụng tự tải một bản sao hoàn tác (file JSON). Sau khi xóa, nạp ngân hàng mới bằng nút “Nạp câu hỏi”.</p>`,
+   [`<button type="button" class="rq-btn rq-btn-danger" data-act="confirm-clear-bank">Xóa ${p.questions.toLocaleString('vi-VN')} câu hỏi</button>`]);
+  return;
+ }
+ if(act==='confirm-clear-bank'){
+  const removed=C.clearQuestionsPlan(S).questions;
+  const current=await read();
+  const rollback=await createRollbackSnapshot(current,{mode,courseId:COURSE_ID,appVersion:APP_VERSION});
+  download(`${COURSE_ID}_Rollback_BeforeClearQuestions_${mode}_${new Date().toISOString().replace(/[:.]/g,'-')}.json`,JSON.stringify(rollback,null,2));
+  await transact(s=>C.clearQuestions(s,{rollbackChecksum:rollback.checksum}));
+  currentId='';justDrawn=false;dialog.close();await refresh();render();
+  toast(`Đã xóa ${removed.toLocaleString('vi-VN')} câu hỏi và đặt lại lịch sử quay. Bản sao hoàn tác đã được tải về.`);
+  return;
+ }
+ if(act==='reset-history'){
+  const p=C.resetDrawHistoryPlan(S);C.assert(p.history||p.bag||p.last,'Lịch sử quay đang trống.');
+  modal('Đặt lại lịch sử quay',`<p><b>${p.history}</b> lượt trong lịch sử quay${p.cycle?` và vòng quay hiện tại (còn ${p.bag.toLocaleString('vi-VN')} câu)`:''} sẽ bị xóa. Bàn quay bắt đầu một vòng mới với toàn bộ câu hỏi.</p><div class="note ok">Không xóa câu hỏi, lượt thi hay điểm.</div>`,
+   [`<button type="button" class="rq-btn rq-btn-primary" data-act="confirm-reset-history">Đặt lại lịch sử quay</button>`]);
+  return;
+ }
+ if(act==='confirm-reset-history'){
+  await transact(s=>C.resetDrawHistory(s));
+  currentId='';justDrawn=false;dialog.close();await refresh();render();
+  toast('Đã đặt lại lịch sử quay. Bàn quay bắt đầu một vòng mới.');
+  return;
+ }
  if(act==='speak'){
   const q=currentQuestion();C.assert(q,'Chưa có câu hỏi nào được hiển thị.');
   const text=(q.prompt_vi||q.task_vi||q.prompt_en||q.task_en||'').trim();
@@ -574,6 +606,23 @@ async function action(act,el){
  }
  if(act==='import-bank'){importBank();return;}
  if(act==='confirm-import-bank'){
+  if($('#import-mode')?.value==='replace'){
+   // One transaction: the current bank and its draw history go, and the validated
+   // file questions come in. A rollback snapshot is downloaded first.
+   const ready=dialog.importReplaceQuestions||[];
+   if(!ready.length)return;
+   const current=await read();
+   const rollback=await createRollbackSnapshot(current,{mode,courseId:COURSE_ID,appVersion:APP_VERSION});
+   download(`${COURSE_ID}_Rollback_BeforeBankReplace_${mode}_${new Date().toISOString().replace(/[:.]/g,'-')}.json`,JSON.stringify(rollback,null,2));
+   await transact(s=>{
+    C.clearQuestions(s,{rollbackChecksum:rollback.checksum});
+    for(const raw of ready)s.questions.push({...raw,version:Number(raw.version)||1,updated_at:C.now(),review_status:'APPROVED',approved_by:s.settings?.examiner||'Giảng viên',approved_at:C.now()});
+    C.event(s,'BANK_IMPORTED',{filename:dialog.importFile,created:ready.length,replaced_bank:true});
+   });
+   currentId='';dialog.close();await refresh();render();
+   toast(`Đã thay thế ngân hàng bằng ${ready.length.toLocaleString('vi-VN')} câu từ file. Bản sao hoàn tác đã được tải về.`);
+   return;
+  }
   const fresh=dialog.importQuestions||[];
   let added=0;
   const addedIds=[];
@@ -622,12 +671,19 @@ function importBank(){
   const valid=fresh.filter(q=>C.validateQuestion(q,false).length===0);
   const invalid=fresh.length-valid.length;
   const withAnswer=parsed.questions.filter(q=>C.questionAnswers(q).length>0).length;
+  const validAll=parsed.questions.filter(q=>C.validateQuestion(q,false).length===0);
   const body=`<p><b>${parsed.questions.length}</b> câu trong file (<b>${withAnswer}</b> câu có đáp án) · <b>${valid.length}</b> câu mới sẽ nạp · <b>${parsed.questions.length-valid.length}</b> bỏ qua (mã đã có hoặc lỗi cấu trúc)</p>`
-   +`<p class="tiny muted">Mã đã tồn tại không bị ghi đè — ngân hàng cũ giữ nguyên. Đáp án là tùy chọn (có hay không đều nạp được và chỉ hiện cho giảng viên).</p>`
+   +`<div class="field"><label for="import-mode">Cách nạp</label><select id="import-mode"><option value="append">Thêm vào ngân hàng hiện có</option><option value="replace">Thay thế toàn bộ ngân hàng hiện có</option></select></div><div class="note error" id="import-replace-note" hidden>Xóa <b>${S.questions.length.toLocaleString('vi-VN')}</b> câu hỏi hiện có và lịch sử quay, rồi nạp <b>${validAll.length.toLocaleString('vi-VN')}</b> câu hợp lệ từ file. Điểm và lượt thi đã chốt được giữ nguyên. Ứng dụng tự tải một bản sao hoàn tác trước khi thay thế.</div>`
+   +`<p class="tiny muted">Đáp án là tùy chọn (có hay không đều nạp được và chỉ hiện cho giảng viên).</p><p class="tiny muted" id="import-append-note">Mã đã tồn tại không bị ghi đè — ngân hàng cũ giữ nguyên.</p>`
    +(invalid||parsed.errors.length?`<div class="importerrors">${[...parsed.errors.slice(0,8),invalid?`${invalid} câu mới bị bỏ vì thiếu cấu trúc bắt buộc (id, bài học, nhóm, nội dung).`:''].filter(Boolean).map(h).join('<br>')}</div>`:'')
    +`<div class="tablewrap"><table><caption>10 câu đầu sẽ nạp</caption><thead><tr><th>Mã</th><th>Chủ đề</th><th>Nội dung</th><th>Đáp án (GV)</th></tr></thead><tbody>${valid.slice(0,10).map(x=>{const ans=C.questionAnswers(x);const ansText=ans.length?(ans[0].vi||ans[0].en):'';return `<tr><td>${h(x.id)}</td><td>${h(x.topic_vi||x.topic||'—')}</td><td>${h(excerpt(x,90))}</td><td>${ansText?h(ansText.length>72?ansText.slice(0,71)+'…':ansText):'<span class="muted">—</span>'}</td></tr>`;}).join('')}</tbody></table></div>`;
   modal('Xem trước ngân hàng nạp vào',body,[`<button type="button" class="rq-btn rq-btn-primary" data-act="confirm-import-bank" ${valid.length?'':'disabled'}>Nạp ${valid.length} câu mới</button>`]);
-  dialog.importQuestions=valid;dialog.importFile=file.name;
+  dialog.importQuestions=valid;dialog.importFile=file.name;dialog.importReplaceQuestions=validAll;
+  $('#import-mode')?.addEventListener('change',ev=>{
+   const replace=ev.target.value==='replace';$('#import-replace-note').hidden=!replace;const appendNote=$('#import-append-note');if(appendNote)appendNote.hidden=replace;
+   const b=$('[data-act="confirm-import-bank"]');
+   if(b){b.textContent=replace?`Thay thế ngân hàng bằng ${validAll.length.toLocaleString('vi-VN')} câu`:`Nạp ${valid.length} câu mới`;b.disabled=replace?!validAll.length:!valid.length;}
+  });
  });
 }
 

@@ -20,3 +20,4 @@ Thumbs.db
 
 # Local agent workspace memory
 .workbuddy-ai/
+.codex-audit/

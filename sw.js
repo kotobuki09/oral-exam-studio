@@ -1,7 +1,7 @@
 /* HSB3102E offline support. Core files and page shells are stable until an explicit update. */
 /* tools/build.mjs appends the package.json version to CACHE_PREFIX; no version literal lives here. */
 const CACHE_PREFIX = 'hsb-oral-studio-v';
-const CACHE = CACHE_PREFIX+'dev-v10';
+const CACHE = CACHE_PREFIX+'dev-v14';
 const FILES=[
  './',
  './index.html',
@@ -28,12 +28,14 @@ const FILES=[
  './app/speech.js',
  './app/structured-quality.js',
  './app/xlsx.js',
+ './app/wordmark.js',
  './app/vendor/lenis.js',
  './app/vendor/motion.js',
  './data/demo-bank.json',
  './assets/apple-touch-icon.png',
  './assets/panels.webp','./assets/manga.webp','./assets/waves.svg','./assets/seal.svg','./assets/forest.webp','./assets/fonts/lora-latin-700-normal.woff2','./assets/fonts/lora-vietnamese-700-normal.woff2',
  './assets/komorebi-countryside.webp',
+ './assets/cover-hero.webp','./assets/cover-hero-hd.webp','./assets/cover-bank.webp','./assets/cover-bank-hd.webp','./assets/cover-exam.webp','./assets/cover-exam-hd.webp','./assets/cover-grades.webp','./assets/cover-grades-hd.webp',
  './assets/brand-mark-reverse.svg',
  './assets/fonts/be-vietnam-pro-latin-400-normal.woff2',
  './assets/fonts/be-vietnam-pro-latin-500-normal.woff2',

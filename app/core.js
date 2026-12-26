@@ -732,15 +732,22 @@ export function parseStudentsRows(rows){
   ignored_columns:headers.filter((_,i)=>!Object.values(idx).includes(i))
  };
 }
-/** Add or refresh a roster without ever replacing attempts, grade snapshots or scores. */
-export function mergeStudents(state,rows,{updateExisting=false,format='student-roster',filename=''}={}){
+/** Add or refresh a roster without ever replacing attempts, grade snapshots or scores.
+ *  With `replaceClasses`, the same call also removes the students of those classes who
+ *  are absent from `rows` and hold no attempt, so a roster is replaced in one
+ *  transaction. A student who has an attempt is always kept. */
+export function mergeStudents(state,rows,{updateExisting=false,format='student-roster',filename='',replaceClasses=null}={}){
  assert(Array.isArray(rows)&&rows.length>0,'No students to import');
  const byId=new Map(state.students.map(x=>[x.student_id,x]));
- const seen=new Set();let added=0,updated=0,skipped=0;
+ // Validate every row before the first change, so a bad file leaves the roster as it was.
+ const seen=new Set();
  for(const incoming of rows){
   assert(typeof incoming?.student_id==='string'&&incoming.student_id.trim()&&typeof incoming.full_name==='string'&&incoming.full_name.trim()&&typeof incoming.class_name==='string'&&incoming.class_name.trim(),'Missing required student fields');
   assert(!seen.has(incoming.student_id),'Duplicate student ID within import: '+incoming.student_id);
   seen.add(incoming.student_id);
+ }
+ let added=0,updated=0,skipped=0;
+ for(const incoming of rows){
   const prior=byId.get(incoming.student_id);
   if(!prior){
    const student={student_id:incoming.student_id,full_name:incoming.full_name,class_name:incoming.class_name};
@@ -749,8 +756,19 @@ export function mergeStudents(state,rows,{updateExisting=false,format='student-r
   else if(updateExisting){prior.full_name=incoming.full_name;prior.class_name=incoming.class_name;updated++;}
   else skipped++;
  }
-  event(state,'STUDENTS_IMPORTED',{added,updated,skipped,format,filename});
- return {added,updated,skipped};
+ const result={added,updated,skipped};
+ if(replaceClasses){
+  const incoming=new Set(rows.map(r=>r.student_id)),classes=new Set(replaceClasses);
+  let removed=0,kept=0;
+  state.students=state.students.filter(s=>{
+   if(!classes.has(s.class_name)||incoming.has(s.student_id))return true;
+   if(studentHasAttempt(state,s.student_id)){kept++;return true;}
+   removed++;return false;
+  });
+  result.removed=removed;result.kept=kept;
+ }
+ event(state,'STUDENTS_IMPORTED',{...result,format,filename});
+ return result;
 }
 export function parseBulkStudents(text,defaultClassName=''){
  const cls=String(defaultClassName||'').trim();
@@ -814,8 +832,13 @@ export function validateBackupState(s){
  s.students.forEach(x=>assert(typeof x.student_id==='string'&&!!x.student_id.trim()&&typeof x.full_name==='string'&&!!x.full_name.trim()&&typeof x.class_name==='string'&&!!x.class_name.trim(),'Invalid student'));
  s.audit.forEach(x=>assert(x&&typeof x.type==='string'&&x.details&&typeof x.details==='object','Invalid audit record'));
  // A reference row that still needs conversion is kept in the workspace but is not drawable.
- // It is a valid backup record; only actionable questions get approval-level wording checks.
- s.questions.forEach(q=>assert(validateQuestion(q,q.review_status==='APPROVED'&&!q.conversion_required).length===0,`Invalid question ${q.id}`));s.exams.forEach(validateExam);
+ // It is a valid backup record. An actionable approved question must carry an oral prompt;
+ // source references are advisory, because quick-add and the editor accept a question as
+ // it is. A missing reference must never make a workspace impossible to back up.
+ s.questions.forEach(q=>{
+  assert(validateQuestion(q).length===0,`Invalid question ${q.id}`);
+  if(q.review_status==='APPROVED'&&!q.conversion_required)assert((typeof q.prompt_en==='string'&&q.prompt_en.trim().length>=6)||(typeof q.prompt_vi==='string'&&q.prompt_vi.trim().length>=6),`Invalid question ${q.id}`);
+ });s.exams.forEach(validateExam);
  s.attempts.forEach(a=>{
   assert(s.exams.some(e=>e.id===a.exam_id)&&s.students.some(x=>x.student_id===a.student_id),'Broken attempt reference');
   assert(Number.isInteger(a.revision)&&a.student_snapshot&&a.exam_snapshot,'Missing attempt snapshot/revision');
@@ -888,5 +911,76 @@ export function studentExamStatus(studentId,attempts,examId=''){
   }
  }
  return {status:latest.status,score,completedCount:completed.length,attemptId:latest.id};
+}
+
+/* ---------- scoped clear and reset operations ----------
+ * Each function below changes `state` in place and is written to run inside ONE
+ * db.transact() callback, so IndexedDB applies the whole change or none of it. None of
+ * them removes a grade by surprise: an attempt keeps its own question snapshots, and a
+ * student who has any attempt is kept, because a workspace that references a missing
+ * student no longer passes backup validation. The *Plan() twins only count. */
+export const FINISHED_ATTEMPT_STATUSES=['COMPLETED','ABSENT'];
+function studentHasAttempt(state,studentId){return (state.attempts||[]).some(a=>a.student_id===studentId);}
+function forgetDrawHistory(state){
+ if(!state.settings)return;
+ delete state.settings.roulette_bag;delete state.settings.roulette_history;delete state.settings.roulette_last;
+}
+/** "Xóa toàn bộ câu hỏi": empty the bank together with the roulette's draw pool and
+ *  history. Attempts keep their snapshots, so every grade stays readable. */
+export function clearQuestionsPlan(state){
+ return {questions:(state?.questions||[]).length,history:(state?.settings?.roulette_history||[]).length,
+  bag:(state?.settings?.roulette_bag||[]).length,studentsKept:(state?.students||[]).length,
+  examsKept:(state?.exams||[]).length,attemptsKept:(state?.attempts||[]).length};
+}
+export function clearQuestions(state,{rollbackChecksum=null}={}){
+ const removed=(state.questions||[]).length;
+ state.questions=[];
+ forgetDrawHistory(state);
+ event(state,'QUESTION_BANK_CLEARED',{removed,attempts_preserved:(state.attempts||[]).length,rollback_checksum:rollbackChecksum});
+ return {removed};
+}
+/** "Xóa toàn bộ sinh viên": who a roster clear may remove — every student of one class,
+ *  or of the whole course, who holds no attempt. Students with an attempt are reported
+ *  as kept and are never removed. */
+export function clearStudentsPlan(state,{className=''}={}){
+ const list=(state?.students||[]).filter(s=>!className||s.class_name===className);
+ const ids=list.filter(s=>!studentHasAttempt(state,s.student_id)).map(s=>s.student_id);
+ return {className,total:list.length,ids,kept:list.length-ids.length};
+}
+export function clearStudents(state,{className='',rollbackChecksum=null}={}){
+ const plan=clearStudentsPlan(state,{className}),ids=new Set(plan.ids);
+ state.students=state.students.filter(s=>!ids.has(s.student_id));
+ event(state,'ROSTER_CLEARED',{class_name:className||null,removed:ids.size,kept_for_grades:plan.kept,rollback_checksum:rollbackChecksum});
+ return {removed:ids.size,kept:plan.kept};
+}
+/** "Đặt lại lịch sử quay": forget what the roulette drew and start a full new cycle.
+ *  No question, attempt or grade is touched. */
+export function resetDrawHistoryPlan(state){
+ const bag=state?.settings?.roulette_bag;
+ return {history:(state?.settings?.roulette_history||[]).length,bag:(bag||[]).length,cycle:Array.isArray(bag),
+  last:!!state?.settings?.roulette_last};
+}
+export function resetDrawHistory(state){
+ const plan=resetDrawHistoryPlan(state);
+ forgetDrawHistory(state);
+ event(state,'DRAW_HISTORY_RESET',{removed_entries:plan.history,cycle_remaining:plan.bag});
+ return {removed:plan.history};
+}
+/** "Đặt lại kỳ thi": the unfinished attempts of one exam are removed; completed and
+ *  absent records stay unless the instructor explicitly includes them. */
+export function resetExamPlan(state,examId){
+ const list=(state?.attempts||[]).filter(a=>a.exam_id===examId);
+ const finished=status=>list.filter(a=>a.status===status).length;
+ const completed=finished('COMPLETED'),absent=finished('ABSENT');
+ return {examId,unfinished:list.length-completed-absent,completed,absent};
+}
+export function resetExam(state,examId,{includeCompleted=false,rollbackChecksum=null}={}){
+ assert(state.exams.some(e=>e.id===examId),'Không tìm thấy đợt thi.');
+ const plan=resetExamPlan(state,examId),before=state.attempts.length;
+ state.attempts=state.attempts.filter(a=>a.exam_id!==examId||(FINISHED_ATTEMPT_STATUSES.includes(a.status)&&!includeCompleted));
+ const removed=before-state.attempts.length;
+ event(state,'EXAM_RESET',{exam_id:examId,removed,unfinished_removed:plan.unfinished,
+  completed_removed:includeCompleted?plan.completed:0,absent_removed:includeCompleted?plan.absent:0,rollback_checksum:rollbackChecksum});
+ return {removed};
 }
 

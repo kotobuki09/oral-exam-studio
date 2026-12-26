@@ -9,6 +9,7 @@ import {COURSE_ID,currentCourse,listCourses,addCourse,switchCourse,courseUrl,DEF
 import {speakQuestion,stopSpeech} from './speech.js';
 import {createBackup,verifyBackup,diffBackup,createRollbackSnapshot,backupSummary} from './backup.js';
 import {projectorChannelName,projectorStateKey,projectorHref as buildProjectorHref} from './projector-sync.js';
+import {WORDMARK} from './wordmark.js';
 const COURSE=currentCourse();
 const APP_VERSION=(document.querySelector('meta[name="app-version"]')?.content||'').trim()||'unknown';
 const COURSE_META=courseDisplayLabel(COURSE,mode);
@@ -108,20 +109,98 @@ function setMobileMenu(open){
 mobileNavigation.addEventListener('change',()=>setMobileMenu(false));
 $('.skip-link').addEventListener('click',e=>{e.preventDefault();$('#content')?.focus();$('#content')?.scrollIntoView({block:'start'});});
 function navigate(v){stopSpeech();setMobileMenu(false);view=v;location.hash=v;render();$('#content')?.focus();}
+const GUIDE_STEPS=[
+ ['Chuẩn bị lớp','Nạp câu hỏi trong Ngân hàng. Vào Lớp & sinh viên để nhập danh sách và tạo đợt thi.'],
+ ['Quay thử','Chọn Quay dùng thử để luyện với dữ liệu mẫu. Trong màn quay, nhấn Space để rút câu và Esc để dừng hiệu ứng.'],
+ ['Trình chiếu','Chọn Mở màn chiếu rồi kéo cửa sổ mới sang màn hình thứ hai. Giữ hai cửa sổ trong cùng trình duyệt và hồ sơ.'],
+ ['Thi và chấm điểm','Vào Phòng thi, chọn sinh viên và rút cặp câu hỏi. Chấm từng câu trên thang 5 hoặc chấm gộp trên thang 10.'],
+ ['Lưu kết quả','Chốt điểm, xuất Bảng điểm rồi tải bản sao JSON trong Cài đặt & sao lưu.']
+];
+/* Cover artwork is cut from the print sheet at native size; the -hd file is the same picture at 1.5x. */
+function coverPicture(name,width,height,alt){
+ return `<img src="assets/cover-${name}.webp" srcset="assets/cover-${name}.webp 1x, assets/cover-${name}-hd.webp 1.5x" width="${width}" height="${height}" alt="${h(alt)}" decoding="async">`;
+}
 function renderCover(){
+ document.title='Oral Exam Studio | Bàn thi vấn đáp';
  const studio=courseUrl(COURSE_ID,{page:'studio.html'});
  const roulette=courseUrl(COURSE_ID,{page:'roulette.html'});
+ const demo=courseUrl(COURSE_ID,{demo:true,page:'studio.html'});
+ const studioBase=studio.split('#')[0];
+ const dark=getTheme()==='dark';
+ const themeLabel=dark?'Chuyển sang giao diện sáng':'Chuyển sang giao diện tối';
+ const entries=[
+  ['bank','Ngân hàng câu hỏi','Soạn và duyệt câu hỏi theo bài giảng. Nhập từ CSV, Excel hoặc JSON.','bank',378,176],
+  ['exam','Phòng thi','Rút cặp câu cho từng sinh viên, bấm giờ và chấm điểm ngay tại chỗ.','exam',348,178],
+  ['grades','Bảng điểm','Chốt điểm, xuất CSV hoặc Excel và xem cả lớp trong một bảng.','grades',328,191]
+ ];
+ const feats=[
+  ['bank','Ngân hàng câu hỏi','Nhập từ CSV, Excel hoặc JSON, phân nhóm theo bài giảng và duyệt câu đạt chuẩn trước khi dùng.'],
+  ['play','Rút câu không lặp','Mỗi vòng quay đi qua hết ngân hàng rồi mới xáo lại. Quay từng câu hoặc rút nguyên cặp cho phòng thi.'],
+  ['timer','Bấm giờ và chấm điểm','Chấm từng câu trên thang 5 hoặc chấm gộp trên thang 10, với đồng hồ chạy ngay trong phòng thi.'],
+  ['desktop','Máy chiếu riêng','Mở màn chiếu lên màn hình thứ hai để sinh viên đọc câu hỏi rõ ràng từ xa.'],
+  ['grades','Bảng điểm và phân tích','Xuất bảng điểm, xem phân bố điểm và độ phủ ngân hàng theo từng bài giảng.'],
+  ['shield','Riêng tư và offline','Dữ liệu nằm trong trình duyệt này. Dùng được khi mất mạng, sao lưu và khôi phục bằng một file JSON.']
+ ];
  app.innerHTML=`<main id="content" class="cover" tabindex="-1">
- <nav aria-label="Trang chủ"><span class="brush" role="img" aria-label="Oral Exam Studio"></span>
- <button data-act="about">Giới thiệu</button><button data-act="features">Tính năng</button><button data-act="help">Hướng dẫn</button>
- <a href="${h(courseUrl(COURSE_ID,{demo:true,page:'studio.html'}))}">Dùng thử</a></nav>
- <section class="spread"><h1><span class="sr-only">Oral Exam Studio</span></h1>
- <div class="cover-copy"><p>Không gian thi vấn đáp cho giảng viên</p>
- <a href="${h(studio)}">Mở Studio →</a><a href="${h(roulette)}">Quay câu hỏi</a></div></section>
- <section class="contents" tabindex="-1" aria-label="Tính năng">
- <div lang="ja" aria-hidden="true"></div>
- ${[['bank','Ngân hàng câu hỏi'],['exam','Phòng thi'],['grades','Bảng điểm']].map(([key,label])=>`<a href="${h(studio.split('#')[0])}#${key}"><span></span>${label} <b>→</b></a>`).join('')}
- </section></main>`;
+ <header class="cover-bar">
+  <div class="cover-brand">${WORDMARK}<span class="cover-seal" lang="ja" aria-hidden="true">口頭<br>試問</span></div>
+  <nav class="cover-nav" aria-label="Nội dung trang">${[['about','Giới thiệu'],['features','Tính năng'],['guide','Hướng dẫn']].map(([act,label])=>`<button type="button" data-act="${act}">${label}</button>`).join('')}</nav>
+  <div class="cover-bar-actions"><button type="button" class="cover-theme" data-act="theme" aria-pressed="${dark}" aria-label="${themeLabel}" title="${themeLabel}">${ico(dark?'sun':'moon')}</button><a class="cover-btn cover-btn-quiet" href="${h(demo)}">Dùng thử</a></div>
+ </header>
+ <section class="cover-hero" aria-labelledby="cover-title">
+  <div class="cover-hero-copy">
+   <p class="cover-kicker"><span>Studio thi vấn đáp</span><span lang="ja" aria-hidden="true">口頭試問</span></p>
+   <h1 class="cover-title" id="cover-title">${WORDMARK}<span class="sr-only">Oral Exam Studio</span></h1>
+   <p class="cover-lede">Không gian thi vấn đáp cho giảng viên</p>
+   <p class="cover-sub">Soạn ngân hàng câu hỏi, rút đề cho từng sinh viên và chấm điểm trong một chỗ. Mọi thứ nằm ngay trên trình duyệt này.</p>
+   <div class="cover-actions"><a class="cover-btn primary" href="${h(studio)}">Mở Studio ${ico('arrow')}</a><a class="cover-btn" href="${h(roulette)}">Quay câu hỏi</a></div>
+   <ul class="cover-facts">${[['shield','Dữ liệu không rời khỏi máy của bạn'],['download','Sao lưu và khôi phục bằng một file JSON'],['check','Dùng được khi không có mạng']].map(([icon,text])=>`<li>${ico(icon)}${text}</li>`).join('')}</ul>
+  </div>
+  <figure class="cover-art">${coverPicture('hero',987,654,'Manga: một sinh viên giơ tay phát biểu trong lớp, giảng viên mỉm cười ghi sổ và một chú nhím kêu lên ngạc nhiên.')}
+   <figcaption lang="ja" aria-hidden="true">口頭試問のためのスタジオ</figcaption></figure>
+ </section>
+ <section class="cover-section" id="cover-contents" tabindex="-1" aria-labelledby="cover-contents-title">
+  <header class="cover-section-head"><p class="cover-eyebrow">Mục lục <span lang="ja" aria-hidden="true">コンテンツ</span></p><h2 id="cover-contents-title">Vào thẳng công việc bạn cần</h2></header>
+  <div class="cover-toc">${entries.map(([view,title,text,art,width,height],i)=>`<a class="cover-card" href="${h(studioBase)}#${view}">
+   <span class="cover-card-art">${coverPicture(art,width,height,'')}</span>
+   <span class="cover-card-no">0${i+1}</span><span class="cover-card-title">${title}</span><span class="cover-card-text">${text}</span>
+   <span class="cover-card-more">Mở ${title.toLowerCase()} ${ico('arrow')}</span></a>`).join('')}</div>
+ </section>
+ <section class="cover-section" id="cover-features" tabindex="-1" aria-labelledby="cover-features-title">
+  <header class="cover-section-head"><p class="cover-eyebrow">Tính năng <span lang="ja" aria-hidden="true">機能</span></p><h2 id="cover-features-title">Một chỗ cho cả buổi thi vấn đáp</h2></header>
+  <ul class="cover-feats">${feats.map(([icon,title,text])=>`<li>${ico(icon)}<h3>${title}</h3><p>${text}</p></li>`).join('')}</ul>
+ </section>
+ <section class="cover-section" id="cover-guide" tabindex="-1" aria-labelledby="cover-guide-title">
+  <header class="cover-section-head"><p class="cover-eyebrow">Hướng dẫn <span lang="ja" aria-hidden="true">使い方</span></p><h2 id="cover-guide-title">Năm bước từ câu hỏi đến bảng điểm</h2></header>
+  <div class="cover-guide">
+   <ol class="cover-steps">${GUIDE_STEPS.map(([title,detail],i)=>`<li><b>${String(i+1).padStart(2,'0')}</b><div><h3>${title}</h3><p>${detail}</p></div></li>`).join('')}</ol>
+   <div class="cover-guide-aside">
+    <div class="cover-panel cover-panel-hedgehog" role="img" aria-label="Nhím đội băng đô nghiêm túc viết bài bên chồng sách."></div>
+    <div class="cover-panel cover-panel-lot" role="img" aria-label="Một bàn tay rút tấm thăm từ hộp."></div>
+    <button type="button" class="cover-btn" data-act="help">Mở hướng dẫn đầy đủ ${ico('arrow')}</button>
+   </div>
+  </div>
+ </section>
+ <section class="cover-section" id="cover-about" tabindex="-1" aria-labelledby="cover-about-title">
+  <div class="cover-about">
+   <div class="cover-about-copy"><p class="cover-eyebrow">Giới thiệu <span lang="ja" aria-hidden="true">このスタジオについて</span></p><h2 id="cover-about-title">Một studio nhỏ, chạy ngay trên máy của bạn</h2>
+    <p>Oral Exam Studio giúp giảng viên chuẩn bị câu hỏi, tổ chức thi vấn đáp và chấm điểm. Không cần cài đặt, không cần tài khoản: mở trình duyệt là vào việc.</p>
+    <p>Câu hỏi, danh sách lớp và điểm số được lưu ngay trong trình duyệt này. Không có máy chủ nhận dữ liệu của bạn, và một bản sao JSON là đủ để mang cả học phần sang máy khác.</p></div>
+   <dl class="cover-stats">
+    <div><dt>0</dt><dd>máy chủ. Dữ liệu chỉ nằm trong trình duyệt của bạn.</dd></div>
+    <div><dt>1</dt><dd>file JSON để sao lưu và khôi phục cả học phần.</dd></div>
+    <div><dt>100%</dt><dd>chức năng vẫn chạy khi không có mạng.</dd></div>
+   </dl>
+  </div>
+  <div class="cover-band"><div><h2>Sẵn sàng tổ chức buổi thi đầu tiên?</h2><p>Mở Studio với dữ liệu của bạn, hoặc dùng thử với dữ liệu mẫu tách biệt.</p></div>
+   <div class="cover-actions"><a class="cover-btn primary" href="${h(studio)}">Mở Studio ${ico('arrow')}</a><a class="cover-btn" href="${h(demo)}">Dùng thử</a></div></div>
+ </section>
+ <footer class="cover-foot">
+  <div class="cover-foot-brand">${WORDMARK}<span>Oral Exam Studio${APP_VERSION==='unknown'?'':` · v${h(APP_VERSION)}`}</span></div>
+  <p>Dữ liệu của bạn ở lại trong trình duyệt này. Không máy chủ, không tài khoản.</p>
+  <nav aria-label="Liên kết">${[['Studio',studio],['Quay câu hỏi',roulette],['Dùng thử',demo]].map(([label,url])=>`<a href="${h(url)}">${label}</a>`).join('')}</nav>
+ </footer>
+ </main>`;
 }
 function render(){
  const active=document.activeElement,focusId=active?.id,selection=active?.selectionStart;
@@ -162,7 +241,7 @@ function render(){
  if(focusId){const e=document.getElementById(focusId);if(e){e.focus();try{e.setSelectionRange(selection,selection);}catch{}}}tick();
 }
 /* v4 dashboard: approved reference layout built entirely from live exam data. */
-const AUDIT_LABELS={ATTEMPT_CREATED:'Tạo lượt thi',PAIR_LOCKED:'Khóa cặp câu',QUESTION_REVEALED:'Mở câu hỏi',GRADE_SAVED:'Lưu điểm',GRADE_AMENDED:'Sửa điểm có lý do',ATTEMPT_COMPLETED:'Hoàn tất lượt thi',ATTEMPT_POSTPONED:'Tạm hoãn lượt thi',ATTEMPT_RESUMED:'Tiếp tục lượt thi',DEMO_PREVIEW_SCORES_CREATED:'Tạo điểm minh hoạ',SETTINGS_UPDATED:'Cập nhật cài đặt',EXAM_CREATED:'Tạo đợt thi',ABSENT:'Đánh dấu vắng',STUDENT_ADDED:'Thêm sinh viên',STUDENTS_IMPORTED:'Nhập danh sách lớp',BANK_IMPORTED:'Nhập ngân hàng',PUBLIC_BANK_IMPORTED:'Nhập ngân hàng công khai',QUESTIONS_APPROVED:'Đánh dấu đã đọc nhiều câu',QUESTION_APPROVED:'Đánh dấu đã đọc câu hỏi',LOADED_QUESTIONS_ACCEPTED:'Nhận câu hỏi đã nạp',QUESTION_ARCHIVED:'Lưu trữ câu hỏi',QUESTION_REPLACED:'Đổi câu hỏi',BACKUP_EXPORTED:'Xuất bản sao',REUSE_POLICY_CHANGED:'Đổi chính sách tái sử dụng'};
+const AUDIT_LABELS={ATTEMPT_CREATED:'Tạo lượt thi',PAIR_LOCKED:'Khóa cặp câu',QUESTION_REVEALED:'Mở câu hỏi',GRADE_SAVED:'Lưu điểm',GRADE_AMENDED:'Sửa điểm có lý do',ATTEMPT_COMPLETED:'Hoàn tất lượt thi',ATTEMPT_POSTPONED:'Tạm hoãn lượt thi',ATTEMPT_RESUMED:'Tiếp tục lượt thi',DEMO_PREVIEW_SCORES_CREATED:'Tạo điểm minh hoạ',SETTINGS_UPDATED:'Cập nhật cài đặt',EXAM_CREATED:'Tạo đợt thi',ABSENT:'Đánh dấu vắng',STUDENT_ADDED:'Thêm sinh viên',STUDENTS_IMPORTED:'Nhập danh sách lớp',BANK_IMPORTED:'Nhập ngân hàng',PUBLIC_BANK_IMPORTED:'Nhập ngân hàng công khai',QUESTIONS_APPROVED:'Đánh dấu đã đọc nhiều câu',QUESTION_APPROVED:'Đánh dấu đã đọc câu hỏi',LOADED_QUESTIONS_ACCEPTED:'Nhận câu hỏi đã nạp',QUESTION_ARCHIVED:'Lưu trữ câu hỏi',QUESTION_REPLACED:'Đổi câu hỏi',BACKUP_EXPORTED:'Xuất bản sao',REUSE_POLICY_CHANGED:'Đổi chính sách tái sử dụng',QUESTION_BANK_CLEARED:'Xóa toàn bộ câu hỏi',ROSTER_CLEARED:'Xóa danh sách sinh viên',DRAW_HISTORY_RESET:'Đặt lại lịch sử quay',EXAM_RESET:'Đặt lại kỳ thi'};
 const auditLabel=type=>AUDIT_LABELS[type]||String(type||'').replace(/_/g,' ').toLowerCase();
 function v4CompletedAttempts(){return S.attempts.filter(a=>a.status==='COMPLETED');}
 function v4AttemptScore(a){
@@ -354,10 +433,10 @@ function bankView(){
  const vietnameseCount=activeBank.filter(isVietnameseSourceQuestion).length;
  const groupModes=[['lecture','Theo bài học'],['topic','Theo chủ đề'],['all','Tất cả (gộp chung)'],['group','Nhóm A/B']];
  const listHTML=items.length?(isGrouped
-  ?groups.map((g,gi)=>`<details class="v12-qgroup" ${gi<3||groups.length<=4?'open':''}><summary class="v12-qgroup-head"><div><strong>${h(g.title)}</strong><small>${h(g.subtitle)}</small></div><span class="v12-qgroup-count">${g.items.length} câu</span></summary><div class="v12-qgroup-body">${g.items.map(bankQuestionRow).join('')}</div></details>`).join('')
+  ?groups.map((g,gi)=>`<details class="v12-qgroup" ${gi<3||groups.length<=4?'open':''}><summary class="v12-qgroup-head"><div><strong>${h(g.title)}</strong>${/^\s*\d+\s+câu hỏi\s*$/.test(g.subtitle)?'':`<small>${h(g.subtitle)}</small>`}</div><span class="v12-qgroup-count">${g.items.length} câu</span></summary><div class="v12-qgroup-body">${g.items.map(bankQuestionRow).join('')}</div></details>`).join('')
   :items.map(bankQuestionRow).join('')
  ):`<div class="v3-no-questions"><p>${activeBank.length?`Không tìm thấy câu hỏi cho “${h(filter.search||'bộ lọc hiện tại')}”.`:'Ngân hàng chưa có câu hỏi nào đang hoạt động.'}</p>${activeBank.length?btn('Xóa bộ lọc','clear-bank-filters'):btn('+ Thêm câu hỏi','new-question','','primary')}</div>`;
- return `<div class="v3-bank-page">${vietnameseCount?`<div class="note warn"><b>Bộ 500 câu tiếng Việt</b> · ${vietnameseCount} câu thuộc nguồn HSB3102E (gồm 32 câu tích hợp). Có thể xem theo bài học, chủ đề hoặc gộp chung toàn bộ để dễ quản lý.</div>`:''}${pagehead('Ngân hàng câu hỏi','Soạn nhanh hoặc nhập hàng loạt, câu nào cũng rút được.',btn('Tải mẫu nhập','question-template')+btn('Nhập file','import-bank')+btn('+ Thêm câu hỏi','new-question','','primary m-cta'))}
+ return `<div class="v3-bank-page">${vietnameseCount?`<div class="note warn"><b>Bộ 500 câu tiếng Việt</b> · ${vietnameseCount} câu thuộc nguồn HSB3102E (gồm 32 câu tích hợp). Có thể xem theo bài học, chủ đề hoặc gộp chung toàn bộ để dễ quản lý.</div>`:''}${pagehead('Ngân hàng câu hỏi','Soạn nhanh hoặc nhập hàng loạt, câu nào cũng rút được.',btn('Tải mẫu nhập','question-template')+btn('Nhập file','import-bank')+btn('Xóa toàn bộ câu hỏi','clear-questions','','danger')+btn('+ Thêm câu hỏi','new-question','','primary m-cta'))}
  <div class="v12-summary" role="group" aria-label="Tổng quan ngân hàng câu hỏi" data-reveal="bank-summary"><div><span>Sẵn sàng rút</span><strong>${approved}<em>/ ${activeBank.length}</em></strong><small>Dùng được ngay</small></div><div><span>${singleTopicCourse?'Phạm vi':'Độ phủ bài học'}</span><strong>${singleTopicCourse?'Cả môn':`${coveredLectures}<em>/ ${TOPICS.length}</em>`}</strong><small>${singleTopicCourse?'Gộp chung cả môn':'Bài có câu hỏi'}</small></div><div><span>Chủ đề</span><strong>${topicCount||'—'}</strong><small>${topicCount?'Chủ đề đã phân loại':'Chưa gắn tag chủ đề'}</small></div><div><span>Đang hiển thị</span><strong>${qs.length}</strong><small>${groupModes.find(x=>x[0]===modeGroup)?.[1]||'Theo bài học'}</small></div></div>
  <div class="v3-library-shell" data-reveal="bank-list"><section class="v3-library-main m-paper">${quickAddBar}<div class="v3-filterbar"><div class="v3-search-wrap">${ico('search')}${input('bank-search',filter.search,'Tìm nội dung, mã câu hỏi, chủ đề...','search','Tìm câu hỏi')}</div><div class="v3-filter-selects">${singleTopicCourse?'':select('bank-lecture',[['','Tất cả bài học'],...TOPICS.map((t,i)=>[i+1,`Bài ${String(i+1).padStart(2,'0')} · ${t}`]),['integrated','Tích hợp / Nhiều bài']],filter.lecture,'Lọc theo bài học')}${select('bank-status',[['','Đang sử dụng'],['APPROVED','Sẵn sàng'],['DRAFT','Nháp'],['ARCHIVED','Lưu trữ']],filter.status,'Lọc theo trạng thái')}${modeGroup==='group'?select('bank-group',[['','Tất cả nhóm'],['ALL','Chung (không A/B)'],['A','Nhóm A'],['B','Nhóm B']],filter.group,'Lọc theo nhóm câu hỏi'):''}</div></div>
  <div class="v12-groupby-bar" role="group" aria-label="Cách nhóm câu hỏi"><span>Nhóm theo</span><div class="v12-groupby-pills">${groupModes.map(([k,label])=>`<button type="button" class="v12-group-pill ${modeGroup===k?'is-active':''}" data-act="set-bank-group" data-group="${k}" aria-pressed="${modeGroup===k}">${h(label)}</button>`).join('')}</div></div>
@@ -393,7 +472,7 @@ function studentsView(){
   return pagehead(V.students,'Dán danh sách hoặc nhập CSV/Excel, mã sinh viên giữ nguyên số 0.',btn('Tải mẫu','student-template')+btn('+ Lớp mới','new-class')+btn('Nhập CSV/Excel','import-students','','primary m-cta'))+
   `<section class="panel v12-empty-card m-paper" data-reveal="students-empty"><div class="big">Chưa có lớp hoặc sinh viên</div><p>Dán danh sách từ Excel hoặc nhập CSV/Excel — hệ thống tự tạo đợt thi đi kèm.</p><div class="btnrow">${btn('+ Lớp mới','new-class')}${btn('Tải mẫu','student-template')}${btn('Nhập CSV/Excel','import-students','','primary m-cta')}${btn('+ Sinh viên','new-student')}</div></section>`;
  }
- return pagehead(V.students,'Dán danh sách hoặc nhập CSV/Excel, mã sinh viên giữ nguyên số 0.',btn('Tải mẫu','student-template')+btn('+ Lớp mới','new-class')+btn('+ Sinh viên','new-student')+btn('Nhập CSV/Excel','import-students','','primary m-cta'))+
+ return pagehead(V.students,'Dán danh sách hoặc nhập CSV/Excel, mã sinh viên giữ nguyên số 0.',btn('Tải mẫu','student-template')+btn('+ Lớp mới','new-class')+btn('+ Sinh viên','new-student')+btn('Xóa toàn bộ sinh viên','clear-students','','danger')+btn('Nhập CSV/Excel','import-students','','primary m-cta'))+
  `<div class="v12-summary" role="group" aria-label="Tổng quan danh sách sinh viên" data-reveal="students-summary"><div><span>Sinh viên</span><strong>${S.students.length}</strong><small>Trong ${allClasses.length} lớp đang quản lý</small></div><div><span>Lớp</span><strong>${allClasses.length}</strong><small>Mỗi lớp gắn với một đợt thi</small></div><div><span>Lượt hoàn tất</span><strong>${completedAttempts.length}</strong><small>Điểm đã chốt trong bảng điểm</small></div><div><span>Tỷ lệ hoàn tất</span><strong>${completion}<em>%</em></strong><small>${doneStudents.size} / ${S.students.length} sinh viên đã thi</small></div></div>`+
  `<section class="panel v12-table-panel m-panel" data-reveal="students-table"><div class="filterbar v12-stu-filters">${input('students-search',studentsSearch,'T\u00ecm m\u00e3, h\u1ecd t\u00ean ho\u1eb7c l\u1edbp...','search','Tìm sinh viên')}${allClasses.length>1?select('students-class',[['','Tất cả lớp'],...allClasses.map(c=>[c,c])],studentsClass,'Lọc theo lớp'):''}${select('students-status',[['','Tất cả trạng thái'],['PENDING','Chưa thi'],['ACTIVE','Đang thi / Tạm hoãn'],['COMPLETED','Đã hoàn tất'],['ABSENT','Vắng']],studentsStatus,'Lọc theo trạng thái thi')}<span class="tiny muted">${rows.length} / ${S.students.length}</span></div><div class="tablewrap"><table class="v12-students-table"><caption class="sr-only">Danh sách sinh viên và tiến độ dự thi vấn đáp</caption><thead><tr>${sortTh('sort-students','id','M\u00e3 sinh vi\u00ean',studentSort)}${sortTh('sort-students','name','H\u1ecd t\u00ean',studentSort)}${sortTh('sort-students','class','L\u1edbp',studentSort)}${sortTh('sort-students','done','Tr\u1ea1ng th\u00e1i',studentSort)}<th scope="col">Thao t\u00e1c</th></tr></thead><tbody>${visible.map(s=>{const st=statusOf(s.student_id),tone=st.status==='COMPLETED'?'green':st.status==='ABSENT'||st.status==='PAUSED'?'amber':'';const badge=st.status==='COMPLETED'&&st.score!==null?`${st.score} / 10`:(STATUS[st.status]||V.pending);return `<tr><td><strong>${h(s.student_id)}</strong></td><td><div class="student-cell"><strong>${h(s.full_name)}</strong></div><small class="v12-student-class-mobile">${h(s.class_name)}</small></td><td>${h(s.class_name)}</td><td>${tag(badge,tone)}</td><td><div class="btnrow">${S.exams.some(e=>e.class_name===s.class_name)?btn(st.status==='COMPLETED'?'Xem':'Vào thi','go-student',`data-id="${h(s.student_id)}"`,'small'):''}${btn('Sửa','edit-student',`data-id="${h(s.student_id)}"`,'small ghost')}</div></td></tr>`;}).join('')}</tbody></table></div><div class="pagination"><span>${rows.length} sinh vi\u00ean \u00b7 Trang ${studentPage+1} / ${pages}</span><div class="btnrow">${btn(V.prev,'students-prev','','small',studentPage===0)}${btn(V.next,'students-next','','small',studentPage>=pages-1)}</div></div>${rows.length?'':`<div class="empty"><p>Không tìm thấy sinh viên phù hợp bộ lọc hiện tại.</p>${btn('Xóa bộ lọc','clear-student-search')}</div>`}</section>`;
 }
@@ -498,7 +577,7 @@ function examView(){
  if(!S.exams.length)return top+`<section class="panel empty m-paper" data-reveal="exam-empty"><div class="big">Chưa có đợt thi</div><p>Tạo lớp và đợt thi để bắt đầu rút câu.</p><div class="btnrow">${btn('+ Tạo lớp nhanh','new-class')}${btn('Tạo đợt thi','new-exam','','primary m-cta')}</div></section>`;
  const students=S.students.filter(s=>s.class_name===e?.class_name);const shownStudents=students.filter(s=>!examStudentTerm||s.student_id===studentId||C.normalize(s.student_id+' '+s.full_name).includes(C.normalize(examStudentTerm)));
  top+=`<div class="v12-state-bar" role="status" aria-live="polite"><div class="v12-state-pill is-${wf.tone}"><span>Bước ${h(wf.step)}</span><strong>${h(wf.label)}</strong></div><div class="v12-mode-group" role="group" aria-label="Chế độ hiệu ứng rút đề"><span>Hiệu ứng</span>${[['focused','Tức thì'],['balanced','Cân bằng'],['showtime','Sân khấu']].map(([k,lbl])=>`<button type="button" class="v12-mode-btn ${mMode===k?'is-active':''}" data-act="set-motion-mode" data-mode="${k}" aria-pressed="${mMode===k}">${lbl}</button>`).join('')}</div></div>`;
- top+=`<section class="v8-exam-selectors m-panel" aria-label="Chọn đợt thi và sinh viên" data-reveal="exam-selectors"><div class="v8-picker-grid"><div class="v8-picker-field"><label for="exam-select">Đợt thi</label>${select('exam-select',S.exams.map(ex=>[ex.id,ex.name]),examId)}</div><div class="v8-picker-field"><label for="exam-student-find">Tìm sinh viên</label>${input('exam-student-find',examStudentTerm,'Mã hoặc họ tên')}</div><div class="v8-picker-field"><label for="student-select">Sinh viên</label>${select('student-select',[['','Chọn sinh viên...'],...shownStudents.map(st=>[st.student_id,st.student_id+' · '+st.full_name])],studentId)}</div></div><details class="v8-exam-options"><summary>Quy định &amp; thiết lập đề thi <span> Bài ${h(e.lectures.join(', '))} · ${e.time_limit_seconds}s/câu</span></summary><div class="v8-option-body"><p>${e.pair_mode==='ab'?'Rút 1 câu A + 1 câu B':e.pair_mode==='any'?'Rút tự do (không bắt buộc A/B)':'Rút linh hoạt tự động'} · ${e.allow_reuse?'Cho phép lặp có kiểm soát':'Không lặp họ câu'} · ${e.allow_same_lecture?'Hai câu có thể cùng bài':'Hai câu thuộc các bài khác nhau'}</p>${btn('Kiểm tra sức chứa','capacity','','small')}${btn('Chính sách lặp','reuse-policy','','small')}${btn('VI / EN','language','','small')}</div></details></section>`;
+ top+=`<section class="v8-exam-selectors m-panel" aria-label="Chọn đợt thi và sinh viên" data-reveal="exam-selectors"><div class="v8-picker-grid"><div class="v8-picker-field"><label for="exam-select">Đợt thi</label>${select('exam-select',S.exams.map(ex=>[ex.id,ex.name]),examId)}</div><div class="v8-picker-field"><label for="exam-student-find">Tìm sinh viên</label>${input('exam-student-find',examStudentTerm,'Mã hoặc họ tên')}</div><div class="v8-picker-field"><label for="student-select">Sinh viên</label>${select('student-select',[['','Chọn sinh viên...'],...shownStudents.map(st=>[st.student_id,st.student_id+' · '+st.full_name])],studentId)}</div></div><details class="v8-exam-options"><summary>Quy định &amp; thiết lập đề thi <span> Bài ${h(e.lectures.join(', '))} · ${e.time_limit_seconds}s/câu</span></summary><div class="v8-option-body"><p>${e.pair_mode==='ab'?'Rút 1 câu A + 1 câu B':e.pair_mode==='any'?'Rút tự do (không bắt buộc A/B)':'Rút linh hoạt tự động'} · ${e.allow_reuse?'Cho phép lặp có kiểm soát':'Không lặp họ câu'} · ${e.allow_same_lecture?'Hai câu có thể cùng bài':'Hai câu thuộc các bài khác nhau'}</p>${btn('Kiểm tra sức chứa','capacity','','small')}${btn('Chính sách lặp','reuse-policy','','small')}${btn('VI / EN','language','','small')}${btn('Đặt lại kỳ thi','reset-exam','','small danger')}</div></details></section>`;
   if(!studentId)return top+`<section class="v12-ready m-panel" data-reveal="exam-ready"><div><h2>Chọn sinh viên để mở lượt thi.</h2><p>Hai câu — từ phạm vi ngân hàng đã chọn.</p><div class="v12-protocol"><div><b>01</b><span>Chọn sinh viên từ danh sách phía trên.</span></div><div><b>02</b><span>Rút Câu 1, chấm tối đa 5 điểm.</span></div><div><b>03</b><span>Mở Câu 2, chấm tối đa 5 điểm.</span></div><div><b>04</b><span>Hoàn tất và lưu tổng điểm /10.</span></div></div><div class="v12-ready-note">${ico('shield')} Cặp câu được khóa khi bắt đầu rút đề.</div>${mode==='demo'?'<p class="tiny muted v12-ready-hint">Lớp demo dùng dữ liệu sinh viên giả lập.</p>':''}</div><aside class="v12-ready-ticket m-paper"><span>Cấu trúc lượt thi</span><div class="v12-ready-pair"><div><b>01</b><strong>Câu 1 · 5đ</strong><small>Chấm tối đa 5</small></div><div><b>02</b><strong>Câu 2 · 5đ</strong><small>Mở khi cần</small></div></div><small>Hai câu khóa cùng lượt. Tổng điểm chốt khi hoàn tất.</small>${btn('Chọn sinh viên','dashboard-pick-student','','primary m-cta')}</aside></section>`;
  const student=S.students.find(s=>s.student_id===studentId);if(!student)return top;
  top+=`<div class="examtoolbar"><div><div class="studentname">${h(student.full_name)}</div><div class="exammeta">${h(student.student_id)} \u00b7 ${h(student.class_name)} ${a?`\u00b7 L\u01b0\u1ee3t ${a.attempt_no}`:''}</div></div><div class="btnrow">${tag(STATUS[a?.status||'PENDING'],a?.status==='COMPLETED'?'green':'')}${a?.assignments.length?btn('T\u1ea1m ho\u00e3n','postpone','','small',a.status==='COMPLETED'||a.status==='ABSENT'):btn('V\u1eafng','absent','','small',a?.status==='ABSENT')}${btn('Sinh vi\u00ean ti\u1ebfp \u2192','next-student','','small')}</div></div>`;
@@ -522,7 +601,7 @@ function examView(){
   <div class="v8-rubric-action"><select id="single-score-pick" class="v8-score-choice" data-single-score-pick aria-label="Điểm Câu ${x.slot} trên 5" ${done?'disabled':''}><option value="null" ${total===null?'selected':''}>Chưa chấm</option>${Array.from({length:21},(_,k)=>k/4).map(n=>`<option value="${n}" ${total===n?'selected':''}>${n.toFixed(2)} / 5 điểm</option>`).join('')}</select>${btn('Tối đa 5/5','score-question','data-total="5"','v8-max-score',done||total===5)}</div>
  </div>
  <div class="v12-single-grade-box v12-total10-box">
-  <div class="v12-grade-box-head"><label for="total10-score-pick">Hoặc chấm gộp cả lượt (1 đầu điểm / 10)</label><strong class="v12-grade-pill">${total10??'—'} <small>/ 10</small></strong></div>
+  <div class="v12-grade-box-head"><label for="total10-score-pick" title="Chấm gộp: một đầu điểm duy nhất cho cả lượt, trên thang 10">Tổng lượt (thang 10)</label><strong class="v12-grade-pill">${total10??'—'} <small>/ 10</small></strong></div>
   <div class="v12-quick-scores" role="group" aria-label="Chọn nhanh tổng điểm thang 10">${quick10.map(v=>`<button type="button" class="v12-score-btn ${total10===v?'is-active':''}" data-act="score-total10" data-total10="${v}" aria-pressed="${total10===v}" ${done?'disabled':''}>${v}</button>`).join('')}</div>
   <div class="v8-rubric-action"><select id="total10-score-pick" class="v8-score-choice" data-total10-pick aria-label="Tổng điểm cả lượt trên 10" ${done?'disabled':''}><option value="null" ${total10===null?'selected':''}>Chọn tổng điểm /10 (tự chia Câu 1 &amp; Câu 2)...</option>${Array.from({length:41},(_,k)=>k/4).map(n=>`<option value="${n}" ${total10===n?'selected':''}>${n.toFixed(2)} / 10 điểm (Câu 1: ${(Math.round((n/2)*4)/4).toFixed(2)} · Câu 2: ${(n-Math.round((n/2)*4)/4).toFixed(2)})</option>`).join('')}</select></div>
  </div>
@@ -550,10 +629,28 @@ function gradesView(){const scoped=S.attempts.filter(a=>!gradeExam||a.exam_id===
  `<div class="v12-summary" role="group" aria-label="Tổng quan bảng điểm" data-reveal="grades-summary"><div><span>Đã chốt điểm</span><strong>${stats.count}</strong><small>${activeAttempts?`${activeAttempts} đang thi / tạm hoãn`:'Tất cả trong phạm vi'}</small></div><div><span>Điểm trung bình</span><strong>${average??'—'}<em>/ 10</em></strong><small>${stats.count?`Từ ${stats.min} đến ${stats.max}`:'Chỉ tính lượt đã chốt'}</small></div><div><span>Tỷ lệ đạt (≥ 5.0)</span><strong>${stats.count?stats.passRate:'—'}<em>${stats.count?'%':''}</em></strong><small>${stats.count?`${stats.passCount} / ${stats.count} lượt đạt`:'Chưa có dữ liệu'}</small></div><div><span>Lượt đã ghi</span><strong>${scoped.length}</strong><small>Bao gồm đang thi &amp; vắng</small></div></div>`+
  `<section class="panel v12-table-panel m-panel" data-reveal="grades-table"><div class="filterbar">${select('grade-exam',[['','T\u1ea5t c\u1ea3 \u0111\u1ee3t thi'],...S.exams.map(e=>[e.id,e.name])],gradeExam,'Lọc theo đợt thi')}${input('grade-search',gradeSearch,'T\u00ecm sinh vi\u00ean...','search','Tìm sinh viên trong bảng điểm')}</div><div class="tablewrap"><table class="v12-grades-table"><caption class="sr-only">Bảng điểm chi tiết các lượt thi vấn đáp</caption><thead><tr>${sortTh('sort-grades','student','Sinh vi\u00ean',gradeSort)}${sortTh('sort-grades','exam','\u0110\u1ee3t / L\u01b0\u1ee3t',gradeSort)}${sortTh('sort-grades','q1','C\u00e2u 1 /5',gradeSort)}${sortTh('sort-grades','q2','C\u00e2u 2 /5',gradeSort)}${sortTh('sort-grades','total','T\u1ed5ng /10',gradeSort)}${sortTh('sort-grades','status','Tr\u1ea1ng th\u00e1i',gradeSort)}<th scope="col"><span class="sr-only">Thao tác</span></th></tr></thead><tbody>${filtered.map(({r,a})=>{return `<tr><td><strong>${h(r[3])}</strong><br><small>${h(r[2])}<span class="v12-grade-class"> / ${h(r[1])}</span></small></td><td>${h(r[0])}<br><small>L\u01b0\u1ee3t ${r[4]}</small></td><td>${r[7]===''?'\u2014':r[7]}<br><small class="muted">${h(r[5])}</small></td><td>${r[10]===''?'\u2014':r[10]}<br><small class="muted">${h(r[8])}</small></td><td><span class="grade-total">${r[11]===''?'\u2014':r[11]} <small>/10</small></span></td><td>${tag(STATUS[r[12]],r[12]==='COMPLETED'?'green':'amber')}</td><td>${btn('Xem','open-attempt',`data-id="${h(a?.id)}"`,'small')}</td></tr>`;}).join('')}</tbody></table></div>${filtered.length?'':`<div class="empty"><p>${gradeSearch?`Không tìm thấy kết quả cho “${h(gradeSearch)}”.`:'Chưa có kết quả trong phạm vi này.'}</p>${gradeSearch||gradeExam?btn('Xóa bộ lọc','clear-grade-filters'):btn('Mở phòng thi','nav','data-view="exam"')}</div>`}</section>`;
 }
+/* ---------- "Xóa dữ liệu" on the settings page ----------
+ * The five scoped delete actions in one place. Each row states its exact scope and the
+ * live record counts, so "clear the bank" cannot be mistaken for "empty the course". */
+function dangerZoneHTML(){
+ const count=n=>Number(n).toLocaleString('vi-VN');
+ const q=C.clearQuestionsPlan(S),r=C.clearStudentsPlan(S),d=C.resetDrawHistoryPlan(S),e=currentExam(),x=e?C.resetExamPlan(S,e.id):null;
+ const row=(title,scope,detail,act,disabled=false)=>`<li><div><strong>${title}</strong><span>${scope}</span><small>${detail}</small></div>${btn(title,act,'','small danger',disabled)}</li>`;
+ const empty=!S.questions.length&&!S.students.length&&!S.exams.length&&!S.attempts.length;
+ return `<section class="panel m-panel v12-danger-zone" data-reveal="backup-danger" aria-labelledby="danger-zone-title"><div class="v12-card-head"><h2 id="danger-zone-title">Xóa dữ liệu</h2><span class="tag red">Cần xác nhận</span></div><p>Mỗi nút chỉ xóa đúng phạm vi ghi bên dưới. Trước khi xóa, ứng dụng tự tải một bản sao hoàn tác; muốn lấy lại dữ liệu, dùng “Khôi phục từ bản sao”.</p><ul class="v12-danger-list">
+  ${row('Xóa toàn bộ câu hỏi','Chỉ ngân hàng câu hỏi hiện tại, kèm lịch sử quay.',`${count(q.questions)} câu hỏi · ${count(q.history)} lượt trong lịch sử quay · giữ nguyên ${count(q.studentsKept)} sinh viên, ${count(q.examsKept)} đợt thi, ${count(q.attemptsKept)} lượt thi và toàn bộ điểm`,'clear-questions',!q.questions)}
+  ${row('Xóa toàn bộ sinh viên','Sinh viên chưa có lượt thi, của một lớp hoặc của toàn bộ học phần. Sinh viên đã có lượt thi được giữ lại để bảo vệ điểm.',`${count(r.ids.length)} / ${count(r.total)} sinh viên sẽ xóa · ${count(r.kept)} giữ lại vì đã có lượt thi`,'clear-students',!r.ids.length)}
+  ${row('Đặt lại lịch sử quay','Danh sách các câu vừa quay và vòng quay hiện tại của bàn quay. Không xóa câu hỏi, lượt thi hay điểm.',`${count(d.history)} lượt trong lịch sử · ${d.cycle?`còn ${count(d.bag)} câu trong vòng quay`:'chưa quay vòng nào'}`,'reset-draw-history',!d.history&&!d.bag&&!d.last)}
+  ${e
+   ?row('Đặt lại kỳ thi',`Đợt thi đang chọn: «${h(e.name)}». Xóa các lượt thi chưa hoàn tất; điểm đã chốt chỉ xóa khi bạn chọn thêm trong hộp thoại.`,`${count(x.unfinished)} lượt chưa hoàn tất · ${count(x.completed)} lượt đã chốt điểm · ${count(x.absent)} vắng`,'reset-exam',!(x.unfinished||x.completed||x.absent))
+   :row('Đặt lại kỳ thi','Chưa chọn đợt thi. Mở Phòng thi và chọn đợt thi cần đặt lại.','0 lượt thi','reset-exam',true)}
+  <li class="is-total"><div><strong>Làm trống học phần</strong><span>Xóa tất cả thông tin của ${h(COURSE_META.label)} (${mode==='demo'?'chế độ dùng thử':'dữ liệu thật'}): câu hỏi, sinh viên, đợt thi, lượt thi, điểm và nhật ký.</span><small>${count(S.questions.length)} câu hỏi · ${count(S.students.length)} sinh viên · ${count(S.exams.length)} đợt thi · ${count(S.attempts.length)} lượt thi · ${count(S.audit.length)} nhật ký</small></div>${btn('Làm trống học phần','reset-workspace','','danger',empty)}</li>
+ </ul></section>`;
+}
 function backupView(){return pagehead(V.backup,'Xuất bản sao JSON độc lập; dữ liệu trình duyệt có thể bị xóa.')+
- `<div class="v12-settings-grid" data-reveal="backup-grid"><section class="panel m-panel"><div class="v12-card-head"><h2>Sao lưu toàn bộ</h2></div><p>Bao gồm ngân hàng, lớp, đợt thi, câu đã rút, điểm và nhật ký. Định dạng v2 có mã kiểm tra SHA-256; khi khôi phục, ứng dụng xem trước, xác thực và tự tạo bản sao hoàn tác trước khi áp dụng.</p><div class="summaryrow"><span>Lần xuất gần nhất</span><strong class="tiny">${S.settings.last_backup_export?h(new Date(S.settings.last_backup_export).toLocaleString('vi-VN')):'Chưa xuất'}</strong></div><div class="btnrow">${btn('Tải bản sao JSON','export-backup','','primary')}${btn('Khôi phục từ bản sao','restore')}${btn('Làm trống dữ liệu','reset-workspace','','danger')}</div>${note('Việc xuất chỉ tạo file tải xuống; hãy kiểm tra file đã lưu thành công. Không gửi file chứa điểm và đáp án cho sinh viên.','warn')}</section>
+ `<div class="v12-settings-grid" data-reveal="backup-grid"><section class="panel m-panel"><div class="v12-card-head"><h2>Sao lưu toàn bộ</h2></div><p>Bao gồm ngân hàng, lớp, đợt thi, câu đã rút, điểm và nhật ký. Định dạng v2 có mã kiểm tra SHA-256; khi khôi phục, ứng dụng xem trước, xác thực và tự tạo bản sao hoàn tác trước khi áp dụng.</p><div class="summaryrow"><span>Lần xuất gần nhất</span><strong class="tiny">${S.settings.last_backup_export?h(new Date(S.settings.last_backup_export).toLocaleString('vi-VN')):'Chưa xuất'}</strong></div><div class="btnrow">${btn('Tải bản sao JSON','export-backup','','primary')}${btn('Khôi phục từ bản sao','restore')}</div>${note('Việc xuất chỉ tạo file tải xuống; hãy kiểm tra file đã lưu thành công. Không gửi file chứa điểm và đáp án cho sinh viên.','warn')}</section>
  <section class="panel m-panel" data-reveal="backup-settings"><div class="v12-card-head"><h2>Giảng viên & hiển thị</h2></div>${field('Tên người chấm',input('examiner',S.settings.examiner))}${field('Ngôn ngữ câu hỏi',select('settings-language',[['vi','Tiếng Việt'],['en','Tiếng Anh nếu có bản dịch']],S.settings.language))}${btn(V.save,'save-settings')}${COURSE_ID==='HSB3102E'?'<p class="tiny muted">Bộ 500 câu hiện có nội dung tiếng Việt; bản tiếng Anh chưa có trong nguồn.</p>':''}</section></div>
- <section class="panel m-panel" data-reveal="backup-storage"><div class="v12-card-head"><h2>Lưu trữ & giới hạn</h2></div><div class="v12-storage"><div><h3>Dữ liệu gắn với trình duyệt</h3><p>Dữ liệu được lưu theo địa chỉ truy cập hiện tại:</p><code>${h(location.origin)}</code><p class="tiny muted">Dùng cùng địa chỉ/cổng mỗi lần. Đổi máy hoặc trình duyệt cần khôi phục từ bản sao. Không dùng chế độ ẩn danh để thi thật.</p>${btn('Yêu cầu lưu trữ bền vững','persist','','small')}${btn('Kiểm tra lưu trữ','storage-health','','small')}</div><div><h3>Trách nhiệm của giảng viên</h3><p>Màn hình trình chiếu chỉ dùng trong phòng thi có giám sát. Không chia sẻ ứng dụng cho sinh viên trên máy riêng: mã nguồn và ngân hàng chạy phía trình duyệt không phải bí mật.</p><p class="tiny muted">Nhật ký cục bộ hỗ trợ đối soát, không phải bằng chứng chống sửa tuyệt đối.</p></div></div></section>
+ ${dangerZoneHTML()}<section class="panel m-panel" data-reveal="backup-storage"><div class="v12-card-head"><h2>Lưu trữ & giới hạn</h2></div><div class="v12-storage"><div><h3>Dữ liệu gắn với trình duyệt</h3><p>Dữ liệu được lưu theo địa chỉ truy cập hiện tại:</p><code>${h(location.origin)}</code><p class="tiny muted">Dùng cùng địa chỉ/cổng mỗi lần. Đổi máy hoặc trình duyệt cần khôi phục từ bản sao. Không dùng chế độ ẩn danh để thi thật.</p>${btn('Yêu cầu lưu trữ bền vững','persist','','small')}${btn('Kiểm tra lưu trữ','storage-health','','small')}</div><div><h3>Trách nhiệm của giảng viên</h3><p>Màn hình trình chiếu chỉ dùng trong phòng thi có giám sát. Không chia sẻ ứng dụng cho sinh viên trên máy riêng: mã nguồn và ngân hàng chạy phía trình duyệt không phải bí mật.</p><p class="tiny muted">Nhật ký cục bộ hỗ trợ đối soát, không phải bằng chứng chống sửa tuyệt đối.</p></div></div></section>
  <section class="panel m-panel" data-reveal="backup-audit"><div class="v12-card-head"><h2>Nhật ký thao tác</h2><span class="v12-audit-count">${S.audit.length} sự kiện</span>${btn('Xuất nhật ký','export-audit','','small')}</div><div class="tablewrap"><table class="v12-audit-table"><caption class="sr-only">Nhật ký 30 thao tác gần nhất trong hệ thống</caption><thead><tr><th scope="col">Thời gian</th><th scope="col">Người thực hiện</th><th scope="col">Thao tác</th><th scope="col">Tham chiếu</th></tr></thead><tbody>${S.audit.slice(-30).reverse().map(e=>`<tr><td>${h(new Date(e.at).toLocaleString('vi-VN'))}</td><td>${h(e.actor)}</td><td class="audit-item" title="${h(e.type)}">${h(auditLabel(e.type))}</td><td class="tiny">${h(e.details.attempt_id||e.details.id||e.details.question_count||'')}</td></tr>`).join('')}</tbody></table></div><p class="tiny muted">Hiển thị 30 thao tác gần nhất / ${S.audit.length} thao tác được lưu.</p></section>`;}
 /* Templates tab: downloadable sample files plus the two import entry points. */
 function templatesSampleStudents(){return [['student_id','full_name','class_name'],['00001','Nguyễn Văn An','LOP-A'],['00002','Trần Thị Bình','LOP-A'],['00003','Lê Minh Châu','LOP-B']];}
@@ -570,10 +667,10 @@ function templatesView(){
   `<div class="v12-settings-grid sa-templates-grid" data-reveal="templates-grid">
   <section class="panel m-panel" data-reveal="templates-download"><div class="v12-card-head"><h2>Tải tệp mẫu</h2><span class="sa-badge-outline">Tải về</span></div><p>Tệp mẫu dùng đúng tên cột hệ thống đọc. Điền thêm dòng rồi nhập lại ở mục Nhập dữ liệu bên dưới.</p>
    <div class="tablewrap"><table><caption>Các tệp mẫu có thể tải về và nơi dùng lại tệp đó</caption><thead><tr><th scope="col">Tệp mẫu</th><th scope="col">Dùng cho</th><th scope="col">Tải</th></tr></thead><tbody>
-   <tr><td><strong>Danh sách sinh viên</strong><br><small class="muted">CSV · ${studentRows[0].length} cột</small></td><td>Nhập danh sách lớp ở mục <b>Nhập dữ liệu</b> bên dưới.</td><td>${btn('Tải mẫu CSV danh sách sinh viên','template-download-students-csv','','small')}</td></tr>
-   <tr><td><strong>Ngân hàng câu hỏi</strong><br><small class="muted">CSV · ${headers.length} cột</small></td><td>Nhập ngân hàng câu hỏi (CSV hoặc Excel).</td><td>${btn('Tải mẫu CSV ngân hàng câu hỏi','template-download-bank-csv','','small')}</td></tr>
-   <tr><td><strong>Ngân hàng câu hỏi</strong><br><small class="muted">Excel .xlsx</small></td><td>Nhập ngân hàng câu hỏi bằng bảng tính.</td><td>${btn('Tải mẫu Excel ngân hàng câu hỏi','template-download-bank-xlsx','','small')}</td></tr>
-   <tr><td><strong>Ngân hàng câu hỏi</strong><br><small class="muted">JSON</small></td><td>Nhập ngân hàng câu hỏi dạng JSON có cấu trúc.</td><td>${btn('Tải mẫu JSON ngân hàng câu hỏi','template-download-bank-json','','small')}</td></tr>
+   <tr><td><strong>Danh sách sinh viên</strong><br><small class="muted">CSV · ${studentRows[0].length} cột</small></td><td>Nhập danh sách lớp ở mục <b>Nhập dữ liệu</b> bên dưới.</td><td>${btn('Tải mẫu CSV','template-download-students-csv','title="Tải mẫu CSV danh sách sinh viên" aria-label="Tải mẫu CSV danh sách sinh viên"','small')}</td></tr>
+   <tr><td><strong>Ngân hàng câu hỏi</strong><br><small class="muted">CSV · ${headers.length} cột</small></td><td>Nhập ngân hàng câu hỏi (CSV hoặc Excel).</td><td>${btn('Tải mẫu CSV','template-download-bank-csv','title="Tải mẫu CSV ngân hàng câu hỏi" aria-label="Tải mẫu CSV ngân hàng câu hỏi"','small')}</td></tr>
+   <tr><td><strong>Ngân hàng câu hỏi</strong><br><small class="muted">Excel .xlsx</small></td><td>Nhập ngân hàng câu hỏi bằng bảng tính.</td><td>${btn('Tải mẫu Excel','template-download-bank-xlsx','title="Tải mẫu Excel ngân hàng câu hỏi" aria-label="Tải mẫu Excel ngân hàng câu hỏi"','small')}</td></tr>
+   <tr><td><strong>Ngân hàng câu hỏi</strong><br><small class="muted">JSON</small></td><td>Nhập ngân hàng câu hỏi dạng JSON có cấu trúc.</td><td>${btn('Tải mẫu JSON','template-download-bank-json','title="Tải mẫu JSON ngân hàng câu hỏi" aria-label="Tải mẫu JSON ngân hàng câu hỏi"','small')}</td></tr>
    </tbody></table></div>
    ${note(`Tệp mẫu câu hỏi có ${questionRows.length} câu ví dụ để đối chiếu định dạng. Xóa các dòng ví dụ nếu chỉ muốn nhập câu của bạn; cột question_group có thể để trống hoặc ghi ALL.`,'ok')}
   </section>
@@ -777,14 +874,22 @@ function importBank(){
    ].map(x=>'Câu '+(i+1)+' ('+q.id+'): '+x))
   ];
   const withAnswer=parsed.questions.filter(q=>C.questionAnswers(q).length>0).length;
+  const valid=parsed.questions.filter(q=>C.validateQuestion(q,false).length===0),invalid=parsed.questions.length-valid.length;
   const body=`<p><b>${parsed.questions.length}</b> câu (<b>${withAnswer}</b> câu có đáp án) · ${collisions.length} mã đã tồn tại · ${problems.length} góp ý</p>`+
    note('Câu nhập vào dùng được ngay để rút đề, không cần duyệt lại. Đáp án là tùy chọn — có hay không đều nạp được và chỉ hiện trên màn hình giảng viên.','ok')+
    `<div class="importerrors">${problems.slice(0,30).map(h).join('<br>')}${problems.length>30?'<p>... và '+(problems.length-30)+' góp ý khác.</p>':''}</div>`+
    `<div class="tablewrap"><table class="import-preview-table"><caption>10 câu đầu trong file</caption><thead><tr><th>ID</th><th>Chủ đề</th><th>Nội dung câu hỏi</th><th>Đáp án (GV)</th></tr></thead><tbody>${parsed.questions.slice(0,10).map(q=>{const ans=C.questionAnswers(q);const ansText=ans.length?(ans[0].vi||ans[0].en):'';return `<tr><td>${h(q.id)}</td><td>${h(q.topic_vi||q.topic||'—')}</td><td>${h(q.prompt_vi||q.prompt_en||q.reference_mcq?.question||'')}</td><td>${ansText?h(ansText.length>72?ansText.slice(0,71)+'…':ansText):'<span class="muted">—</span>'}</td></tr>`;}).join('')}</tbody></table></div>`+
-   (collisions.length?'<label class="checklabel"><input type="checkbox" id="import-overwrite"> Thay thế các câu trùng mã bằng phiên bản mới (giữ nguyên câu và điểm của lần thi trước). Nếu không chọn, bỏ qua mã đã có.</label>':'');
+   `<div class="field"><label for="import-mode">Cách nạp</label><select id="import-mode"><option value="append">Thêm vào ngân hàng hiện có</option><option value="replace">Thay thế toàn bộ ngân hàng hiện có</option></select></div><div class="note error" id="import-replace-note" hidden>Xóa <b>${S.questions.length.toLocaleString('vi-VN')}</b> câu hỏi hiện có và lịch sử quay, rồi nạp <b>${valid.length.toLocaleString('vi-VN')}</b> câu hợp lệ từ file${invalid?` (${invalid} câu lỗi cấu trúc bị bỏ qua)`:''}. Điểm và lượt thi đã chốt được giữ nguyên. Ứng dụng tự tải một bản sao hoàn tác trước khi thay thế.</div>`+
+   (collisions.length?'<label class="checklabel" id="import-overwrite-row"><input type="checkbox" id="import-overwrite"> Thay thế các câu trùng mã bằng phiên bản mới (giữ nguyên câu và điểm của lần thi trước). Nếu không chọn, bỏ qua mã đã có.</label>':'');
   modal('Xem trước ngân hàng câu hỏi',body,
    [btn('Nhập ngân hàng','confirm-import-bank','','primary')]);
   dialog.importQuestions=parsed.questions;dialog.importFile=file.name;
+  $('#import-mode')?.addEventListener('change',ev=>{
+   const replace=ev.target.value==='replace',row=$('#import-overwrite-row');
+   if(row)row.hidden=replace;$('#import-replace-note').hidden=!replace;
+   const b=$('[data-act="confirm-import-bank"]');
+   if(b){b.textContent=replace?`Thay thế ngân hàng bằng ${valid.length.toLocaleString('vi-VN')} câu`:'Nhập ngân hàng';b.disabled=replace&&!valid.length;}
+  });
  });
 }
 function importStudents(){pickFile('.csv,.xlsx',async file=>{
@@ -794,6 +899,10 @@ function importStudents(){pickFile('.csv,.xlsx',async file=>{
  const additions=p.students.filter(x=>!byId.has(x.student_id));
  const same=p.students.filter(x=>{const old=byId.get(x.student_id);return old&&old.full_name===x.full_name&&old.class_name===x.class_name;});
  const changed=p.students.filter(x=>{const old=byId.get(x.student_id);return old&&(old.full_name!==x.full_name||old.class_name!==x.class_name);});
+  // Replace mode: the file's classes replace their old roster.
+  const fileClasses=[...new Set(p.students.map(s=>s.class_name))],fileIds=new Set(p.students.map(s=>s.student_id));
+  const stale=S.students.filter(s=>fileClasses.includes(s.class_name)&&!fileIds.has(s.student_id));
+  const staleKept=stale.filter(s=>S.attempts.some(a=>a.student_id===s.student_id)).length,staleRemoved=stale.length-staleKept;
  const rows=p.students.slice(0,12).map(s=>[s.student_id,s.full_name,s.class_name,byId.has(s.student_id)?(changed.some(x=>x.student_id===s.student_id)?'Khác dữ liệu cũ':'Đã có'):'Mới']);
  const source=p.format==='grades-lecturer'?'Grades (Lecturer) — xuất bảng điểm':'Danh sách sinh viên 3 cột';
  const mapping=Object.entries(p.columns).map(([to,from])=>`<code>${h(from)}</code> → <b>${h(to)}</b>`).join(' · ');
@@ -801,12 +910,20 @@ function importStudents(){pickFile('.csv,.xlsx',async file=>{
   `<div class="v8-import-summary"><span><b>${p.students.length}</b> dòng hợp lệ cần kiểm tra</span><span><b>${additions.length}</b> sinh viên mới</span><span><b>${same.length}</b> đã có</span><span><b>${changed.length}</b> khác thông tin</span></div>`+
   `<p class="tiny muted">Ánh xạ: ${mapping}</p>`+
   `${note('Chỉ lấy mã sinh viên, họ tên và lớp. Không nhập điểm học phần, ngày sinh, giới tính, trạng thái đủ điều kiện hoặc mã hành chính. Dữ liệu chỉ lưu trong trình duyệt này.','ok')}`+
+  `<div class="field"><label for="import-mode">Cách nhập</label><select id="import-mode"><option value="append">Thêm vào danh sách hiện có</option><option value="replace">Thay thế danh sách cũ của các lớp trong file</option></select></div><div class="note error" id="import-replace-note" hidden>Sinh viên cũ của lớp ${fileClasses.map(c=>`<b>${h(c)}</b>`).join(', ')} không có trong file sẽ bị xóa: <b>${staleRemoved.toLocaleString('vi-VN')}</b> sinh viên${staleKept?`. <b>${staleKept.toLocaleString('vi-VN')}</b> sinh viên đã có lượt thi được giữ lại để bảo vệ điểm`:''}. Đợt thi được giữ nguyên. Ứng dụng tự tải một bản sao hoàn tác trước khi thay thế.</div>`+
   `${changed.length?`<label class="checklabel"><input type="checkbox" id="import-update-existing"> Cập nhật họ tên/lớp cho ${changed.length} mã đã tồn tại (giữ nguyên điểm và lịch sử lượt thi cũ).</label>`:''}`+
   `<div class="importerrors">${p.errors.map(x=>h(x)).join('<br>')}</div>`+
   `${tableHTML({headers:['Mã sinh viên','Họ tên','Lớp','Trạng thái'],rows},'Danh sách sinh viên đã nhập')}`+
   `<p class="tiny muted">Xem trước 12/${p.students.length} sinh viên. Dòng đã tồn tại và không thay đổi sẽ được bỏ qua an toàn.</p>`;
  modal('Xem trước nhập danh sách sinh viên',message,[btn('Nhập danh sách','confirm-import-students','','primary',p.errors.length>0||(!additions.length&&!changed.length))]);
  dialog.importStudents=p.students;dialog.importFile=file.name;dialog.importFormat=p.format;
+  $('#import-mode')?.addEventListener('change',ev=>{
+   const replace=ev.target.value==='replace';$('#import-replace-note').hidden=!replace;
+   const b=$('[data-act="confirm-import-students"]');
+   // A pure replacement may only remove stale students, so it stays available
+   // even when the file adds and changes nothing.
+   if(b){b.textContent=replace?'Thay thế danh sách':'Nhập danh sách';b.disabled=p.errors.length>0||(replace?!additions.length&&!changed.length&&!staleRemoved:!additions.length&&!changed.length);}
+  });
  });}
 function backupDiffText(diff){
  const labels=[['questions','Câu hỏi'],['students','Sinh viên'],['exams','Đợt thi'],['attempts','Lượt thi'],['audit','Nhật ký']];
@@ -833,6 +950,17 @@ function restore(){pickFile('.json',async file=>{
 });}
 async function flushFeedback(){clearTimeout(feedbackTimer);const a=currentAttempt(),el=$('#feedback');if(!a||!el||a.status==='COMPLETED')return;
  const x=C.activeAssignments(a).find(x=>x.slot===a.visible_slot);if(x&&x.feedback!==el.value){const v=el.value;const ok=await write(s=>C.saveGrade(s,a.id,x.id,x.scores,v,a.revision),'');if(!ok)throw new Error('Feedback not saved; operation stopped');}}
+/* ---------- scoped delete and reset steps ----------
+ * A record-deleting step first downloads a v2 rollback snapshot of the live workspace,
+ * then applies `apply(checksum)` inside one transaction. Restoring the downloaded file
+ * through "Khôi phục từ bản sao" brings the data back. */
+async function rollbackThen(label,reason,apply){
+ await flushFeedback();
+ const current=await read();
+ const rollback=await createRollbackSnapshot(current,{mode,courseId:COURSE_ID,appVersion:APP_VERSION,reason});
+ download(`${COURSE_ID}_Rollback_${label}_${mode}_${new Date().toISOString().replace(/[:.]/g,'-')}.json`,JSON.stringify(rollback,null,2),'application/json');
+ return apply(rollback.checksum);
+}
 let _rollDTO=null; // override DTO to broadcast rolling phases with student/slot context
 const sharedProjectorChannel=typeof BroadcastChannel!=='undefined'?new BroadcastChannel(projectorChannelName(COURSE_ID,mode)):null;
 const SHARED_PROJECTOR_STATE_KEY=projectorStateKey(COURSE_ID,mode);
@@ -893,6 +1021,7 @@ setInterval(()=>{if(S)publish();},1000);
 function tick(){const a=S&&currentAttempt();if(!a)return;const x=C.activeAssignments(a).find(x=>x.slot===a.visible_slot),el=$('#timer-value');if(x&&el){const n=C.timerSeconds(x.timer);el.textContent=`${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;el.classList.toggle('is-warning',n>0&&n<=30);el.classList.toggle('expired',n===0);}}
 setInterval(tick,500);
 async function action(act,el){
+ if(SCOPED_DELETE_ACTS.has(act))return scopedDeleteAction(act,el);
  if(act==='dismiss-error'){el.closest('.error-toast').classList.remove('is-open');return;}
  if(act==='apply-update'){applyServiceWorkerUpdate();return;}
  if(act==='dismiss-update'){dismissServiceWorkerUpdate();return;}
@@ -1009,18 +1138,10 @@ async function action(act,el){
  }
  if(act==='print-grades'){window.print();return;}
  if(act==='commands'){if(!dialog.open)openCommands();return;}
- if(act==='about'){modal('Giới thiệu','<p>Oral Exam Studio giúp giảng viên chuẩn bị câu hỏi, tổ chức thi vấn đáp và chấm điểm. Dữ liệu được lưu trên trình duyệt này.</p>');return;}
- if(act==='features'){$('.contents').focus();$('.contents').scrollIntoView();return;}
- if(act==='help'){
-  const steps=[
-   ['Chuẩn bị lớp','Nạp câu hỏi trong Ngân hàng. Vào Lớp & sinh viên để nhập danh sách và tạo đợt thi.'],
-   ['Quay thử','Chọn Quay dùng thử để luyện với dữ liệu mẫu. Trong màn quay, nhấn Space để rút câu và Esc để dừng hiệu ứng.'],
-   ['Trình chiếu','Chọn Mở màn chiếu rồi kéo cửa sổ mới sang màn hình thứ hai. Giữ hai cửa sổ trong cùng trình duyệt và hồ sơ.'],
-   ['Thi và chấm điểm','Vào Phòng thi, chọn sinh viên và rút cặp câu hỏi. Chấm từng câu trên thang 5 hoặc chấm gộp trên thang 10.'],
-   ['Lưu kết quả','Chốt điểm, xuất Bảng điểm rồi tải bản sao JSON trong Cài đặt & sao lưu.']
-  ];
-  modal('Hướng dẫn nhanh',`<ol class="exam-guide">${steps.map(([title,detail])=>`<li><div><h3>${title}</h3><p>${detail}</p></div></li>`).join('')}</ol>`);return;
+ if(act==='about'||act==='features'||act==='guide'){
+  const section=$('#cover-'+act);section?.focus({preventScroll:true});section?.scrollIntoView({block:'start'});return;
  }
+ if(act==='help'){modal('Hướng dẫn nhanh',`<ol class="exam-guide">${GUIDE_STEPS.map(([title,detail])=>`<li><div><h3>${title}</h3><p>${detail}</p></div></li>`).join('')}</ol>`);return;}
  if(act==='dashboard-draw'){await flushFeedback();navigate('exam');if(currentExam()&&studentId&&!currentAttempt()?.assignments.length)await rollQuestions();return;}
  if(act==='dashboard-pick-student'){await flushFeedback();navigate('exam');$('#student-select')?.focus();return;}
  if(act==='preview-question'){questionModal(el.dataset.id);return;}
@@ -1102,6 +1223,23 @@ async function action(act,el){
  if(act==='import-bank'){importBank();return;}
  if(act==='confirm-import-bank'){
   const qs=dialog.importQuestions,overwrite=$('#import-overwrite')?.checked??false,filename=dialog.importFile;
+  if($('#import-mode')?.value==='replace'){
+   // Replace mode loads only structurally valid questions, and never touches the
+   // current bank when the file has none.
+   const ready=qs.filter(q=>C.validateQuestion(q,false).length===0);
+   C.assert(ready.length,'File không có câu hỏi hợp lệ, ngân hàng hiện tại được giữ nguyên.');
+   if(busy)return;
+   // One transaction: the current bank is cleared and the file questions are inserted
+   // together, after a rollback snapshot has been downloaded.
+   const ok=await rollbackThen('BeforeBankReplace','trước khi thay thế ngân hàng câu hỏi',checksum=>write(s=>{
+    C.clearQuestions(s,{rollbackChecksum:checksum});
+    for(const raw of ready)s.questions.push({...raw,version:Number(raw.version)||1,updated_at:C.now(),review_status:'APPROVED',approved_by:s.settings.examiner,approved_at:C.now()});
+    C.event(s,'BANK_IMPORTED',{filename,created:ready.length,replaced:0,skipped:qs.length-ready.length,replaced_bank:true});
+    selected.clear();filter.page=0;
+   },`Đã thay thế ngân hàng bằng ${ready.length.toLocaleString('vi-VN')} câu hỏi từ file${qs.length>ready.length?` (${(qs.length-ready.length).toLocaleString('vi-VN')} câu lỗi cấu trúc bị bỏ qua)`:''}. Bản sao hoàn tác đã được tải về.`));
+   if(ok)dialog.close();
+   return;
+  }
   // A loaded question is accepted as it is. The import preview still reports what the
   // advisory checks found, but nothing here refuses a question the instructor loaded.
   if(await write(s=>{
@@ -1133,6 +1271,20 @@ async function action(act,el){
  if(act==='confirm-import-students'){
   const students=dialog.importStudents,updateExisting=$('#import-update-existing')?.checked??false;
   C.assert(Array.isArray(students)&&students.length,'Không có dữ liệu sinh viên hợp lệ.');
+  if($('#import-mode')?.value==='replace'){
+   if(busy)return;
+   // One transaction adds, updates and removes together: a merge that throws leaves
+   // the roster untouched. A rollback snapshot is downloaded first.
+   let summary=null;
+   const ok=await rollbackThen('BeforeRosterReplace','trước khi thay thế danh sách sinh viên',()=>write(s=>{summary=C.mergeStudents(s,students,{updateExisting,format:dialog.importFormat,filename:dialog.importFile,replaceClasses:[...new Set(students.map(s=>s.class_name))]});},''));
+   if(ok){
+    if(studentId&&!S.students.some(s=>s.student_id===studentId)){studentId='';attemptId='';}
+    studentPage=0;remember();
+    toast(`Đã thay thế danh sách: thêm ${summary.added}, cập nhật ${summary.updated}, xóa ${summary.removed} sinh viên cũ${summary.kept?`, giữ lại ${summary.kept} sinh viên đã có lượt thi`:''}. Bản sao hoàn tác đã được tải về.`);
+    dialog.close();
+   }
+   return;
+  }
   if(await write(s=>C.mergeStudents(s,students,{updateExisting,format:dialog.importFormat,filename:dialog.importFile}),
    'Đã nhập danh sách sinh viên. Điểm và lịch sử thi cũ không bị thay đổi.'))dialog.close();return;
  }
@@ -1247,7 +1399,7 @@ async function action(act,el){
  if(act==='persist'){const granted=await navigator.storage?.persist?.();toast(granted?'Tr\u00ecnh duy\u1ec7t \u0111\u00e3 c\u1ea5p l\u01b0u tr\u1eef b\u1ec1n v\u1eefng. V\u1eabn c\u1ea7n backup.':'Tr\u00ecnh duy\u1ec7t ch\u01b0a c\u1ea5p l\u01b0u tr\u1eef b\u1ec1n v\u1eefng. H\u00e3y xu\u1ea5t backup th\u01b0\u1eddng xuy\u00ean.');return;}
  if(act==='export-audit'){download(`${COURSE_ID}_Audit_PRIVATE.json`,JSON.stringify(S.audit,null,2),'application/json');return;}
  if(act==='reset-workspace'){
-  modal('Làm trống dữ liệu không gian này',note(`Thao tác này sẽ xóa toàn bộ câu hỏi, lớp, đợt thi và lượt thi trong <b>${h(COURSE_META.label)}</b> (${mode==='demo'?'Chế độ dùng thử':'Dữ liệu thật'}). Hãy tải bản sao JSON trước nếu cần lưu lại.`,'warn')+field('Gõ XOA để xác nhận',input('reset-confirm-word','','XOA')),[btn('Xóa sạch dữ liệu','confirm-reset-workspace','','danger')]);return;
+  modal(`Làm trống học phần «${h(COURSE_META.label)}»`,note(`Thao tác này sẽ xóa toàn bộ câu hỏi, lớp, đợt thi, lượt thi, điểm và nhật ký của học phần (${mode==='demo'?'Chế độ dùng thử':'Dữ liệu thật'}). Trước khi xóa, ứng dụng tự tải một bản sao hoàn tác (file JSON). Hãy lưu file đó nếu cần khôi phục.${mode==='demo'?' Dữ liệu mẫu sẽ được nạp lại ở lần mở tiếp theo.':COURSE_ID==='HSB3102E'?' Dữ liệu gốc đi kèm học phần (bộ câu hỏi gốc, danh sách lớp gốc) sẽ được nạp lại ở lần mở tiếp theo khi có sẵn.':''}`,'warn')+field('Gõ XOA để xác nhận',input('reset-confirm-word','','XOA')),[btn('Xóa sạch dữ liệu','confirm-reset-workspace','','danger')]);return;
  }
  if(act==='confirm-reset-workspace'){
   C.assert(($('#reset-confirm-word')?.value||'').trim().toUpperCase()==='XOA','Vui lòng gõ chính xác XOA để xác nhận.');
@@ -1263,6 +1415,90 @@ async function action(act,el){
   if(ok){examId='';studentId='';attemptId='';selected.clear();remember();dialog.close();navigate('home');}else C.assert(false,'Làm trống dữ liệu chưa được áp dụng. Hãy thử lại.');
   return;
  }
+}
+/* Scoped delete and reset actions. Each handler names the exact scope and the counts
+ * it affects; record-deleting steps download a rollback snapshot first. action()
+ * dispatches here without awaiting, so the other actions keep their timing. */
+const SCOPED_DELETE_ACTS=new Set(['clear-questions','confirm-clear-questions','clear-students','confirm-clear-students','reset-draw-history','confirm-reset-draw-history','reset-exam','confirm-reset-exam']);
+async function scopedDeleteAction(act,el){
+ if(act==='clear-questions'){
+  const p=C.clearQuestionsPlan(S);C.assert(p.questions,'Ngân hàng đang trống.');
+  modal('Xóa toàn bộ câu hỏi',note(`<b>${p.questions.toLocaleString('vi-VN')} câu hỏi</b> sẽ bị xóa khỏi ngân hàng.`+(p.history?` Kèm theo <b>${p.history}</b> lượt trong lịch sử quay và vòng quay hiện tại.`:' Lịch sử quay được đặt lại.'),'error')
+   +`<p><b>Giữ nguyên:</b> ${p.studentsKept.toLocaleString('vi-VN')} sinh viên, ${p.examsKept} đợt thi, ${p.attemptsKept} lượt thi và toàn bộ điểm. Mỗi lượt thi đã lưu bản sao riêng của câu hỏi.</p>`
+   +`<p class="tiny muted">Trước khi xóa, ứng dụng tự tải một bản sao hoàn tác (file JSON). Sau khi xóa, nạp ngân hàng mới trong trang Ngân hàng.</p>`,
+   [btn(`Xóa ${p.questions.toLocaleString('vi-VN')} câu hỏi`,'confirm-clear-questions','','danger')]);
+  return;
+ }
+ if(act==='confirm-clear-questions'){
+  if(busy)return;
+  const removed=C.clearQuestionsPlan(S).questions;
+  const ok=await rollbackThen('BeforeClearQuestions','trước khi xóa ngân hàng câu hỏi',checksum=>write(s=>{C.clearQuestions(s,{rollbackChecksum:checksum});selected.clear();filter.page=0;},''));
+  if(ok){dialog.close();toast(`Đã xóa ${removed.toLocaleString('vi-VN')} câu hỏi và đặt lại lịch sử quay. Bản sao hoàn tác đã được tải về.`);}
+  return;
+ }
+ if(act==='clear-students'){
+  C.assert(S.students.length,'Danh sách sinh viên đang trống.');
+  const count=n=>Number(n).toLocaleString('vi-VN');
+  const option=value=>{const p=C.clearStudentsPlan(S,{className:value});
+    return `<label class="checklabel"><input type="radio" name="clear-students-scope" value="${h(value)}" ${value===(studentsClass||'')?'checked':''}><span>${value?`Lớp <b>${h(value)}</b>`:'<b>Toàn bộ học phần</b>'} — ${count(p.total)} sinh viên: <b>${count(p.ids.length)}</b> sẽ xóa${p.kept?`, <b>${count(p.kept)}</b> giữ lại vì đã có lượt thi`:''}</span></label>`;};
+  modal('Xóa toàn bộ sinh viên',
+   note('Chỉ sinh viên <b>chưa có lượt thi</b> bị xóa. Sinh viên đã thi dù chỉ một lần được giữ lại, để điểm và lịch sử thi không bị mất.','warn')
+   +'<p>Chọn phạm vi:</p>'+option('')+classes().map(option).join('')
+   +`<p class="tiny muted">Đợt thi và ngân hàng câu hỏi được giữ nguyên. Trước khi xóa, ứng dụng tự tải một bản sao hoàn tác (file JSON).</p>`,
+   [btn('Xóa sinh viên','confirm-clear-students','','danger')]);
+  const paint=()=>{const value=$('input[name="clear-students-scope"]:checked')?.value??'',n=C.clearStudentsPlan(S,{className:value}).ids.length,b=$('[data-act="confirm-clear-students"]');
+   if(b){b.textContent=`Xóa ${count(n)} sinh viên`;b.disabled=!n;}};
+  dialog.querySelectorAll('input[name="clear-students-scope"]').forEach(r=>r.addEventListener('change',paint));
+  paint();
+  return;
+ }
+ if(act==='confirm-clear-students'){
+  if(busy)return;
+  const className=$('input[name="clear-students-scope"]:checked')?.value??'';
+  const p=C.clearStudentsPlan(S,{className});C.assert(p.ids.length,'Không có sinh viên nào để xóa trong phạm vi này.');
+  const ok=await rollbackThen('BeforeClearStudents','trước khi xóa danh sách sinh viên',checksum=>write(s=>C.clearStudents(s,{className,rollbackChecksum:checksum}),''));
+  if(ok){
+   if(studentId&&!S.students.some(s=>s.student_id===studentId)){studentId='';attemptId='';}
+   studentPage=0;remember();dialog.close();render();
+   toast(`Đã xóa ${p.ids.length.toLocaleString('vi-VN')} sinh viên${p.kept?`, giữ lại ${p.kept.toLocaleString('vi-VN')} sinh viên đã có lượt thi`:''}. Bản sao hoàn tác đã được tải về.`);
+  }
+  return;
+ }
+ if(act==='reset-draw-history'){
+  const p=C.resetDrawHistoryPlan(S);C.assert(p.history||p.bag||p.last,'Lịch sử quay đang trống.');
+  modal('Đặt lại lịch sử quay',`<p><b>${p.history}</b> lượt trong lịch sử quay${p.cycle?` và vòng quay hiện tại (còn ${p.bag.toLocaleString('vi-VN')} câu)`:''} sẽ bị xóa. Bàn quay bắt đầu một vòng mới với toàn bộ câu hỏi.</p>`
+   +note('Không xóa câu hỏi, lượt thi hay điểm. Thao tác này không cần bản sao hoàn tác.','ok'),
+   [btn('Đặt lại lịch sử quay','confirm-reset-draw-history','','primary')]);
+  return;
+ }
+ if(act==='confirm-reset-draw-history'){
+  if(await write(s=>C.resetDrawHistory(s),'Đã đặt lại lịch sử quay. Bàn quay bắt đầu một vòng mới.'))dialog.close();
+  return;
+ }
+ if(act==='reset-exam'){
+  const e=currentExam();C.assert(e,'Hãy chọn đợt thi trước.');
+  const p=C.resetExamPlan(S,e.id);
+  C.assert(p.unfinished||p.completed||p.absent,'Đợt thi này chưa có lượt thi nào.');
+  modal(`Đặt lại kỳ thi «${h(e.name)}»`,
+   `<ul class="plainlist"><li>${p.unfinished?`<b>${p.unfinished}</b> lượt thi chưa hoàn tất — sẽ bị xóa. Những sinh viên này rút đề lại từ đầu.`:'Không có lượt thi chưa hoàn tất.'}</li>`+(p.completed||p.absent?`<li><b>${p.completed}</b> lượt đã chốt điểm${p.absent?` và <b>${p.absent}</b> lượt vắng`:''} — <span id="reset-exam-fate">được giữ nguyên</span>.</li>`:'<li>Chưa có lượt đã chốt điểm.</li>')+`</ul>`
+   +(p.completed||p.absent?`<label class="checklabel"><input type="checkbox" id="reset-exam-all"> Xóa cả ${p.completed} lượt đã chốt điểm${p.absent?` và ${p.absent} lượt vắng`:''} của đợt thi này. Điểm của đợt thi sẽ bị xóa.</label>`:'')
+   +`<div id="reset-exam-word" hidden>${field('Gõ XOA để xác nhận xóa điểm',input('reset-exam-confirm','','XOA'))}</div>`
+   +note('Đợt thi, sinh viên và ngân hàng câu hỏi được giữ nguyên. Trước khi xóa, ứng dụng tự tải một bản sao hoàn tác (file JSON).','warn'),
+   [btn('Đặt lại kỳ thi','confirm-reset-exam','','danger')]);
+  $('#reset-exam-all')?.addEventListener('change',ev=>{$('#reset-exam-word').hidden=!ev.target.checked;const fate=$('#reset-exam-fate');if(fate)fate.textContent=ev.target.checked?'sẽ bị xóa':'được giữ nguyên';});
+  return;
+ }
+ if(act==='confirm-reset-exam'){
+  if(busy)return;
+  const e=currentExam();C.assert(e,'Hãy chọn đợt thi trước.');
+  const includeCompleted=$('#reset-exam-all')?.checked??false;
+  if(includeCompleted)C.assert(($('#reset-exam-confirm')?.value||'').trim().toUpperCase()==='XOA','Vui lòng gõ chính xác XOA để xác nhận xóa điểm.');
+  const p=C.resetExamPlan(S,e.id);
+  const ok=await rollbackThen('BeforeExamReset','trước khi đặt lại kỳ thi',checksum=>write(s=>C.resetExam(s,e.id,{includeCompleted,rollbackChecksum:checksum}),''));
+  if(ok){attemptId='';remember();dialog.close();publish();toast(`Đã xóa ${p.unfinished+(includeCompleted?p.completed+p.absent:0)} lượt thi của đợt thi${includeCompleted?', gồm cả điểm đã chốt.':'; điểm đã chốt được giữ nguyên.'}`);}
+  return;
+ }
+ return false;
 }
 function buildCommandItems(query=''){
  const q=C.normalize(query);
